@@ -93,9 +93,13 @@ updates:
       - "docker"
     commit-message:
       prefix: "chore(deps)"
+    groups:
+      docker-dependencies:
+        patterns:
+          - "*"
 
   # ──────────────────────────────────────────────────────────────────────────
-  # 5. App Docker Compose (app/docker-compose.yml)
+  # 6. App Docker Compose (app/docker-compose.yml)
   # ──────────────────────────────────────────────────────────────────────────
   - package-ecosystem: "docker"
     directory: "/app"
@@ -111,9 +115,13 @@ updates:
       - "app"
     commit-message:
       prefix: "chore(deps)"
+    groups:
+      app-docker-dependencies:
+        patterns:
+          - "*"
 
   # ──────────────────────────────────────────────────────────────────────────
-  # 6. App Backend Dockerfile (app/backend/Dockerfile)
+  # 7. App Backend Dockerfile (app/backend/Dockerfile)
   # ──────────────────────────────────────────────────────────────────────────
   - package-ecosystem: "docker"
     directory: "/app/backend"
@@ -129,9 +137,13 @@ updates:
       - "backend"
     commit-message:
       prefix: "chore(deps)"
+    groups:
+      backend-docker-dependencies:
+        patterns:
+          - "*"
 
   # ──────────────────────────────────────────────────────────────────────────
-  # 7. App Frontend Dockerfile (app/frontend/Dockerfile)
+  # 8. App Frontend Dockerfile (app/frontend/Dockerfile)
   # ──────────────────────────────────────────────────────────────────────────
   - package-ecosystem: "docker"
     directory: "/app/frontend"
@@ -147,6 +159,10 @@ updates:
       - "frontend"
     commit-message:
       prefix: "chore(deps)"
+    groups:
+      frontend-docker-dependencies:
+        patterns:
+          - "*"
 
   # ──────────────────────────────────────────────────────────────────────────
   # 9. GitHub Actions Workflows (.github/workflows)
