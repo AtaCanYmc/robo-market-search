@@ -37,6 +37,12 @@ Ayrıca yerleşik **REST API**, **CLI (Komut Satırı)**, **MCP (Model Context P
 - **CLI (`robo-search`)**: Terminal üzerinden tablolar ve canlı ilerleme çıktısıyla hızlı ürün araması.
 - **LLM/MCP Entegrasyonu (`robo-mcp`)**: Claude Desktop, Antigravity ve VS Code (Cline / RooCode) asistanlarına canlı mağaza fiyat sorgulama yeteneği.
 
+## Demo
+
+<div align="center">
+  <img src="assets/demo.gif" alt="Robo Market Search CLI Demo" width="100%" />
+</div>
+
 ## Tanıtım Videosu
 
 <div align="center">
