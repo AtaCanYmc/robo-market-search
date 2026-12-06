@@ -1,0 +1,46 @@
+name: Store / Scraper Broken
+description: Report a store whose search results, prices, or stock parsing stopped working.
+title: "[Store]: "
+labels: ["bug", "store"]
+body:
+  - type: dropdown
+    id: store
+    attributes:
+      label: Affected Store
+      options:
+        - Robolink
+        - Robotistan
+        - Robo90
+        - Direnç.net
+        - Özdisan
+        - Motorobit
+    validations:
+      required: true
+  - type: input
+    id: query
+    attributes:
+      label: Search Query
+      description: The exact query that failed or returned wrong results.
+      placeholder: "esp32"
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Interface Used
+      options:
+        - Python SDK (UnifiedSearchClient / search)
+        - CLI (robo-search)
+        - MCP (robo-mcp)
+        - API (robo-api)
+        - Desktop App
+        - Telegram Bot
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Include error messages, HTTP status codes (e.g. 403/429), or mismatched price/stock details.
+    validations:
+      required: true

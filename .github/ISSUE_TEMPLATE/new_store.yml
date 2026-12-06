@@ -1,0 +1,24 @@
+name: New Store Request
+description: Suggest a new Turkish electronics or robotics marketplace to support.
+title: "[New Store]: "
+labels: ["enhancement", "store"]
+body:
+  - type: input
+    id: store_name
+    attributes:
+      label: Store Name
+      placeholder: "Example Store"
+    validations:
+      required: true
+  - type: input
+    id: store_url
+    attributes:
+      label: Store URL
+      placeholder: "https://example.com"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Any details about search URLs, shipping rules, or why this store is useful.
