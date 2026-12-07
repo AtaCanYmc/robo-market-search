@@ -15,16 +15,18 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Enable squash auto-merge
+      - name: Merge or enable auto-merge for Dependabot PRs
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          for pr_number in $(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/pull_requests" --jq '.[].number'); do
-            pr_url=$(gh pr view "$pr_number" --repo "$REPOSITORY" --json url,author,isDraft,baseRefName \
-              --jq 'select(.author.login == "dependabot[bot]" and .isDraft == false and .baseRefName == "main") | .url')
-            if [ -n "$pr_url" ]; then
-              gh pr merge "$pr_url" --auto --squash
+          gh pr list --repo "$REPOSITORY" --author "dependabot[bot]" --base main --state open \
+            --json url,isDraft,mergeStateStatus \
+            --jq '.[] | select(.isDraft == false) | [.url, .mergeStateStatus] | @tsv' |
+          while IFS=$'\t' read -r pr_url status; do
+            if [ "$status" = "CLEAN" ]; then
+              gh pr merge "$pr_url" --squash
+            else
+              gh pr merge "$pr_url" --auto --squash || true
             fi
           done
