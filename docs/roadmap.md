@@ -47,7 +47,87 @@ The project follows [Semantic Versioning 2.0.0](https://semver.org/). Releases a
 
 ---
 
-### In Progress & Upcoming Milestones
+### In Progress & Priority Matrix
+
+The project development is tracked across four priority tiers based on core correctness, domain architecture, ecosystem expansion, and developer experience:
+
+```mermaid
+quadrantChart
+    title Feature Priority & Impact Matrix
+    x-axis Low Architectural Scope --> High Architectural Scope
+    y-axis Low Immediate Risk --> Critical Correctness / Risk
+    quadrant-1 "P1: Domain & Search Core"
+    quadrant-2 "P0: Critical Correctness & Security"
+    quadrant-3 "P3: Global Integrations & SDKs"
+    quadrant-4 "P2: Market Intelligence & Agent Workflows"
+    "Sepet Miktar Doğruluğu": [0.25, 0.95]
+    "Stok Kontrolü": [0.30, 0.90]
+    "BYOK Güvenliği": [0.20, 0.88]
+    "Optimizasyon API Sözleşmesi": [0.35, 0.85]
+    "Cache Key Düzeltmesi": [0.22, 0.82]
+    "Async Agent Execution": [0.45, 0.80]
+    "Canonical Component Modeli": [0.75, 0.75]
+    "Component / Offer Ayrımı": [0.80, 0.72]
+    "MPN & Parametrik Arama": [0.70, 0.68]
+    "Kesin Sepet Optimizasyonu": [0.65, 0.65]
+    "Scraper Regressions & Concurrency": [0.55, 0.62]
+    "Fiyat & Stok Geçmişi / Alarmlar": [0.60, 0.45]
+    "KiCad Entegrasyonu & BOM": [0.68, 0.40]
+    "Agent SSE Streaming & Datasheet": [0.72, 0.38]
+    "TypeScript SDK & Global Stores": [0.85, 0.25]
+    "Çok Amaçlı Pareto Optimizer": [0.88, 0.20]
+```
+
+#### P0 — Critical Correctness, Security & Core Stability
+Urgent architectural and data integrity items required for production correctness:
+- [ ] **[P0] Sepet miktar doğruluğu** — *Core*: Ensure quantity multipliers (`quantity * unit_price`) consistently drive cart totals, shipping thresholds, and split-cart savings.
+- [ ] **[P0] Stok kontrolü** — *Core*: Real-time stock status verification (`in_stock`, out-of-stock, pre-order) and filtering during cart generation.
+- [ ] **[P0] BYOK güvenliği** — *Security*: Strict memory isolation and sanitization preventing user API keys (OpenAI, Anthropic, Gemini) from leaking into logs, error traces, or disk caches.
+- [ ] **[P0] Optimizasyon API sözleşmesi** — *API*: Strict Pydantic input/output validation contracts on `/api/v1/cart/optimize` and related endpoints.
+- [ ] **[P0] Cache key düzeltmesi** — *Core*: Include all active query parameters, store filters, and currency/stock flags in cache key hashing to prevent collisions and stale hits.
+- [ ] **[P0] Async agent execution** — *API*: Non-blocking background worker execution for long-running agentic BOM workflows.
+
+#### P1 — Domain Model, Search Quality & Advanced Optimization
+Foundational domain models, scraping stability, and mathematical optimization:
+- [ ] **[P1] Canonical Component modeli** — *Domain*: Canonical representation of electronic parts across disparate vendors (package, footprint, specs).
+- [ ] **[P1] Component / Offer ayrımı** — *Domain*: Decoupling abstract components from vendor-specific market offers (price, stock, URL, currency).
+- [ ] **[P1] MPN matching** — *Search*: Manufacturer Part Number exact and fuzzy matching engine.
+- [ ] **[P1] Teknik özellik normalizasyonu** — *Search*: Standardized unit normalization (resistance, capacitance, voltage ratings, tolerance).
+- [ ] **[P1] Parametrik arama** — *Search*: Parametric search filters across component specifications (e.g., package, ratings).
+- [ ] **[P1] Provider registry refactor** — *Core*: Fully decoupled, dynamic store registry and lifecycle hooks.
+- [ ] **[P1] Provider hata durumları** — *Core*: Standardized error hierarchy (`StoreError`) covering Cloudflare/bot mitigation, 403, 429, timeouts, and DOM drift.
+- [ ] **[P1] Bounded concurrency** — *Core*: Per-store bounded concurrency semaphores to prevent store rate limiting and anti-bot bans.
+- [ ] **[P1] Scraper regression fixtures** — *Testing*: Offline HTML snapshot fixtures for comprehensive scraper regression test suites.
+- [ ] **[P1] Kesin sepet optimizasyonu** — *Optimizer*: Exact mathematical optimization (Mixed-Integer Linear Programming) replacing pure heuristics for global minimum cost.
+- [ ] **[P1] Stok adedi ve MOQ** — *Optimizer*: Handling exact available stock limits and Minimum Order Quantities (MOQ) in cart solver.
+- [ ] **[P1] Bütçe kısıtlamaları** — *Optimizer*: Budget-constrained optimization prioritizing essential components and suggesting cost-effective tradeoffs.
+- [ ] **[P1] Çoklu para birimi doğruluğu** — *Domain*: Real-time exchange rate normalization (USD/EUR/TRY) for international and foreign-indexed pricing.
+
+#### P2 — Market Intelligence, Workspace & Agent Intelligence
+Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:
+- [ ] **[P2] Fiyat geçmişi** — *Market*: Persistent historical price tracking and visualization.
+- [ ] **[P2] Stok geçmişi** — *Market*: Vendor availability timelines and stock replenishment tracking.
+- [ ] **[P2] Fiyat ve stok alarmları** — *Market*: Configurable target price threshold alerts and restock notifications (Webhook/Telegram).
+- [ ] **[P2] Provider health dashboard** — *Core*: Real-time telemetry dashboard on scraper health, latency, and success rates.
+- [ ] **[P2] BOM kaydetme ve versiyonlama** — *Workspace*: Save, revision-track, and diff Bill of Materials (BOM) projects.
+- [ ] **[P2] Elektronik envanteri** — *Workspace*: Local component inventory management with automatic exclusion of in-stock parts from cart searches.
+- [ ] **[P2] KiCad entegrasyonu** — *Integration*: Direct ingestion and parsing of KiCad schematic/PCB BOMs into market carts.
+- [ ] **[P2] Agent SSE streaming** — *Agent*: Server-Sent Events (SSE) streaming of agent reasoning steps, BOM construction, and token output.
+- [ ] **[P2] Agent checkpoint** — *Agent*: Resumable execution checkpoints for complex multi-step hardware research pipelines.
+- [ ] **[P2] Datasheet intelligence** — *Agent*: Automated extraction of electrical ratings, pinouts, and application circuits from vendor datasheets.
+- [ ] **[P2] Deterministik uyumluluk motoru** — *Agent*: Rule-based validation engine for voltage levels, logic compatibility, and pinouts.
+- [ ] **[P2] Bileşen alternatif motoru** — *Agent*: Automated drop-in and functional replacement suggestion engine for unavailable or expensive parts.
+
+#### P3 — Global Ecosystem, Extended Platforms & Advanced Solvers
+Cross-platform SDKs, global marketplace integration, and multi-objective solvers:
+- [ ] **[P3] TypeScript SDK** — *Integration*: Type-safe TypeScript/JavaScript client SDK generated from OpenAPI specs.
+- [ ] **[P3] Uluslararası sağlayıcılar** — *Integration*: Support for global electronic distributors (Mouser, DigiKey, LCSC, Farnell).
+- [ ] **[P3] Çok amaçlı Pareto optimizer** — *Optimizer*: Multi-objective Pareto frontier solver balancing price, shipping speed, and package consolidation.
+- [ ] **[P3] Harici provider SDK** — *Integration*: Third-party plugin SDK allowing community developers to write and register custom store scrapers.
+
+---
+
+### Milestone Evolution Roadmap
 
 #### v1.11.0: Automation & Dependency Governance
 - Dynamic CLI package version resolution via `importlib.metadata`.
