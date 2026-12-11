@@ -10,7 +10,7 @@ import concurrent.futures
 import logging
 from math import isfinite
 import time
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Mapping, Optional, Tuple
 
 from robo_market_search.direncnet.client import DirencnetClient
 from robo_market_search.motorobit.client import MotorobitClient
@@ -208,6 +208,7 @@ class UnifiedSearchClient:
         shipping_overrides: Optional[Dict[str, ShippingInfo]] = None,
         *,
         quantities: Optional[List[int]] = None,
+        offer_filters: Optional[Mapping[int, Callable[[Product], bool]]] = None,
         use_cache: bool = True,
     ) -> CartSearchResult:
         """Build purchase plans using one quantity and one offer per input line."""
@@ -245,9 +246,20 @@ class UnifiedSearchClient:
                 key=lambda product: product.price,
             )
 
+        offers = []
+        for index, query in enumerate(queries):
+            candidates = offers_by_query[query]
+            predicate = offer_filters.get(index) if offer_filters else None
+            if predicate is not None:
+                candidates = [product for product in candidates if predicate(product)]
+                for product in candidates:
+                    # Share a conservative one-unit limit when a verified listing gives no exact stock count.
+                    stock.setdefault((product.store, product.url), 1)
+            offers.append(candidates)
+
         offers = [
-            [product for product in offers_by_query[query] if stock.get((product.store, product.url), quantity) >= quantity]
-            for query, quantity in zip(queries, quantities)
+            [product for product in candidates if stock.get((product.store, product.url), quantity) >= quantity]
+            for candidates, quantity in zip(offers, quantities)
         ]
         summaries = [
             self._summarize_store(store, queries, quantities, offers, stock, shipping[store]) for store in STORE_NAMES

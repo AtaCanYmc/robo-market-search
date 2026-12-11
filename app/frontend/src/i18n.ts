@@ -43,6 +43,9 @@ export interface Translations {
   altPartCode: string;
   altVoltage: string;
   altCompare: string;
+  altUseInCart: string;
+  altSelected: string;
+  cartOptimizing: string;
   altChecking: string;
   altClose: string;
   altReference: string;
@@ -242,6 +245,9 @@ export const translations: Record<Language, Translations> = {
     altPartCode: "Üretici parça numarası (MPN)",
     altVoltage: "Devre beslemesi (V, isteğe bağlı)",
     altCompare: "Karşılaştır",
+    altUseInCart: "Bu alternatifle değiştir",
+    altSelected: "Seçilen alternatif",
+    cartOptimizing: "Sepet hesaplanıyor…",
     altChecking: "Mağaza teklifleri kontrol ediliyor…",
     altClose: "Kapat",
     altReference: "Referans parça",
@@ -439,6 +445,9 @@ export const translations: Record<Language, Translations> = {
     altPartCode: "Manufacturer part number (MPN)",
     altVoltage: "Circuit supply (V, optional)",
     altCompare: "Compare",
+    altUseInCart: "Replace with this alternative",
+    altSelected: "Selected alternative",
+    cartOptimizing: "Calculating cart…",
     altChecking: "Checking store offers…",
     altClose: "Close",
     altReference: "Reference part",

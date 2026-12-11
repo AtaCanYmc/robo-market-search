@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from pydantic_core import PydanticCustomError
 
 from robo_market_search.unified.client import SHIPPING_DEFAULTS
+from robo_market_service.component_alternatives import catalog_component
 
 
 class SearchRequest(BaseModel):
@@ -78,6 +79,16 @@ CartQuantity = Annotated[int, Field(strict=True, ge=1, le=1_000_000)]
 class CartLineRequest(BaseModel):
     query: CartQuery
     quantity: CartQuantity = 1
+    exact_mpn: bool = Field(default=False, description="Require a verified offer for this catalog order code")
+
+    @model_validator(mode="after")
+    def validate_exact_mpn(self) -> "CartLineRequest":
+        if self.exact_mpn:
+            component = catalog_component(self.query)
+            if component is None:
+                raise PydanticCustomError("cart_exact_mpn", "Exact MPN lines require a supported catalog order code")
+            self.query = component.mpn
+        return self
 
 
 class CartShippingRequest(BaseModel):

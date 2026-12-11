@@ -25,7 +25,11 @@ function ComponentSpecs({ component }: { component: AlternativeComponent }) {
   );
 }
 
-export function AlternativeButton({ part, quantity = 1 }: { part: string; quantity?: number }) {
+export function AlternativeButton({ part, quantity = 1, onSelect }: {
+  part: string;
+  quantity?: number;
+  onSelect?: (mpn: string) => void;
+}) {
   const { t } = useTheme();
   const modal = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -116,6 +120,14 @@ export function AlternativeButton({ part, quantity = 1 }: { part: string; quanti
                       </li>
                     ))}
                   </ul>
+                  {onSelect && (
+                    <button type="button" className={button} onClick={() => {
+                      modal.current?.close();
+                      onSelect(component.mpn);
+                    }}>
+                      {t('altUseInCart')} · {component.mpn}
+                    </button>
+                  )}
                 </>
               )}
             </section>

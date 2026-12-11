@@ -69,6 +69,8 @@ Arama sonuçlarında stok dışı bir parçanın veya sepette karşılanamayan b
 
 Her karşılaştırma üretici veri sayfalarını, pin işlevlerini ve devreye bağlı olarak doğrulanması gereken giriş eşiklerini, çıkış yükünü, zamanlamayı, çalışma sıcaklığını ve PCB ayak izi toleranslarını gösterir. Teknik adaylar, mağaza stoğu doğrulanamadığında da gösterilir. Sepetten açılan karşılaştırmalarda mağaza teklifi, gerekli satır adedini karşılayabilmelidir. Çok adetli bir satır için kesin stok adedi gerekir.
 
+Sepette, uygun stok teklifi bulunan adayın yanındaki **Bu alternatifle değiştir** düğmesini seçin. Yalnızca ilgili BOM satırının parça kodu değişir. Adet, sıralama, tekrarlanan diğer satırlar ve kargo ayarları korunur. Sepet otomatik olarak yeniden hesaplanır ve mağazalar seçilen üretici parça numarası için tekrar kontrol edilir. Seçilen parça artık yeterli stokta değilse satır eksik olarak gösterilir. Bir hesaplama hatasında seçim listede kalır ve **Sepeti Optimize Et** ile tekrar denenebilir.
+
 ---
 
 ## Ekran Görüntüleri (Screenshots)

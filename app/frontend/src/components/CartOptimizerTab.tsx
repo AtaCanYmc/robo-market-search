@@ -7,6 +7,8 @@ import { BomImport } from './BomImport';
 import { AlternativeButton } from './AlternativeButton';
 import type { CartLine, CartStoreGroup, OptimizationResponse, ShippingRule } from '../types';
 
+type CartRow = CartLine & { id: number };
+
 const stores = {
   robotistan: 'Robotistan',
   robolink: 'Robolink',
@@ -56,7 +58,7 @@ function recommendedGroups(result: OptimizationResponse): CartStoreGroup[] {
 
 export const CartOptimizerTab: React.FC = () => {
   const { t } = useTheme();
-  const [items, setItems] = useState<(CartLine & { id: number })[]>([
+  const [items, setItems] = useState<CartRow[]>([
     { id: 0, query: 'ESP32-WROOM', quantity: 1 },
     { id: 1, query: '5V Çift Kanal Röle Kartı', quantity: 1 },
     { id: 2, query: '0.96 inç OLED Ekran', quantity: 1 },
@@ -64,6 +66,7 @@ export const CartOptimizerTab: React.FC = () => {
   const nextId = React.useRef(items.length);
   const [newItem, setNewItem] = useState('');
   const [loading, setLoading] = useState(false);
+  const optimizationPending = React.useRef(false);
   const [error, setError] = useState(false);
   const [result, setResult] = useState<OptimizationResponse | null>(null);
   const [defaults, setDefaults] = useState<Record<string, ShippingRule> | null>(null);
@@ -98,21 +101,30 @@ export const CartOptimizerTab: React.FC = () => {
   const canOptimize = items.length > 0 && items.every(({ quantity }) =>
     Number.isInteger(quantity) && quantity > 0 && quantity <= CART_MAX_QUANTITY);
 
-  const handleOptimize = async () => {
-    if (!canOptimize || loading) return;
+  const optimize = async (rows: CartRow[]) => {
+    if (optimizationPending.current) return;
+    optimizationPending.current = true;
     setLoading(true);
     setError(false);
     setResult(null);
     try {
       setResult(await api.optimizeCart({
-        items: items.map(({ query, quantity }) => ({ query, quantity })),
+        items: rows.map(({ query, quantity, exact_mpn }) => ({ query, quantity, exact_mpn })),
         shipping_overrides: overrides,
       }));
     } catch {
       setError(true);
     } finally {
+      optimizationPending.current = false;
       setLoading(false);
     }
+  };
+
+  const selectAlternative = (id: number, mpn: string) => {
+    if (!canOptimize || optimizationPending.current) return;
+    const rows = items.map((row) => row.id === id ? { ...row, query: mpn, exact_mpn: true } : row);
+    setItems(rows);
+    void optimize(rows);
   };
 
   return (
@@ -203,7 +215,10 @@ export const CartOptimizerTab: React.FC = () => {
           <ol className="max-h-64 space-y-2 overflow-y-auto">
             {items.map((item, index) => (
               <li key={item.id} className="flex items-center gap-2 rounded bg-slate-50 p-2 dark:bg-[#0B0F17]">
-                <span className="min-w-0 flex-1 break-words">{index + 1}. {item.query}</span>
+                <span className="min-w-0 flex-1 break-words">
+                  {index + 1}. {item.query}
+                  {item.exact_mpn && <span className="block text-slate-600 dark:text-slate-400">{t('altSelected')}</span>}
+                </span>
                 <input
                   className={`${inputClass} w-20`}
                   aria-label={`${index + 1}. ${item.query} · ${t('cartQuantity')}`}
@@ -228,7 +243,7 @@ export const CartOptimizerTab: React.FC = () => {
             ))}
           </ol>
 
-          <button type="button" className={buttonClass} onClick={handleOptimize} disabled={!canOptimize || loading}>
+          <button type="button" className={buttonClass} onClick={() => void optimize(items)} disabled={!canOptimize || loading}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Calculator className="h-4 w-4" aria-hidden="true" />}
             {t('optimizeCart')}
           </button>
@@ -236,6 +251,7 @@ export const CartOptimizerTab: React.FC = () => {
 
         <section className={`${panelClass} space-y-3`} aria-live="polite" aria-busy={loading}>
           <h2 className="font-semibold">{t('optimizationSummary')}</h2>
+          {loading && <p role="status">{t('cartOptimizing')}</p>}
           {error && <p role="alert" className="text-red-700 dark:text-red-300">{t('cartError')}</p>}
           {!result && !error && !loading && <p>{t('optimizerPrompt')}</p>}
           {result && result.total_cost === null && (
@@ -245,7 +261,11 @@ export const CartOptimizerTab: React.FC = () => {
                 {result.details.unassigned_line_indices.map((index) => (
                   <li key={index} className="space-x-2">
                     <span>{index + 1}. {items[index].query} · {items[index].quantity} {t('cartQuantity')}</span>
-                    <AlternativeButton part={items[index].query} quantity={items[index].quantity} />
+                    <AlternativeButton
+                      part={items[index].query}
+                      quantity={items[index].quantity}
+                      onSelect={(mpn) => selectAlternative(items[index].id, mpn)}
+                    />
                   </li>
                 ))}
               </ul>

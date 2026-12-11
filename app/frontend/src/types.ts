@@ -45,6 +45,7 @@ export interface ProviderListResponse {
 export interface CartLine {
   query: string;
   quantity: number;
+  exact_mpn?: boolean;
 }
 
 export interface ShippingRule {

@@ -1,6 +1,7 @@
 """Cart optimization API."""
 
 import asyncio
+from functools import partial
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends
@@ -11,6 +12,7 @@ from robo_market_api.app.models.responses import ErrorResponse, OptimizationResp
 from robo_market_api.app.services.search_service import APISearchService
 from robo_market_search.shared.models import ShippingInfo
 from robo_market_search.unified.client import SHIPPING_DEFAULTS
+from robo_market_service.component_alternatives import VERIFIED_OFFER_SEARCH_LIMIT, catalog_component, is_verified_offer
 
 router = APIRouter(prefix="/optimize", tags=["Cart Optimization"])
 
@@ -36,10 +38,17 @@ async def optimize_cart(
         for store in SHIPPING_DEFAULTS
         if (rule := payload.shipping_overrides.get(store.lower())) is not None
     }
+    offer_filters = {
+        index: partial(is_verified_offer, component, quantity=line.quantity)
+        for index, line in enumerate(lines)
+        if line.exact_mpn and (component := catalog_component(line.query)) is not None
+    }
     result = await asyncio.to_thread(
         service.unified_client.cart_search,
         [line.query for line in lines],
         quantities=[line.quantity for line in lines],
+        offer_filters=offer_filters,
+        limit_per_store=VERIFIED_OFFER_SEARCH_LIMIT if offer_filters else 5,
         shipping_overrides=shipping,
         use_cache=False,
     )

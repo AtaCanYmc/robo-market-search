@@ -97,6 +97,12 @@ Build a cart for 1–50 lines. Each line has a query and a positive integer quan
 
 The [web BOM importer](../app/README.md#sepete-csv-veya-kicad-bom-aktarma) parses files in the browser and sends the mapped rows using this request schema.
 
+To reoptimize after selecting a component alternative, change only the affected line’s `query` to the candidate’s catalog MPN and keep its original `quantity`. Set `exact_mpn` to `true` on that line. The API accepts its supported order code or documented alias and considers only currently verified matching offers across the stores. If stock becomes insufficient, the line is reported as unassigned. Ordinary cart lines keep their existing search behavior.
+
+```json
+{"items": [{"query": "CD74HC595M", "quantity": 2, "exact_mpn": true}, {"query": "SN74HC595D", "quantity": 3}]}
+```
+
 Fetch the default rules from `GET /api/v1/optimize/shipping`. Override keys use lowercase store IDs. Shipping is charged once per store, and the order qualifies for free shipping when that store's merchandise subtotal reaches its threshold.
 
 The response includes `total_cost` in TRY, a recommended strategy, and typed `details` with the selected offers, store subtotals and shipping fees. Line prices include quantities. A product with `stock_quantity: null` has no reported inventory count, so a plan using it needs confirmation from the store. When no complete plan is found, `total_cost` and `recommended` are null. `details.unassigned_line_indices` identifies the remaining lines using zero-based input positions. Assignment and cost optimization are heuristic.

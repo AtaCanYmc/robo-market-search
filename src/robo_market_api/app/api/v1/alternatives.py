@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-from math import isfinite
 from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends
@@ -10,7 +9,13 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from robo_market_api.app.dependencies.services import get_search_service
 from robo_market_api.app.services.search_service import APISearchService
-from robo_market_service.component_alternatives import ComparisonStatus, Component, compare_components, matches_listing
+from robo_market_service.component_alternatives import (
+    VERIFIED_OFFER_SEARCH_LIMIT,
+    ComparisonStatus,
+    Component,
+    compare_components,
+    is_verified_offer,
+)
 
 router = APIRouter(prefix="/alternatives", tags=["Component Alternatives"])
 logger = logging.getLogger(__name__)
@@ -49,7 +54,7 @@ class AlternativesResponse(BaseModel):
 
 def lookup_candidate(component: Component, service: APISearchService, quantity: int) -> AlternativeCandidate:
     try:
-        products = service.unified_client.search(component.mpn, limit_per_store=6, use_cache=False)
+        products = service.unified_client.search(component.mpn, limit_per_store=VERIFIED_OFFER_SEARCH_LIMIT, use_cache=False)
     except Exception:
         logger.exception("Alternative offer lookup failed for %s", component.mpn)
         return AlternativeCandidate(component=component, offers=[], stock_status="lookup_failed")
@@ -63,14 +68,7 @@ def lookup_candidate(component: Component, service: APISearchService, quantity: 
                 stock_quantity=product.stock_quantity,
             )
             for product in products
-            if product.in_stock is True
-            and product.stock_confirmed
-            and (product.stock_quantity if product.stock_quantity is not None else 1) >= quantity
-            and product.currency.upper() in {"TRY", "TL"}
-            and isfinite(product.price)
-            and product.price > 0
-            and product.url.startswith(("http://", "https://"))
-            and matches_listing(component, product.name, getattr(product, "sku", None))
+            if is_verified_offer(component, product, quantity=quantity)
         ),
         key=lambda offer: offer.price,
     )

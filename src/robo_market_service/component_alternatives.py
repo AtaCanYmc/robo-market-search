@@ -1,8 +1,13 @@
 """Datasheet-backed comparisons for specific orderable logic ICs."""
 
 from dataclasses import dataclass
+from math import isfinite
 import re
 from typing import Literal, Optional
+
+from robo_market_search.shared.models import Product
+
+VERIFIED_OFFER_SEARCH_LIMIT = 6
 
 Family = Literal["hc595_shift_register", "hc14_schmitt_inverter"]
 Logic = Literal["HC", "HCT"]
@@ -135,6 +140,24 @@ def matches_listing(part: Component, title: str, sku: Optional[str] = None) -> b
     if sku and sku.strip().upper() in _BY_CODE:
         return _BY_CODE[sku.strip().upper()] == part and (not title_parts or title_parts == {part})
     return title_parts == {part}
+
+
+def catalog_component(code: str) -> Optional[Component]:
+    """Look up one exact order code or documented alias."""
+    return _BY_CODE.get(code.strip().upper())
+
+
+def is_verified_offer(component: Component, product: Product, *, quantity: int) -> bool:
+    return (
+        product.in_stock is True
+        and product.stock_confirmed
+        and (product.stock_quantity if product.stock_quantity is not None else 1) >= quantity
+        and product.currency.upper() in {"TRY", "TL"}
+        and isfinite(product.price)
+        and round(product.price, 2) > 0
+        and product.url.startswith(("http://", "https://"))
+        and matches_listing(component, product.name, getattr(product, "sku", None))
+    )
 
 
 def compare_components(identifier: str, supply_v: Optional[float]) -> Comparison:
