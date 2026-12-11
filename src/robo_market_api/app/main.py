@@ -2,6 +2,11 @@
 FastAPI application factory and server entry point.
 """
 
+import asyncio
+from contextlib import asynccontextmanager, suppress
+import logging
+import sqlite3
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,6 +16,37 @@ from robo_market_api.app.core.config import settings
 from robo_market_api.app.core.errors import register_exception_handlers
 from robo_market_api.app.core.logging import setup_logging
 from robo_market_api.app.middleware.logging import RequestLoggingMiddleware
+from robo_market_api.app.services.watchlist import Watchlist
+
+logger = logging.getLogger(__name__)
+
+
+async def poll_watchlist(watchlist: Watchlist) -> None:
+    while True:
+        try:
+            await asyncio.to_thread(watchlist.check_due)
+        except sqlite3.Error:
+            logger.exception("Could not process the watchlist")
+        await asyncio.sleep(30)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        watchlist = Watchlist(settings.ROBO_WATCH_DB_PATH, settings.ROBO_WATCH_INTERVAL_SECONDS)
+    except (OSError, sqlite3.Error):
+        logger.exception("Could not initialize the watchlist database")
+        app.state.watchlist = None
+        yield
+        return
+    app.state.watchlist = watchlist
+    task = asyncio.create_task(poll_watchlist(watchlist))
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 def create_app() -> FastAPI:
@@ -26,6 +62,7 @@ def create_app() -> FastAPI:
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/openapi.json",
+        lifespan=lifespan,
     )
 
     # CORS Middleware

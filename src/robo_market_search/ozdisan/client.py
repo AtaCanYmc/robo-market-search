@@ -48,17 +48,17 @@ class OzdisanClient(BaseStore):
         slug = category.get("slug")
         return str(slug) if slug else ""
 
-    def _fetch_product_details(self, product_url: str) -> tuple[float, str, bool, Optional[int]]:
+    def _fetch_product_details(self, product_url: str) -> tuple[float, str, bool, Optional[int], bool]:
         """Fetch individual product page to extract real-time price, currency and stock."""
         try:
             resp = requests.get(product_url, headers=self.headers, impersonate="safari15_5", timeout=5)
             match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', resp.text, re.DOTALL)
             if not match:
-                return 0.0, "TL", False, None
+                return 0.0, "TL", False, None, False
 
             page_data = json.loads(match.group(1))
             props = page_data.get("props", {}).get("pageProps", {})
-            out_of_stock = props.get("outOfStock", True)
+            out_of_stock = props.get("outOfStock")
             init_price = props.get("initialPrice")
             avail = props.get("data", {}).get("availability", {})
             quantity = parse_stock_quantity(avail.get("totalStock"))
@@ -79,11 +79,11 @@ class OzdisanClient(BaseStore):
                         price = float(prices[0].get("totalPrice") or prices[0].get("price") or 0.0)
                         currency = prices[0].get("currency", "TL")
 
-            in_stock = not out_of_stock and quantity is not None and quantity > 0
-            return price, currency, in_stock, quantity
+            in_stock = out_of_stock is not True and (quantity > 0 if quantity is not None else out_of_stock is False)
+            return price, currency, in_stock, quantity, isinstance(out_of_stock, bool) or quantity is not None
         except Exception as e:
             logger.debug("Ozdisan product detail fetch failed for %s: %s", product_url, e)
-            return 0.0, "TL", False, None
+            return 0.0, "TL", False, None, False
 
     def search_component(self, query: str, limit: int = 10, fetch_details: bool = True) -> List[Product]:
         """
@@ -136,6 +136,7 @@ class OzdisanClient(BaseStore):
                         image_url=item["image_url"],
                         store="Ozdisan",
                         in_stock=False,
+                        stock_confirmed=False,
                     )
                     for item in items_to_fetch
                 ]
@@ -145,7 +146,7 @@ class OzdisanClient(BaseStore):
                 details = list(executor.map(lambda item: self._fetch_product_details(item["url"]), items_to_fetch))
 
             results = []
-            for item, (price, currency, in_stock, quantity) in zip(items_to_fetch, details):
+            for item, (price, currency, in_stock, quantity, stock_confirmed) in zip(items_to_fetch, details):
                 results.append(
                     Product(
                         name=item["name"],
@@ -156,6 +157,7 @@ class OzdisanClient(BaseStore):
                         store="Ozdisan",
                         in_stock=in_stock,
                         stock_quantity=quantity,
+                        stock_confirmed=stock_confirmed,
                     )
                 )
             return results

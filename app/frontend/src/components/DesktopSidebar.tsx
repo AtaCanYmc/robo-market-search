@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Search,
+  Bell,
   Layers,
   ShoppingBag,
   Terminal,
@@ -25,6 +26,7 @@ interface DesktopSidebarProps {
   apiOnline?: boolean | null;
   onOpenServerModal?: () => void;
   attemptCount?: number;
+  unreadCount?: number;
 }
 
 const STORES = [
@@ -44,6 +46,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   apiOnline,
   onOpenServerModal,
   attemptCount = 0,
+  unreadCount = 0,
 }) => {
   const { theme, toggleTheme, lang, toggleLang, t } = useTheme();
 
@@ -52,6 +55,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     { id: 'batch', label: t('navBatch'), icon: Layers, shortcut: '⌘2' },
     { id: 'optimizer', label: t('navOptimizer'), icon: ShoppingBag, shortcut: '⌘3' },
     { id: 'agent', label: t('navAgent'), icon: Terminal, shortcut: '⌘4' },
+    { id: 'watchlist', label: t('navWatchlist'), icon: Bell, shortcut: '⌘5' },
   ];
 
   return (
@@ -117,7 +121,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 onClick={() => setActiveTab(item.id)}
                 type="button"
                 title={`${item.label} (${item.shortcut})`}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 group cursor-pointer ${
+                className={`relative w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 group cursor-pointer ${
                   isActive
                     ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold border border-blue-200/80 dark:border-blue-800/60 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/40'
@@ -128,6 +132,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                     isActive ? 'text-blue-600 dark:text-blue-400 scale-105' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 />
+                {item.id === 'watchlist' && unreadCount > 0 && (
+                  <span className="absolute right-1 top-0.5 rounded bg-blue-700 px-1 text-[10px] text-white">{unreadCount}</span>
+                )}
                 {!collapsed && (
                   <>
                     <span className="flex-1 text-left truncate">{item.label}</span>

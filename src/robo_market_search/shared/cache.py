@@ -29,6 +29,7 @@ def _dump(products: List[Product]) -> str:
                 "image_url": p.image_url,
                 "in_stock": p.in_stock,
                 "stock_quantity": p.stock_quantity,
+                "stock_confirmed": p.stock_confirmed,
             }
             for p in products
         ],
@@ -48,6 +49,7 @@ def _load(raw: Any) -> Optional[List[Product]]:
                 image_url=i.get("image_url", ""),
                 in_stock=i.get("in_stock", True),
                 stock_quantity=i.get("stock_quantity"),
+                stock_confirmed=i.get("stock_confirmed", False),
             )
             for i in json.loads(raw)
         ]

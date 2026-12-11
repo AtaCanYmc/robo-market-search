@@ -13,6 +13,7 @@ class Product:
     image_url: str = ""
     in_stock: bool = True
     stock_quantity: Optional[int] = None
+    stock_confirmed: bool = True
 
 
 def parse_stock_quantity(value: object) -> Optional[int]:

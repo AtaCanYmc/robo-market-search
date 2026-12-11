@@ -35,7 +35,7 @@ class RobolinkClient(BaseStore):
         """
         try:
             response = requests.get(
-                self.base_site_url + "?search_provider=aisearch", headers=self.headers, impersonate="safari15_5"
+                self.base_site_url + "?search_provider=aisearch", headers=self.headers, impersonate="safari15_5", timeout=10
             )
 
             js_url_match = re.search(r'src=["\'](https://cdn\.aisearch\.app/[^"\']+\.js)["\']', response.text)
@@ -43,7 +43,7 @@ class RobolinkClient(BaseStore):
             if js_url_match:
                 js_url = js_url_match.group(1)
 
-                js_response = requests.get(js_url, headers=self.headers, impersonate="safari15_5")
+                js_response = requests.get(js_url, headers=self.headers, impersonate="safari15_5", timeout=10)
                 js_content = js_response.text
 
                 token_match = re.search(r'\("2924"\s*,\s*"([^"]+)"', js_content)
@@ -80,7 +80,7 @@ class RobolinkClient(BaseStore):
         }
 
         try:
-            response = requests.get(self.api_url, headers=self.headers, params=params, impersonate="safari15_5")
+            response = requests.get(self.api_url, headers=self.headers, params=params, impersonate="safari15_5", timeout=10)
             response.raise_for_status()
             text = response.text
             data = json.loads(text)
@@ -109,6 +109,7 @@ class RobolinkClient(BaseStore):
                         image_url=image_url,
                         store="Robolink",
                         in_stock=itm.get("inStock", True),
+                        stock_confirmed=isinstance(itm.get("inStock"), bool),
                     )
                 )
             return parsed_products

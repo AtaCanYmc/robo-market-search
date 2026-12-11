@@ -113,3 +113,56 @@ export interface AgentResponse {
   logs?: AgentLogEntry[];
   error?: string;
 }
+
+
+export interface WatchOffer {
+  id: number;
+  store: string;
+  url: string;
+  title: string;
+  target_price: number | null;
+  checked_at: number | null;
+  observed_at: number | null;
+  price: number | null;
+  in_stock: boolean | null;
+}
+
+export interface WatchObservation {
+  observed_at: number;
+  price: number | null;
+  in_stock: boolean | null;
+}
+
+export interface WatchNotification {
+  id: number;
+  offer_id: number;
+  title: string;
+  kind: 'target_price' | 'restock';
+  price: number | null;
+  observed_at: number;
+  is_read: boolean;
+}
+
+
+export interface AlternativeComponent {
+  mpn: string;
+  manufacturer: string;
+  logic: 'HC' | 'HCT';
+  package: string;
+  pinout: string[];
+  min_supply_v: number;
+  max_supply_v: number;
+  datasheet_url: string;
+}
+
+export interface AlternativesResponse {
+  status: 'matched' | 'unknown_part' | 'ambiguous_part' | 'voltage_outside_reference' | 'no_match';
+  reference: AlternativeComponent | null;
+  supply_v: number | null;
+  uncertainties: ('board_supply' | 'logic_thresholds' | 'output_drive' | 'timing' | 'temperature' | 'footprint_tolerances')[];
+  candidates: {
+    component: AlternativeComponent;
+    stock_status: 'in_stock' | 'unverified' | 'lookup_failed';
+    offers: { store: string; title: string; url: string; price: number; stock_quantity: number | null }[];
+  }[];
+}

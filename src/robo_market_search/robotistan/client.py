@@ -42,7 +42,7 @@ class RobotistanClient(BaseStore):
         Ana sayfaya gidip Segmentify için gereken güncel apiKey değerini dinamik olarak çeker.
         """
         try:
-            response = requests.get("https://www.robotistan.com/", headers=self.headers, impersonate="safari15_5")
+            response = requests.get("https://www.robotistan.com/", headers=self.headers, impersonate="safari15_5", timeout=10)
             response.raise_for_status()
 
             match = re.search(r"'apikey'\s*:\s*'([^']+)'", response.text)
@@ -95,7 +95,7 @@ class RobotistanClient(BaseStore):
         ]
 
         try:
-            response = requests.post(api_url, json=payload, headers=self.headers, impersonate="safari15_5")
+            response = requests.post(api_url, json=payload, headers=self.headers, impersonate="safari15_5", timeout=10)
             response.raise_for_status()
 
             data = response.json()
@@ -128,6 +128,7 @@ class RobotistanClient(BaseStore):
                             image_url=item.get("image", ""),
                             store="Robotistan",
                             in_stock=item.get("inStock", True),
+                            stock_confirmed=isinstance(item.get("inStock"), bool),
                         )
                     )
                 return parsed_products[:limit]

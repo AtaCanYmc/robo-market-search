@@ -13,10 +13,16 @@ services:
       - PORT=8000
       - DEBUG=false
       - LOG_LEVEL=INFO
-      - CORS_ORIGINS=*
+      - CORS_ORIGINS=["*"]
+      - ROBO_WATCH_DB_PATH=/data/watchlist.db
+    volumes:
+      - watchlist-data:/data
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\")'"]
       interval: 15s
       timeout: 5s
       retries: 3
+
+volumes:
+  watchlist-data:

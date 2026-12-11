@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Search,
+  Bell,
   Layers,
   ShoppingBag,
   Terminal,
@@ -40,6 +41,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
     batch: { title: t('navBatch'), icon: Layers },
     optimizer: { title: t('navOptimizer'), icon: ShoppingBag },
     agent: { title: t('navAgent'), icon: Terminal },
+    watchlist: { title: t('navWatchlist'), icon: Bell },
   };
 
   const current = tabTitles[activeTab] || tabTitles.search;

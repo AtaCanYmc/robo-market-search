@@ -178,8 +178,10 @@ pip install "robo-market-search[all]"
 
 - **Eşzamanlı Ürün Araması**: 6 markette paralel arama, canlı stok ve renkli mağaza rozetleri.
 - **Toplu Arama (Batch Search)**: Birden fazla bileşeni tek ekranda arama ve gruplama.
-- **Sepet Optimizasyonu**: Mağazalar arası ücretsiz kargo barajlarını ve bölünmüş sepet maliyetlerini analiz etme.
+- **Sepet Optimizasyonu**: Mağazalar arası ücretsiz kargo barajlarını ve bölünmüş sepet maliyetlerini analiz etme. [CSV ve KiCad BOM içe aktarma](app/README.md#sepete-csv-veya-kicad-bom-aktarma) ile parça ve adet sütunlarını eşleyerek listeyi sepete aktarabilirsiniz.
 - **BYOK Yapay Zeka Ajanı**: Kendi OpenAI, Gemini, Anthropic, DeepSeek, Groq veya Ollama anahtarınızla donanım analizi ve BOM oluşturma.
+- **Teklif Takibi**: Kaydedilen tekliflerin fiyat ve stok geçmişi, hedef fiyat ve yeniden stok bildirimleri. [Kullanım kılavuzu](app/README.md#teklif-takibi-ve-bildirimler)
+- **Parça Alternatifleri**: Stok dışı parçalar için voltaj, paket ve pin işlevleri üzerinden veri sayfası destekli adaylar. [Kapsam ve kullanım](app/README.md#stok-dışı-parçalar-için-alternatifler)
 - **Dışa Aktarma (Export)**: Arama sonuçlarını **CSV**, **JSON**, **Markdown** formatlarında indirme veya panoya kopyalama.
 
 ![Vite Web UI Arama Ekranı](.github/screenshots/web_demo_example.png)

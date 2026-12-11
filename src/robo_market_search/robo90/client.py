@@ -42,7 +42,7 @@ class Robo90Client(BaseStore):
             target_url += f"&stock={stock}"
 
         try:
-            response = requests.get(target_url, headers=self.headers, impersonate="safari15_5")
+            response = requests.get(target_url, headers=self.headers, impersonate="safari15_5", timeout=10)
             response.raise_for_status()
             html_content = response.text
 
@@ -80,6 +80,7 @@ class Robo90Client(BaseStore):
                             store="Robo90",
                             in_stock=is_in_stock,
                             stock_quantity=quantity,
+                            stock_confirmed=quantity is not None or stock == 1,
                         )
                     )
                 except json.JSONDecodeError:

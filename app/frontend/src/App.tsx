@@ -6,12 +6,15 @@ import { SearchTab } from './components/SearchTab';
 import { BatchSearchTab } from './components/BatchSearchTab';
 import { CartOptimizerTab } from './components/CartOptimizerTab';
 import { AgentTab } from './components/AgentTab';
+import { WatchlistTab } from './components/WatchlistTab';
 import { ServerStatusModal } from './components/ServerStatusModal';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
-import { api } from './services/api';
+import { api, watchApi } from './services/api';
+import type { WatchNotification } from './types';
 
 const MainContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>('search');
+  const [notifications, setNotifications] = useState<WatchNotification[]>([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('ROBO_SIDEBAR_COLLAPSED') === 'true';
   });
@@ -21,6 +24,25 @@ const MainContent: React.FC = () => {
   const [attemptCount, setAttemptCount] = useState(0);
   const [justConnected, setJustConnected] = useState(false);
   const { t } = useTheme();
+
+  useEffect(() => {
+    let active = true;
+    const load = () => void watchApi.notifications().then((items) => {
+      if (active) setNotifications(items);
+    }).catch(() => {});
+    load();
+    const timer = window.setInterval(load, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [activeTab]);
+
+  const readNotification = async (id: number) => {
+    await watchApi.read(id);
+    setNotifications((items) => items.map((item) => item.id === id ? { ...item, is_read: true } : item));
+  };
+  const unreadCount = notifications.filter((item) => !item.is_read).length;
 
   const toggleSidebar = useCallback(() => {
     setSidebarCollapsed((prev) => {
@@ -97,6 +119,9 @@ const MainContent: React.FC = () => {
       } else if (isCmdOrCtrl && e.key === '4') {
         e.preventDefault();
         setActiveTab('agent');
+      } else if (isCmdOrCtrl && e.key === '5') {
+        e.preventDefault();
+        setActiveTab('watchlist');
       } else if (isCmdOrCtrl && (e.key === 'b' || e.key === 'B')) {
         e.preventDefault();
         toggleSidebar();
@@ -121,6 +146,7 @@ const MainContent: React.FC = () => {
         apiOnline={apiOnline}
         onOpenServerModal={() => setIsModalOpen(true)}
         attemptCount={attemptCount}
+        unreadCount={unreadCount}
       />
 
       {/* Main Workspace Frame */}
@@ -139,6 +165,12 @@ const MainContent: React.FC = () => {
             {activeTab === 'batch' && <BatchSearchTab />}
             {activeTab === 'optimizer' && <CartOptimizerTab />}
             {activeTab === 'agent' && <AgentTab />}
+            {activeTab === 'watchlist' && <WatchlistTab notifications={notifications} onRead={readNotification} />}
+            {activeTab !== 'watchlist' && unreadCount > 0 && (
+              <button type="button" className="mt-3 rounded border border-blue-400 px-3 py-2 text-sm text-blue-700 dark:text-blue-300" onClick={() => setActiveTab('watchlist')}>
+                <span role="status">{t('watchUnread')} · {unreadCount}</span>
+              </button>
+            )}
           </div>
         </main>
 

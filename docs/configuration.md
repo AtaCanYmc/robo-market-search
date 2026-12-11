@@ -23,6 +23,17 @@ Robo Market Search can be configured via environment variables, configuration fi
 
 ---
 
+## Saved offers and notifications
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ROBO_WATCH_DB_PATH` | `~/.local/share/robo_market_search/watchlist.db` | SQLite file containing offers, observations, and notification state |
+| `ROBO_WATCH_INTERVAL_SECONDS` | `900` | Minimum time between checks for each offer. The minimum setting is 60 seconds. |
+
+Keep the API process running to monitor offers. Its worker checks for due work every 30 seconds after each batch. Slow store responses can delay notifications. Both Docker Compose configurations put the database under `/data` on a named volume so it persists across container replacements.
+
+---
+
 ## 🚚 Free Shipping Thresholds & Overrides
 
 Shipping costs and free shipping threshold limits can be configured per store.

@@ -95,6 +95,8 @@ Build a cart for 1–50 lines. Each line has a query and a positive integer quan
 }
 ```
 
+The [web BOM importer](../app/README.md#sepete-csv-veya-kicad-bom-aktarma) parses files in the browser and sends the mapped rows using this request schema.
+
 Fetch the default rules from `GET /api/v1/optimize/shipping`. Override keys use lowercase store IDs. Shipping is charged once per store, and the order qualifies for free shipping when that store's merchandise subtotal reaches its threshold.
 
 The response includes `total_cost` in TRY, a recommended strategy, and typed `details` with the selected offers, store subtotals and shipping fees. Line prices include quantities. A product with `stock_quantity: null` has no reported inventory count, so a plan using it needs confirmation from the store. When no complete plan is found, `total_cost` and `recommended` are null. `details.unassigned_line_indices` identifies the remaining lines using zero-based input positions. Assignment and cost optimization are heuristic.
@@ -125,3 +127,44 @@ Execute the AI Hardware Agent pipeline using direct OpenAI format or compatible 
   "temperature": 0.2
 }
 ```
+
+## Saved offers and notifications
+
+Every watchlist request uses `X-Watch-Key` with a client-generated random UUID. Reuse the same key on later requests to access the same list. The web app creates and stores its key in the browser profile.
+
+| Method and path | Behavior |
+| --- | --- |
+| `POST /api/v1/watchlist/offers` | Save an offer with its `store`, `url`, `title`, original search `query`, and optional `target_price` in TRY. Repeated saves of the same store URL return its existing ID. |
+| `GET /api/v1/watchlist/offers` | List up to 50 saved offers with their latest known price and stock state. |
+| `PATCH /api/v1/watchlist/offers/{id}` | Set `target_price`, or set it to `null` to disable price notifications. |
+| `GET /api/v1/watchlist/offers/{id}/history` | Return the latest 100 changes, newest first. Timestamps are Unix seconds. A null price or stock value means the store did not confirm it in that observation. |
+| `DELETE /api/v1/watchlist/offers/{id}` | Remove the offer and its associated history and notifications. |
+| `GET /api/v1/watchlist/notifications` | Return the latest 100 in-app notifications, newest first. |
+| `POST /api/v1/watchlist/notifications/{id}/read` | Mark a notification as read. |
+
+The API searches the saved store again and matches the original offer URL. The first successful observation establishes a baseline. A price alert requires a new price at or below the target and a previous price above it. A restock alert requires a confirmed transition from unavailable to available. Missing results and unknown values do not trigger alerts. [Watchlist configuration](configuration.md#saved-offers-and-notifications)
+
+
+## Component alternatives
+
+`POST /api/v1/alternatives` compares a catalog part using its manufacturer part number (MPN) and package suffix. It also accepts a listing title containing one unambiguous supported MPN.
+
+```json
+{
+  "identifier": "SN74HC595D",
+  "supply_v": 3.3,
+  "required_quantity": 2
+}
+```
+
+Omit `supply_v` to require candidates to cover the reference’s full recommended supply range. `required_quantity` defaults to 1. The response contains `reference`, an array of `candidates` with their datasheet URLs and normalized pin functions, and `uncertainties` covering design checks that depend on the actual circuit. The catalog includes selected 74HC595 and 74HC14 order codes.
+
+| Status | Meaning |
+| --- | --- |
+| `matched` | Technical candidates satisfy the package, pinout, logic family, and supply constraints. |
+| `unknown_part` | No supported order code could be resolved. |
+| `ambiguous_part` | The supplied text contains conflicting part or package information. |
+| `voltage_outside_reference` | The requested voltage falls outside the reference’s recommended range. |
+| `no_match` | The reference is known and no catalog candidate satisfies the requested constraints. |
+
+Candidate `stock_status` is `in_stock` when a fresh store search finds an exact order-code match with reported stock and sufficient quantity, `unverified` when the search cannot confirm it, or `lookup_failed` when the lookup raises an error. For a one-unit request, a store-reported in-stock flag can be used when the exact count is unavailable. Compare electrical thresholds, load, timing, temperature, and the PCB pad layout before substituting.

@@ -13,7 +13,10 @@ services:
       - PORT=8000
       - DEBUG=false
       - LOG_LEVEL=INFO
-      - CORS_ORIGINS=*
+      - CORS_ORIGINS=["*"]
+      - ROBO_WATCH_DB_PATH=/data/watchlist.db
+    volumes:
+      - watchlist-data:/data
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
@@ -39,3 +42,6 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+
+volumes:
+  watchlist-data:

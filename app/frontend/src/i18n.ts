@@ -17,6 +17,53 @@ export interface Translations {
   navBatch: string;
   navOptimizer: string;
   navAgent: string;
+  navWatchlist: string;
+  watchSave: string;
+  watchSaved: string;
+  watchError: string;
+  watchUnread: string;
+  watchEmpty: string;
+  watchTarget: string;
+  watchSaveTarget: string;
+  watchHistory: string;
+  watchNotifications: string;
+  watchNoNotifications: string;
+  watchNoObservations: string;
+  watchLastObservation: string;
+  watchUnverified: string;
+  watchUnknown: string;
+  watchRestocked: string;
+  watchTargetReached: string;
+  watchRead: string;
+  watchRemove: string;
+  watchRemovePrompt: string;
+  watchCancel: string;
+  watchDate: string;
+  altOpen: string;
+  altPartCode: string;
+  altVoltage: string;
+  altCompare: string;
+  altChecking: string;
+  altClose: string;
+  altReference: string;
+  altDatasheet: string;
+  altPinout: string;
+  altUnknown: string;
+  altAmbiguous: string;
+  altVoltageMismatch: string;
+  altNoMatch: string;
+  altError: string;
+  altStockFound: string;
+  altStockUnknown: string;
+  altStockError: string;
+  altStockCountUnknown: string;
+  altUncertainties: string;
+  altBoardSupply: string;
+  altLogicThresholds: string;
+  altOutputDrive: string;
+  altTiming: string;
+  altTemperature: string;
+  altFootprint: string;
 
   // Search Tab
   searchTitle: string;
@@ -63,6 +110,24 @@ export interface Translations {
   cartTitle: string;
   cartQuantity: string;
   cartRemoveLine: string;
+  bomImport: string;
+  bomFormats: string;
+  bomNameColumn: string;
+  bomQuantityColumn: string;
+  bomChooseColumn: string;
+  bomOnePerRow: string;
+  bomSameColumn: string;
+  bomPreview: string;
+  bomReplaceCart: string;
+  bomImported: string;
+  bomRow: string;
+  bomEmpty: string;
+  bomFormatError: string;
+  bomReadError: string;
+  bomSizeError: string;
+  bomTooMany: string;
+  bomBadName: string;
+  bomBadQuantity: string;
   cartFreeShipping: string;
   cartShippingFee: string;
   cartSubtotal: string;
@@ -151,6 +216,53 @@ export const translations: Record<Language, Translations> = {
     navBatch: "Toplu Arama",
     navOptimizer: "Sepet Optimizasyonu",
     navAgent: "Donanım Ajanı",
+    navWatchlist: "Takip Listesi",
+    watchSave: "Teklifi takip et",
+    watchSaved: "Teklif kaydedildi",
+    watchError: "Takip işlemi tamamlanamadı. Tekrar deneyin.",
+    watchUnread: "Okunmamış takip bildirimi",
+    watchEmpty: "Takip listesi boş. Parça aramasında zil düğmesiyle bir teklif kaydedin.",
+    watchTarget: "Hedef fiyat (TL)",
+    watchSaveTarget: "Hedefi kaydet",
+    watchHistory: "Fiyat ve stok geçmişi",
+    watchNotifications: "Bildirimler",
+    watchNoNotifications: "Henüz bildirim yok.",
+    watchNoObservations: "Henüz doğrulanmış gözlem yok.",
+    watchLastObservation: "Son doğrulama",
+    watchUnverified: "Son kontrolde yeni veri doğrulanamadı.",
+    watchUnknown: "Bilinmiyor",
+    watchRestocked: "Yeniden stokta",
+    watchTargetReached: "Hedef fiyata düştü",
+    watchRead: "Okundu olarak işaretle",
+    watchRemove: "Takipten çıkar",
+    watchRemovePrompt: "Bu teklifin geçmişi ve bildirimleri silinecek.",
+    watchCancel: "Vazgeç",
+    watchDate: "Tarih",
+    altOpen: "Alternatifleri incele",
+    altPartCode: "Üretici parça numarası (MPN)",
+    altVoltage: "Devre beslemesi (V, isteğe bağlı)",
+    altCompare: "Karşılaştır",
+    altChecking: "Mağaza teklifleri kontrol ediliyor…",
+    altClose: "Kapat",
+    altReference: "Referans parça",
+    altDatasheet: "Üretici veri sayfası",
+    altPinout: "Pin işlevleri",
+    altUnknown: "Parça katalogda yok. Üretici kodunu paket son ekiyle birlikte girin.",
+    altAmbiguous: "Parça kodu veya paket bilgisi belirsiz. Tek bir üretici kodu girin.",
+    altVoltageMismatch: "Girilen gerilim referans parçanın önerilen besleme aralığı dışında.",
+    altNoMatch: "Bu koşulları karşılayan katalog alternatifi bulunamadı.",
+    altError: "Karşılaştırma yüklenemedi. Tekrar deneyin.",
+    altStockFound: "Stokta olduğu doğrulanan teklifler",
+    altStockUnknown: "Mağazalarda bu parça kodu için stok doğrulanamadı.",
+    altStockError: "Mağaza sorgusu tamamlanamadı.",
+    altStockCountUnknown: "Stok adedi belirtilmemiş",
+    altUncertainties: "Devrenizde doğrulanması gerekenler",
+    altBoardSupply: "Devre beslemesi belirtilmedi. Öneriler referansın tam besleme aralığını kapsıyor.",
+    altLogicThresholds: "Giriş eşikleri ve histerezis",
+    altOutputDrive: "Çıkış akımı ve yük",
+    altTiming: "Zamanlama ve frekans",
+    altTemperature: "Çalışma sıcaklığı",
+    altFootprint: "PCB ayak izi ve mekanik toleranslar",
 
     // Search Tab
     searchTitle: "Elektronik Parça Arama",
@@ -197,6 +309,24 @@ export const translations: Record<Language, Translations> = {
     cartTitle: "Sepet & Kargo Optimizasyonu",
     cartQuantity: "Adet",
     cartRemoveLine: "Satırı sil",
+    bomImport: "CSV veya KiCad BOM içe aktar",
+    bomFormats: "UTF-8 CSV, TSV veya KiCad BOM XML. En fazla 50 satır, 1 MB.",
+    bomNameColumn: "Parça adı sütunu",
+    bomQuantityColumn: "Adet sütunu",
+    bomChooseColumn: "Sütun seçin",
+    bomOnePerRow: "Her satır için 1 adet",
+    bomSameColumn: "Parça adı ve adet için ayrı sütunlar seçin.",
+    bomPreview: "Sepet önizlemesi",
+    bomReplaceCart: "Sepeti bu listeyle değiştir",
+    bomImported: "satır sepete aktarıldı.",
+    bomRow: "Satır",
+    bomEmpty: "Dosyada aktarılacak parça satırı bulunamadı.",
+    bomFormatError: "Dosya biçimi geçersiz. Sütunları veya KiCad XML yapısını kontrol edin.",
+    bomReadError: "Dosya okunamadı. UTF-8 olarak dışa aktarın.",
+    bomSizeError: "Dosya boyutu 1 MB sınırını aşıyor.",
+    bomTooMany: "Sepet en fazla 50 satır alır. Dosyayı bölüp yeniden seçin.",
+    bomBadName: "Parça adı 1–200 karakter olmalı.",
+    bomBadQuantity: "Adet 1 ile 1.000.000 arasında tam sayı olmalı.",
     cartFreeShipping: "Ücretsiz kargo eşiği",
     cartShippingFee: "Kargo ücreti",
     cartSubtotal: "Ara toplam",
@@ -283,6 +413,53 @@ export const translations: Record<Language, Translations> = {
     navBatch: "Batch Search",
     navOptimizer: "Cart Optimizer",
     navAgent: "Hardware Agent",
+    navWatchlist: "Watchlist",
+    watchSave: "Track offer",
+    watchSaved: "Offer saved",
+    watchError: "The watchlist action failed. Try again.",
+    watchUnread: "Unread watchlist notifications",
+    watchEmpty: "Your watchlist is empty. Use the bell in search results to save an offer.",
+    watchTarget: "Target price (TRY)",
+    watchSaveTarget: "Save target",
+    watchHistory: "Price and stock history",
+    watchNotifications: "Notifications",
+    watchNoNotifications: "No notifications yet.",
+    watchNoObservations: "No confirmed observations yet.",
+    watchLastObservation: "Last verified",
+    watchUnverified: "The latest check could not verify new data.",
+    watchUnknown: "Unknown",
+    watchRestocked: "Back in stock",
+    watchTargetReached: "Target price reached",
+    watchRead: "Mark as read",
+    watchRemove: "Stop tracking",
+    watchRemovePrompt: "This offer’s history and notifications will be deleted.",
+    watchCancel: "Cancel",
+    watchDate: "Date",
+    altOpen: "Review alternatives",
+    altPartCode: "Manufacturer part number (MPN)",
+    altVoltage: "Circuit supply (V, optional)",
+    altCompare: "Compare",
+    altChecking: "Checking store offers…",
+    altClose: "Close",
+    altReference: "Reference part",
+    altDatasheet: "Manufacturer datasheet",
+    altPinout: "Pin functions",
+    altUnknown: "Part is outside the catalog. Enter the manufacturer part number including its package suffix.",
+    altAmbiguous: "The part number or package is ambiguous. Enter one manufacturer part number.",
+    altVoltageMismatch: "The entered voltage is outside the reference part’s recommended supply range.",
+    altNoMatch: "No catalog alternative meets these conditions.",
+    altError: "Could not load the comparison. Try again.",
+    altStockFound: "Offers confirmed in stock",
+    altStockUnknown: "Store stock could not be verified for this part number.",
+    altStockError: "The store lookup did not complete.",
+    altStockCountUnknown: "Stock quantity unspecified",
+    altUncertainties: "Checks for your circuit",
+    altBoardSupply: "Circuit supply was not specified. Candidates cover the reference’s full recommended supply range.",
+    altLogicThresholds: "Input thresholds and hysteresis",
+    altOutputDrive: "Output drive and load",
+    altTiming: "Timing and frequency",
+    altTemperature: "Operating temperature",
+    altFootprint: "PCB footprint and mechanical tolerances",
 
     // Search Tab
     searchTitle: "Electronic Component Search",
@@ -329,6 +506,24 @@ export const translations: Record<Language, Translations> = {
     cartTitle: "Cart & Shipping Optimizer",
     cartQuantity: "Quantity",
     cartRemoveLine: "Remove line",
+    bomImport: "Import CSV or KiCad BOM",
+    bomFormats: "UTF-8 CSV, TSV, or KiCad BOM XML. Up to 50 rows and 1 MB.",
+    bomNameColumn: "Part name column",
+    bomQuantityColumn: "Quantity column",
+    bomChooseColumn: "Select a column",
+    bomOnePerRow: "One unit per row",
+    bomSameColumn: "Select different columns for part names and quantities.",
+    bomPreview: "Cart preview",
+    bomReplaceCart: "Replace cart with this list",
+    bomImported: "rows imported into the cart.",
+    bomRow: "Row",
+    bomEmpty: "The file contains no part rows to import.",
+    bomFormatError: "Invalid file format. Check the columns or the KiCad XML structure.",
+    bomReadError: "Could not read the file. Export it as UTF-8.",
+    bomSizeError: "The file exceeds the 1 MB limit.",
+    bomTooMany: "A cart holds up to 50 rows. Split the file and select it again.",
+    bomBadName: "Part names must be 1–200 characters.",
+    bomBadQuantity: "Quantity must be a whole number from 1 to 1,000,000.",
     cartFreeShipping: "Free shipping threshold",
     cartShippingFee: "Shipping fee",
     cartSubtotal: "Subtotal",

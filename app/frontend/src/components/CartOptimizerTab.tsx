@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Calculator, Loader2, Plus, RotateCcw, Sliders, Trash2 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
+import { CART_MAX_LINES, CART_MAX_QUANTITY, CART_MAX_QUERY_LENGTH } from '../cart/bom';
+import { BomImport } from './BomImport';
+import { AlternativeButton } from './AlternativeButton';
 import type { CartLine, CartStoreGroup, OptimizationResponse, ShippingRule } from '../types';
 
 const stores = {
@@ -86,14 +89,14 @@ export const CartOptimizerTab: React.FC = () => {
 
   const addItem = () => {
     const query = newItem.trim();
-    if (!query || items.length >= 50) return;
+    if (!query || items.length >= CART_MAX_LINES) return;
     setItems([...items, { id: nextId.current++, query, quantity: 1 }]);
     setNewItem('');
     setResult(null);
   };
 
   const canOptimize = items.length > 0 && items.every(({ quantity }) =>
-    Number.isInteger(quantity) && quantity > 0 && quantity <= 1_000_000);
+    Number.isInteger(quantity) && quantity > 0 && quantity <= CART_MAX_QUANTITY);
 
   const handleOptimize = async () => {
     if (!canOptimize || loading) return;
@@ -171,11 +174,16 @@ export const CartOptimizerTab: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <fieldset disabled={loading} className={`${panelClass} space-y-3`}>
           <h2 className="font-semibold">{t('manifestTitle')}</h2>
+          <BomImport onImport={(lines) => {
+            setItems(lines.map((line) => ({ ...line, id: nextId.current++ })));
+            setResult(null);
+            setError(false);
+          }} />
           <div className="flex gap-2">
             <input
               type="text"
               className={`${inputClass} flex-1`}
-              maxLength={200}
+              maxLength={CART_MAX_QUERY_LENGTH}
               value={newItem}
               onChange={(event) => setNewItem(event.target.value)}
               onKeyDown={(event) => {
@@ -187,7 +195,7 @@ export const CartOptimizerTab: React.FC = () => {
               placeholder={t('addMpnPlaceholder')}
               aria-label={t('addMpnPlaceholder')}
             />
-            <button type="button" className={buttonClass} onClick={addItem} disabled={!newItem.trim() || items.length >= 50}>
+            <button type="button" className={buttonClass} onClick={addItem} disabled={!newItem.trim() || items.length >= CART_MAX_LINES}>
               <Plus className="h-4 w-4" aria-hidden="true" />{t('add')}
             </button>
           </div>
@@ -201,7 +209,7 @@ export const CartOptimizerTab: React.FC = () => {
                   aria-label={`${index + 1}. ${item.query} · ${t('cartQuantity')}`}
                   type="number"
                   min="1"
-                  max="1000000"
+                  max={CART_MAX_QUANTITY}
                   step="1"
                   value={Number.isNaN(item.quantity) ? '' : item.quantity}
                   onChange={(event) => {
@@ -235,7 +243,10 @@ export const CartOptimizerTab: React.FC = () => {
               <p>{t('cartIncomplete')}</p>
               <ul className="list-disc space-y-1 pl-5">
                 {result.details.unassigned_line_indices.map((index) => (
-                  <li key={index}>{index + 1}. {items[index].query} · {items[index].quantity} {t('cartQuantity')}</li>
+                  <li key={index} className="space-x-2">
+                    <span>{index + 1}. {items[index].query} · {items[index].quantity} {t('cartQuantity')}</span>
+                    <AlternativeButton part={items[index].query} quantity={items[index].quantity} />
+                  </li>
                 ))}
               </ul>
             </>

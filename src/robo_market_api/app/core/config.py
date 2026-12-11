@@ -3,7 +3,10 @@ Application configuration management using environment variables.
 """
 
 from importlib.metadata import PackageNotFoundError, version
-from typing import List, Optional
+from pathlib import Path
+from typing import Annotated, List, Optional
+
+from pydantic import Field
 
 try:
     from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -38,6 +41,9 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
 
     CORS_ORIGINS: List[str] = ["*"]
+
+    ROBO_WATCH_DB_PATH: Path = Path.home() / ".local" / "share" / "robo_market_search" / "watchlist.db"
+    ROBO_WATCH_INTERVAL_SECONDS: Annotated[int, Field(ge=60)] = 900
 
     # AI Agent & Direct OpenAI Connection Settings
     OPENAI_API_KEY: Optional[str] = None

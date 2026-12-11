@@ -1,0 +1,160 @@
+from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+import pytest
+
+from robo_market_api.app.api.v1.watchlist import get_watchlist
+from robo_market_api.app.core.config import settings
+from robo_market_api.app.main import create_app
+from robo_market_api.app.models.watchlist import WatchRequest
+from robo_market_api.app.services import watchlist as tracking
+from robo_market_api.app.services.watchlist import Watchlist
+from robo_market_search.shared.models import Product
+
+OFFER = {
+    "store": "robotistan",
+    "url": "https://www.robotistan.com/esp32",
+    "title": "ESP32",
+    "query": "esp32",
+    "target_price": 100,
+}
+
+
+@pytest.fixture
+def watchlist(tmp_path):
+    return Watchlist(tmp_path / "watchlist.db", 60)
+
+
+def test_watchlist_persists_history_detects_transitions_and_rearms(watchlist):
+    offer = watchlist.save("owner", WatchRequest(**OFFER))
+    assert watchlist.save("owner", WatchRequest(**{**OFFER, "url": "http://robotistan.com/esp32/#top"})) == offer
+
+    watchlist.record(offer, 1, 95, True)
+    assert watchlist.notifications("owner") == []
+    watchlist.record(offer, 2, 110, False)
+    watchlist.record(offer, 3, None, None)
+    assert watchlist.offers("owner")[0].observed_at == 2
+    watchlist.record(offer, 4, float("nan"), None)
+    watchlist.record(offer, 5, 100, True)
+    watchlist.record(offer, 6, 90, True)
+    watchlist.record(offer, 7, 90, True)
+    watchlist.record(offer, 4, 120, False)  # Late result.
+    assert {alert.kind for alert in watchlist.notifications("owner")} == {"target_price", "restock"}
+    assert len(watchlist.notifications("owner")) == 2
+
+    watchlist.record(offer, 8, 101, False)
+    watchlist.record(offer, 9, 99, True)
+    reopened = Watchlist(watchlist.path, 60)
+    alerts = reopened.notifications("owner")
+    assert len(alerts) == 4
+    assert sum(alert.kind == "restock" for alert in alerts) == 2
+    assert [row.observed_at for row in reopened.history("owner", offer)] == [9, 8, 6, 5, 2, 1]
+    assert reopened.mark_read("owner", alerts[0].id)
+    assert reopened.notifications("owner")[0].is_read is True
+
+
+def test_target_edit_and_disabled_price_alert(watchlist):
+    offer = watchlist.save("owner", WatchRequest(**OFFER))
+    watchlist.record(offer, 1, 110, True)
+    assert watchlist.set_target("owner", offer, 120)
+    watchlist.record(offer, 2, 105, True)
+    assert watchlist.notifications("owner") == []
+    assert watchlist.set_target("owner", offer, None)
+    watchlist.record(offer, 3, 99, True)
+    assert watchlist.notifications("owner") == []
+
+
+def test_checks_match_exact_offer_and_ignore_unknown_stock(monkeypatch, watchlist):
+    offer = watchlist.save("owner", WatchRequest(**OFFER))
+    samples = [
+        Product("Other", 99, "TL", "https://www.robotistan.com/other", "Robotistan"),
+        Product("ESP32", 110, "TL", OFFER["url"], "Robotistan", in_stock=False),
+    ]
+    searches = []
+
+    class Provider:
+        def search(self, query, limit):
+            searches.append((query, limit))
+            return samples
+
+    clock = 60
+    monkeypatch.setattr(tracking.time, "time", lambda: clock)
+    monkeypatch.setattr(tracking.default_registry, "get", lambda store: Provider)
+    watchlist.check_due()
+
+    clock += 60
+    samples.pop()
+    watchlist.check_due()
+    assert watchlist.offers("owner")[0].in_stock is False
+    assert watchlist.notifications("owner") == []
+
+    clock += 60
+    samples.append(Product("ESP32", 50, "USD", OFFER["url"], "Robotistan", stock_confirmed=False))
+    watchlist.check_due()
+    assert watchlist.notifications("owner") == []
+    assert watchlist.offers("owner")[0].price == 110
+
+    clock += 60
+    samples[-1] = Product("ESP32", 100, "TL", OFFER["url"], "Robotistan")
+    watchlist.check_due()
+    assert len(searches) == 4
+    assert len(watchlist.notifications("owner")) == 2
+    assert watchlist.offers("owner")[0].in_stock is True
+    assert watchlist.history("owner", offer)[0].price == 100
+
+
+def test_concurrent_claims_and_observations_do_not_duplicate_alerts(watchlist):
+    offer = watchlist.save("owner", WatchRequest(**OFFER))
+    watchlist.record(offer, 1, 110, False)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        claims = list(pool.map(watchlist.claim_due, [10] * 8))
+        list(pool.map(lambda stamp: watchlist.record(offer, stamp, 100, True), range(11, 19)))
+    assert sum(claim is not None for claim in claims) == 1
+    assert len(watchlist.notifications("owner")) == 2
+    assert len(watchlist.history("owner", offer)) == 2
+
+
+def test_api_watchlists_and_notifications_are_isolated(watchlist, monkeypatch):
+    monkeypatch.setattr(settings, "ROBO_WATCH_DB_PATH", watchlist.path.with_name("runtime.db"))
+    app = create_app()
+    app.dependency_overrides[get_watchlist] = lambda: watchlist
+    first = {"X-Watch-Key": str(uuid4())}
+    second = {"X-Watch-Key": str(uuid4())}
+
+    with TestClient(app) as client:
+        response = client.post("/api/v1/watchlist/offers", json=OFFER, headers=first)
+        assert response.status_code == 201
+        offer = response.json()["id"]
+        assert client.get("/api/v1/watchlist/offers", headers=second).json() == []
+        assert client.get(f"/api/v1/watchlist/offers/{offer}/history", headers=second).status_code == 404
+        assert (
+            client.patch(f"/api/v1/watchlist/offers/{offer}", json={"target_price": None}, headers=second).status_code == 404
+        )
+        assert (
+            client.post("/api/v1/watchlist/offers", json={**OFFER, "url": "https://127.0.0.1/x"}, headers=first).status_code
+            == 422
+        )
+
+        watchlist.record(offer, 1, 110, False)
+        watchlist.record(offer, 2, 100, True)
+        assert client.get(f"/api/v1/watchlist/offers/{offer}/history", headers=first).json()[0]["in_stock"] is True
+        alerts = client.get("/api/v1/watchlist/notifications", headers=first).json()
+        assert len(alerts) == 2
+        assert client.get("/api/v1/watchlist/notifications", headers=second).json() == []
+        notification_path = f"/api/v1/watchlist/notifications/{alerts[0]['id']}/read"
+        assert client.post(notification_path, headers=second).status_code == 404
+        assert client.post(notification_path, headers=first).status_code == 204
+        assert client.get("/api/v1/watchlist/notifications", headers=first).json()[0]["is_read"] is True
+        assert client.delete(f"/api/v1/watchlist/offers/{offer}", headers=first).status_code == 204
+        assert client.get("/api/v1/watchlist/notifications", headers=first).json() == []
+
+
+def test_watchlist_lifespan_initializes_persistent_storage(monkeypatch, tmp_path):
+    path = tmp_path / "state" / "watchlist.db"
+    monkeypatch.setattr(settings, "ROBO_WATCH_DB_PATH", path)
+    monkeypatch.setattr(Watchlist, "check_due", lambda self: None)
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/watchlist/offers", headers={"X-Watch-Key": str(uuid4())}).json() == []
+        assert path.exists()

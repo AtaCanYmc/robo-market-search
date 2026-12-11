@@ -73,6 +73,7 @@ class MotorobitClient(BaseStore):
                             store="Motorobit",
                             in_stock=is_in_stock,
                             stock_quantity=quantity,
+                            stock_confirmed="available" in item and available in (True, False, "1", "0", "true", "false"),
                         )
                     )
                 except json.JSONDecodeError:

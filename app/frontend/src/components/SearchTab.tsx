@@ -19,6 +19,8 @@ import {
   TrendingDown,
 } from 'lucide-react';
 import { ProductCard } from './ProductCard';
+import { WatchButton } from './WatchButton';
+import { AlternativeButton } from './AlternativeButton';
 import { Product } from '../types';
 import { api } from '../services/api';
 import { useTheme } from '../context/ThemeContext';
@@ -36,6 +38,7 @@ export const SearchTab: React.FC = () => {
   const { t } = useTheme();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('ESP32-WROOM');
+  const [resultQuery, setResultQuery] = useState('ESP32-WROOM');
   const [limit, setLimit] = useState(10);
   const [sortBy, setSortBy] = useState<'price_asc' | 'price_desc' | 'name_asc'>('price_asc');
   const [stockOnly, setStockOnly] = useState(false);
@@ -99,6 +102,7 @@ export const SearchTab: React.FC = () => {
 
       if (res.success && res.products) {
         setProducts(res.products);
+        setResultQuery(q.trim());
       } else {
         setError(res.error || 'Arama sırasında bir hata oluştu.');
       }
@@ -530,8 +534,9 @@ export const SearchTab: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {filteredProducts.map((product, idx) => (
                 <ProductCard
-                  key={`${product.store}-${idx}`}
+                  key={`${product.store}-${product.url}-${idx}`}
                   product={product}
+                  watchQuery={resultQuery}
                   isBestPrice={Boolean(bestPrice !== null && product.in_stock && product.price > 0 && product.price === bestPrice)}
                 />
               ))}
@@ -556,7 +561,7 @@ export const SearchTab: React.FC = () => {
 
                     return (
                       <tr
-                        key={`${product.store}-${idx}`}
+                        key={`${product.store}-${product.url}-${idx}`}
                         className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors"
                       >
                         <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100 max-w-xs sm:max-w-md truncate">
@@ -592,6 +597,8 @@ export const SearchTab: React.FC = () => {
                           {product.formatted_price || `${product.price.toFixed(2)} TL`}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
+                          {!product.in_stock && <AlternativeButton part={product.title || product.sku || ''} />}{' '}
+                          <WatchButton product={product} query={resultQuery} />{' '}
                           <a
                             href={product.url}
                             target="_blank"

@@ -110,6 +110,7 @@ class DirencnetClient(BaseStore):
                         store="Direncnet",
                         in_stock=quantity != 0,
                         stock_quantity=quantity,
+                        stock_confirmed=quantity is not None,
                     )
                 )
 
@@ -207,6 +208,7 @@ class DirencnetClient(BaseStore):
                             store="Direncnet",
                             in_stock=quantity != 0,
                             stock_quantity=quantity,
+                            stock_confirmed=quantity is not None,
                         )
                         all_products.append(prod)
                         seen_urls.add(full_url)
@@ -265,6 +267,7 @@ class DirencnetClient(BaseStore):
                         image_url=image_url,
                         store="Direncnet",
                         in_stock=not out_of_stock,
+                        stock_confirmed=out_of_stock,
                     )
                     all_products.append(prod)
                     seen_urls.add(full_url)

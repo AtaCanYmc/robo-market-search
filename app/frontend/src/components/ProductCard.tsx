@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { ExternalLink, Check, X, ShoppingBag, Cpu, Sparkles } from 'lucide-react';
 import { Product } from '../types';
 import { useTheme } from '../context/ThemeContext';
+import { WatchButton } from './WatchButton';
+import { AlternativeButton } from './AlternativeButton';
 
 interface ProductCardProps {
   product: Product;
   isBestPrice?: boolean;
+  watchQuery?: string;
   onAddToCart?: (product: Product) => void;
 }
 
@@ -39,7 +42,7 @@ function normalizeImageUrl(url: string | undefined, store: string): string | nul
   return trimmed;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, isBestPrice = false, onAddToCart }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, isBestPrice = false, watchQuery, onAddToCart }) => {
   const [imageError, setImageError] = useState(false);
   const [added, setAdded] = useState(false);
   const { t } = useTheme();
@@ -119,6 +122,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, isBestPrice =
         </h3>
       </div>
 
+      {!product.in_stock && <AlternativeButton part={product.title || product.sku || ''} />}
+
       {/* Price & Action Footer */}
       <div className="pt-2.5 mt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
         <div className="min-w-0">
@@ -131,6 +136,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, isBestPrice =
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {watchQuery && <WatchButton product={product} query={watchQuery} />}
           {onAddToCart && (
             <button
               onClick={handleAddToCart}
