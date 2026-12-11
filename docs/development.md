@@ -174,4 +174,4 @@ npm test
 npm run build
 ```
 
-`npm test`, BOM ayrıştırmayı ve tek mağazalı ya da bölünmüş sepetin CSV çıktısını denetler. CSV testleri alternatif kodunu, aynı parçayı içeren ayrı BOM satırlarını, kargo toplamlarını ve özel karakterleri kapsar. Proje testleri sürüm kaydetme ve yeniden açmayı, tekrarlı satır farklarını ve depolama hatalarını denetler.
+`npm test`, BOM ayrıştırmayı ve tek mağazalı ya da bölünmüş sepetin CSV çıktısını denetler. CSV testleri alternatif kodunu, aynı parçayı içeren ayrı BOM satırlarını, kargo toplamlarını ve özel karakterleri kapsar. Proje testleri sürüm kaydetme ve yeniden açmayı, tekrarlı satır farklarını ve depolama hatalarını denetler. Envanter testleri eldeki stoğun satırlar arasında paylaştırılmasını, eksik adetlerin CSV’ye aktarılmasını ve envanterin hesaplama sırasında değişmemesini kapsar.

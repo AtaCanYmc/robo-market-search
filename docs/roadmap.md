@@ -111,7 +111,7 @@ Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:
 - [ ] **[P2] Harici bildirim kanalları**. Webhook ve Telegram teslimatı.
 - [ ] **[P2] Provider health dashboard** — *Core*: Real-time telemetry dashboard on scraper health, latency, and success rates.
 - [x] **[P2] BOM kaydetme ve versiyonlama**. Yerel proje kayıtları, sürümleri sepette yeniden açma ve satır bazında karşılaştırma. [BOM rehberi](bom-workflow.md#bom-projelerini-kaydetme-ve-sürümleri-karşılaştırma)
-- [ ] **[P2] Elektronik envanteri** — *Workspace*: Local component inventory management with automatic exclusion of in-stock parts from cart searches.
+- [x] **[P2] Elektronik envanteri**. Yerel parça ve adet kayıtları, tekrarlı BOM satırlarında ortak stok paylaştırma ve yalnızca eksik adetleri sepete gönderme. [Envanter rehberi](bom-workflow.md#envanterdeki-parçaları-sepetten-düşme)
 - [x] **[P2] BOM aktarımı ve sepet dışa aktarımı**. CSV, TSV ve KiCad BOM XML içe aktarımı, sütun eşleme ve önerilen sepetin mağaza bazında CSV çıktısı. [BOM rehberi](bom-workflow.md)
 - [ ] **[P2] Agent SSE streaming** — *Agent*: Server-Sent Events (SSE) streaming of agent reasoning steps, BOM construction, and token output.
 - [ ] **[P2] Agent checkpoint** — *Agent*: Resumable execution checkpoints for complex multi-step hardware research pipelines.

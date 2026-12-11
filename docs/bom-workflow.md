@@ -58,6 +58,18 @@ Dosya sınırı 1 MiB ve sepet başına 50 parça satırıdır. Adet için 1–1
 
 Projeler bu tarayıcı profilinin yerel depolamasında tutulur. Farklı tarayıcı profilleri ayrı proje listeleri açar. Site verilerinin temizlenmesi yerel kayıtları siler. Sürümler BOM satırlarını saklar. Fiyat, stok, kargo ayarları ve optimizasyon sonuçları sürüm kaydına dahil edilmez.
 
+## Envanterdeki parçaları sepetten düşme
+
+1. **Sepet Optimizasyonu → Parça envanteri** bölümünde elinizdeki parçanın adını veya üretici kodunu, BOM satırındakiyle aynı olacak şekilde girin. Pozitif tam sayı olarak **Eldeki adet** değerini kaydedin.
+2. Adedi değiştirmek için **Adedi düzenle** düğmesini kullanın. Aynı adı tekrar kaydetmek mevcut adedi günceller. Parça kalmadığında **Envanterden çıkar** seçeneğini kullanın.
+3. BOM satırlarında **Envanterden** ve **Satın alınacak** adetlerini kontrol edin. **Sepeti Optimize Et** yalnızca satın alınacak satır ve adetleri mağazalara gönderir. BOM’un tamamı karşılanıyorsa mağaza sorgusu yapılmaz.
+
+Aynı parçanın tekrarlı satırları eldeki stoğu BOM sırasına göre paylaşır. Örneğin iki satırda 2 ve 3 adet isteniyor, envanterde 4 adet bulunuyorsa birinci satır tümüyle karşılanır ve ikinci satırdan yalnızca 1 adet satın alınır. Ad eşlemesi harf büyüklüğünü ve fazla boşlukları dikkate almaz. Parça kodu, paket son eki ve noktalama farklılıkları ayrı kalır.
+
+Alternatif seçmek BOM satırının tamamındaki parça kodunu değiştirir. Envanter, seçilen üretici koduna göre yeniden uygulanır. Yeniden optimizasyon ve CSV indirme kayıtlı envanterden tüketim düşmez. Fiziksel stok değiştiğinde adedi elle güncelleyin.
+
+Envanter tarayıcı profilinde yerel olarak tutulur ve aynı profilde açılan BOM projelerine uygulanır. Proje sürümleri BOM satırlarını saklar. Bir sürüm yeniden açıldığında o anki envanter kullanılır.
+
 ## Sepeti ve kargo hesabını kontrol etme
 
 - **Sepeti Optimize Et**, her BOM satırının adetini koruyarak mağazaları yeniden sorgular. Aynı mağaza teklifini kullanan satırlar bildirilen stoğu paylaşır. Tek bir BOM satırı tek bir teklife atanır.
@@ -77,6 +89,8 @@ Sepette, uygun stok teklifi bulunan adayın yanındaki **Bu alternatifle değiş
 ## Optimize edilen sepeti CSV indirme
 
 Sepetin tüm satırları karşılandığında **Optimizasyon Özeti → Sepeti CSV indir** düğmesini kullanın. Tek dosyada ekranda önerilen satın alma planı mağazalara göre gruplanır. Tek mağazalı ve bölünmüş planlar aynı biçimde dışa aktarılır.
+
+Envanter kullanıldığında yalnızca satın alınacak parçalar ve eksik adetler çıktıya girer. BOM sıra numarası, envanterden karşılanan satırlar atlandığında da orijinal satırı gösterir.
 
 Her ürün satırında BOM satır numarası, orijinal parça, seçildiyse alternatif üretici kodu (MPN), mağazadaki ürün adı, adet, ürün bağlantısı, birim fiyat ve satır ara toplamı bulunur. Tekrarlanan BOM satırları ayrı kalır. Aynı satırda birden fazla alternatif denenirse rapor ilk parça adını ve son seçimi gösterir.
 

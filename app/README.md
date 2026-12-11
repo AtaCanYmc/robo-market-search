@@ -33,6 +33,10 @@ CSV, TSV ve KiCad BOM dosyalarında parça ve adet sütunlarını eşleyip öniz
 
 BOM satırlarını proje olarak kaydedebilir, eski bir sürümü tekrar sepete yükleyebilir ve sürümler arasındaki farkları inceleyebilirsiniz. [Proje ve sürüm rehberi](../docs/bom-workflow.md#bom-projelerini-kaydetme-ve-sürümleri-karşılaştırma)
 
+## Parça envanteri
+
+Elinizdeki parçaları kaydedip satın alma hesabında BOM adetlerinden düşebilirsiniz. Aynı parça birden fazla BOM satırında geçiyorsa eldeki adet satırlar arasında paylaşılır. [Envanter rehberi](../docs/bom-workflow.md#envanterdeki-parçaları-sepetten-düşme)
+
 ## Optimize edilen sepeti CSV indirme
 
 Tamamlanan planı mağaza toplamları, kargo, seçilen alternatifler ve ürün bağlantılarıyla indirebilirsiniz. [Rehber](../docs/bom-workflow.md#optimize-edilen-sepeti-csv-indirme)

@@ -1,7 +1,7 @@
 import type { Language } from '../i18n';
 import type { CartLine, CartStoreGroup, OptimizationResponse } from '../types';
 
-type ExportLine = CartLine & { originalQuery?: string };
+type ExportLine = CartLine & { originalQuery?: string; bomIndex?: number };
 
 const labels = {
   tr: {
@@ -63,7 +63,7 @@ export function buildCartCsv(
       if (!line || !item.product) return null;
 
       rows.push([
-        text.item, group.store, item.line_index + 1, line.originalQuery ?? item.query,
+        text.item, group.store, (line.bomIndex ?? item.line_index) + 1, line.originalQuery ?? item.query,
         line.exact_mpn ? item.query : '', item.product.name, item.quantity, item.product.url,
         item.product.price.toFixed(2), item.price.toFixed(2), '', '',
       ]);

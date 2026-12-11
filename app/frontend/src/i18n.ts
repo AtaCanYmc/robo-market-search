@@ -138,6 +138,19 @@ export interface Translations {
   bomProjectOpen: string;
   bomProjectNoDiff: string;
   bomProjectDiff: string;
+  inventoryTitle: string;
+  inventoryName: string;
+  inventoryOnHand: string;
+  inventorySave: string;
+  inventorySaved: string;
+  inventoryEmpty: string;
+  inventoryError: string;
+  inventoryAlternativeWholeLine: string;
+  inventoryEdit: string;
+  inventoryRemove: string;
+  inventoryUsed: string;
+  inventoryToBuy: string;
+  inventoryFullyCovered: string;
   bomProjectChange: string;
   bomProjectAdded: string;
   bomProjectRemoved: string;
@@ -362,6 +375,19 @@ export const translations: Record<Language, Translations> = {
     bomProjectOpen: "Sepeti bu sürümle değiştir",
     bomProjectNoDiff: "Bu sürümler arasında satır farkı yok.",
     bomProjectDiff: "Sürüm farkları",
+    inventoryTitle: "Parça envanteri",
+    inventoryName: "Envanter parça adı veya kodu",
+    inventoryOnHand: "Eldeki adet",
+    inventorySave: "Envantere kaydet",
+    inventorySaved: "Envanter güncellendi.",
+    inventoryEmpty: "Henüz envanter kaydı yok.",
+    inventoryError: "Envanter okunamadı veya kaydedilemedi. Hesaplama ekranda görünen adetleri kullanır.",
+    inventoryAlternativeWholeLine: "Alternatif seçimi BOM satırının tamamını değiştirir.",
+    inventoryEdit: "Adedi düzenle",
+    inventoryRemove: "Envanterden çıkar",
+    inventoryUsed: "Envanterden",
+    inventoryToBuy: "Satın alınacak",
+    inventoryFullyCovered: "BOM’un tamamı envanterde karşılanıyor. Satın alınacak parça yok.",
     bomProjectChange: "Değişiklik",
     bomProjectAdded: "Eklendi",
     bomProjectRemoved: "Çıkarıldı",
@@ -584,6 +610,19 @@ export const translations: Record<Language, Translations> = {
     bomProjectOpen: "Replace cart with this version",
     bomProjectNoDiff: "These versions have no row differences.",
     bomProjectDiff: "Version differences",
+    inventoryTitle: "Component inventory",
+    inventoryName: "Inventory part name or code",
+    inventoryOnHand: "On-hand quantity",
+    inventorySave: "Save inventory entry",
+    inventorySaved: "Inventory updated.",
+    inventoryEmpty: "No inventory entries yet.",
+    inventoryError: "Could not read or save the inventory. The calculation uses the quantities shown.",
+    inventoryAlternativeWholeLine: "Choosing an alternative replaces the entire BOM line.",
+    inventoryEdit: "Edit quantity",
+    inventoryRemove: "Remove from inventory",
+    inventoryUsed: "From inventory",
+    inventoryToBuy: "To buy",
+    inventoryFullyCovered: "Inventory covers the entire BOM. No purchases are needed.",
     bomProjectChange: "Change",
     bomProjectAdded: "Added",
     bomProjectRemoved: "Removed",

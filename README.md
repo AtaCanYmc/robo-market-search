@@ -80,7 +80,7 @@ Projenin tüm teknik belgeleri `docs/` dizininde yer alır:
 | Doküman | Açıklama | Bağlantı |
 | :--- | :--- | :--- |
 | **Getting Started** | Hızlı başlangıç ve ekosistem özeti | [docs/getting-started.md](docs/getting-started.md) |
-| **BOM ve satın alma** | BOM aktarımı ve sürümleri, sepet, parça alternatifleri, mağaza bazında CSV ve teklif takibi | [BOM’dan satın alma listesine](docs/bom-workflow.md) |
+| **BOM ve satın alma** | BOM aktarımı ve sürümleri, envanter, sepet, parça alternatifleri, CSV ve teklif takibi | [BOM’dan satın alma listesine](docs/bom-workflow.md) |
 | **Mimari (Architecture)** | 4 katmanlı mimari, ThreadPool ve akış şemaları | [docs/architecture.md](docs/architecture.md) |
 | **Kurulum (Installation)** | `pipx`, `brew`, `curl`, `pip`, `docker` kurulum matrisi | [docs/installation.md](docs/installation.md) |
 | **Konfigürasyon** | Ortam değişkenleri, kargo limitleri ve BYOK anahtar yönetimi | [docs/configuration.md](docs/configuration.md) |

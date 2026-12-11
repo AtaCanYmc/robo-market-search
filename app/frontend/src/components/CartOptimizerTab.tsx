@@ -4,10 +4,13 @@ import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { CART_MAX_LINES, CART_MAX_QUANTITY, CART_MAX_QUERY_LENGTH } from '../cart/bom';
 import { buildCartCsv, recommendedGroups } from '../cart/export';
+import { allocateInventory, INVENTORY_KEY, readInventory, removeInventoryEntry, saveInventoryEntry } from '../cart/inventory';
+import type { InventoryEntry } from '../cart/inventory';
 import { cartRequestItems, importBomRows, newBomId, validBomRows } from '../cart/projects';
 import type { CartRow } from '../cart/projects';
 import { BomImport } from './BomImport';
 import { BomProjects } from './BomProjects';
+import { ComponentInventory } from './ComponentInventory';
 import { AlternativeButton } from './AlternativeButton';
 import type { OptimizationResponse, ShippingRule } from '../types';
 
@@ -61,7 +64,47 @@ export const CartOptimizerTab: React.FC = () => {
   const [overrides, setOverrides] = useState(loadShippingOverrides);
   const [shippingError, setShippingError] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const csv = result ? buildCartCsv(result, items, lang) : null;
+  const [inventory, setInventory] = useState<InventoryEntry[]>([]);
+  const [inventoryError, setInventoryError] = useState(false);
+  const inventoryRevision = React.useRef(0);
+  const { covered, purchases } = allocateInventory(items, inventory);
+  const canOptimize = validBomRows(items);
+  const fullyCovered = canOptimize && purchases.length === 0;
+  const csv = result ? buildCartCsv(result, purchases, lang) : null;
+
+  useEffect(() => {
+    const refresh = () => {
+      inventoryRevision.current++;
+      setResult(null);
+      try {
+        setInventory(readInventory(localStorage));
+        setInventoryError(false);
+      } catch {
+        setInventory([]);
+        setInventoryError(true);
+      }
+    };
+    refresh();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === INVENTORY_KEY) refresh();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const changeInventory = (change: () => InventoryEntry[]): boolean => {
+    try {
+      setInventory(change());
+      inventoryRevision.current++;
+      setResult(null);
+      setError(false);
+      setInventoryError(false);
+      return true;
+    } catch {
+      setInventoryError(true);
+      return false;
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -87,8 +130,6 @@ export const CartOptimizerTab: React.FC = () => {
     setResult(null);
   };
 
-  const canOptimize = validBomRows(items);
-
   const openRows = (rows: CartRow[]) => {
     setItems(rows);
     setNewItem('');
@@ -97,18 +138,23 @@ export const CartOptimizerTab: React.FC = () => {
   };
 
   const optimize = async (rows: CartRow[]) => {
-    if (optimizationPending.current) return;
-    optimizationPending.current = true;
-    setLoading(true);
+    if (optimizationPending.current || !validBomRows(rows)) return;
+    const missing = allocateInventory(rows, inventory).purchases;
+    const revision = inventoryRevision.current;
     setError(false);
     setResult(null);
+    if (missing.length === 0) return;
+
+    optimizationPending.current = true;
+    setLoading(true);
     try {
-      setResult(await api.optimizeCart({
-        items: cartRequestItems(rows),
+      const response = await api.optimizeCart({
+        items: cartRequestItems(missing),
         shipping_overrides: overrides,
-      }));
+      });
+      if (revision === inventoryRevision.current) setResult(response);
     } catch {
-      setError(true);
+      if (revision === inventoryRevision.current) setError(true);
     } finally {
       optimizationPending.current = false;
       setLoading(false);
@@ -194,6 +240,13 @@ export const CartOptimizerTab: React.FC = () => {
         <fieldset disabled={loading} className={`${panelClass} space-y-3`}>
           <h2 className="font-semibold">{t('manifestTitle')}</h2>
           <BomProjects rows={items} canSave={canOptimize} onOpen={openRows} />
+          <ComponentInventory
+            entries={inventory}
+            error={inventoryError}
+            onSave={(entry) => changeInventory(() => saveInventoryEntry(localStorage, entry))}
+            onRemove={(query) => changeInventory(() => removeInventoryEntry(localStorage, query))}
+          />
+          {inventoryError && <p role="alert">{t('inventoryError')}</p>}
           <BomImport onImport={(lines) => openRows(importBomRows(items, lines))} />
           <div className="flex gap-2">
             <input
@@ -222,6 +275,11 @@ export const CartOptimizerTab: React.FC = () => {
                 <span className="min-w-0 flex-1 break-words">
                   {index + 1}. {item.query}
                   {item.exact_mpn && <span className="block text-slate-600 dark:text-slate-400">{t('altSelected')}</span>}
+                  {covered[index] > 0 && (
+                    <span className="block text-slate-600 dark:text-slate-400">
+                      {t('inventoryUsed')} {covered[index]} · {t('inventoryToBuy')} {item.quantity - covered[index]}
+                    </span>
+                  )}
                 </span>
                 <input
                   className={`${inputClass} w-20`}
@@ -247,7 +305,7 @@ export const CartOptimizerTab: React.FC = () => {
             ))}
           </ol>
 
-          <button type="button" className={buttonClass} onClick={() => void optimize(items)} disabled={!canOptimize || loading}>
+          <button type="button" className={buttonClass} onClick={() => void optimize(items)} disabled={!canOptimize || loading || fullyCovered}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Calculator className="h-4 w-4" aria-hidden="true" />}
             {t('optimizeCart')}
           </button>
@@ -264,21 +322,26 @@ export const CartOptimizerTab: React.FC = () => {
           </div>
           {loading && <p role="status">{t('cartOptimizing')}</p>}
           {error && <p role="alert" className="text-red-700 dark:text-red-300">{t('cartError')}</p>}
-          {!result && !error && !loading && <p>{t('optimizerPrompt')}</p>}
+          {fullyCovered && <p role="status">{t('inventoryFullyCovered')}</p>}
+          {!result && !error && !loading && !fullyCovered && <p>{t('optimizerPrompt')}</p>}
           {result && result.total_cost === null && (
             <>
               <p>{t('cartIncomplete')}</p>
               <ul className="list-disc space-y-1 pl-5">
-                {result.details.unassigned_line_indices.map((index) => (
-                  <li key={index} className="space-x-2">
-                    <span>{index + 1}. {items[index].query} · {items[index].quantity} {t('cartQuantity')}</span>
-                    <AlternativeButton
-                      part={items[index].query}
-                      quantity={items[index].quantity}
-                      onSelect={(mpn) => selectAlternative(items[index].id, mpn)}
-                    />
-                  </li>
-                ))}
+                {result.details.unassigned_line_indices.map((index) => {
+                  const row = purchases[index];
+                  return (
+                    <li key={row.id} className="space-x-2">
+                      <span>{row.bomIndex + 1}. {row.query} · {row.quantity} {t('cartQuantity')}</span>
+                      <AlternativeButton
+                        part={row.query}
+                        quantity={items[row.bomIndex].quantity}
+                        onSelect={(mpn) => selectAlternative(row.id, mpn)}
+                      />
+                      {covered[row.bomIndex] > 0 && <span className="block">{t('inventoryAlternativeWholeLine')}</span>}
+                    </li>
+                  );
+                })}
               </ul>
             </>
           )}
@@ -291,7 +354,7 @@ export const CartOptimizerTab: React.FC = () => {
                   <ul className="space-y-2">
                     {group.items.map(({ product, line_index, query, quantity, price }) => product && (
                       <li key={line_index}>
-                        <div>{line_index + 1}. {query} · {quantity} {t('cartQuantity')}</div>
+                        <div>{purchases[line_index].bomIndex + 1}. {query} · {quantity} {t('cartQuantity')}</div>
                         <div className="break-words text-slate-600 dark:text-slate-300">{product.name}</div>
                         <div>{t('cartUnitPrice')} {money.format(product.price)} · {money.format(price)}</div>
                         {product.stock_quantity === null && <div>{t('cartStockUnknown')}</div>}

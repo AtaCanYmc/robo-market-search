@@ -107,7 +107,7 @@ Fetch the default rules from `GET /api/v1/optimize/shipping`. Override keys use 
 
 The response includes `total_cost` in TRY, a recommended strategy, and typed `details` with the selected offers, store subtotals and shipping fees. Line prices include quantities. A product with `stock_quantity: null` has no reported inventory count, so a plan using it needs confirmation from the store. When no complete plan is found, `total_cost` and `recommended` are null. `details.unassigned_line_indices` identifies the remaining lines using zero-based input positions. Assignment and cost optimization are heuristic.
 
-The web client produces the [store-grouped CSV](bom-workflow.md#optimize-edilen-sepeti-csv-indirme) using the recommended plan in the JSON response. It keeps the original BOM part name locally for substitutions.
+The web client produces the [store-grouped CSV](bom-workflow.md#optimize-edilen-sepeti-csv-indirme) using the recommended plan in the JSON response. It keeps the original BOM part name locally for substitutions. The web app also applies the [local inventory](bom-workflow.md#envanterdeki-parçaları-sepetten-düşme) before issuing this request, so API indices refer to the purchase lines it sends. The browser maps those indices back to original BOM rows for display and CSV export.
 
 String items and an optional `quantities` map remain supported. A legacy map quantity applies to each occurrence of the matching string. `POST /api/v1/agent/optimize` uses the same cart calculation and response.
 
