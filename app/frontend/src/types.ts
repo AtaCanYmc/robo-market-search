@@ -42,11 +42,62 @@ export interface ProviderListResponse {
   providers: ProviderInfo[];
 }
 
+export interface CartLine {
+  query: string;
+  quantity: number;
+}
+
+export interface ShippingRule {
+  flat_rate: number;
+  free_shipping_min: number;
+}
+
+export interface OptimizeRequest {
+  items: CartLine[];
+  shipping_overrides: Record<string, ShippingRule>;
+}
+
+interface CartProduct {
+  name: string;
+  price: number;
+  url: string;
+  stock_quantity: number | null;
+}
+
+interface CartItem extends CartLine {
+  line_index: number;
+  price: number;
+  product: CartProduct | null;
+}
+
+export interface CartStoreGroup {
+  store: string;
+  items: CartItem[];
+  subtotal: number;
+  shipping: number;
+  total: number;
+}
+
+interface CartStoreSummary {
+  store: string;
+  items: CartItem[];
+  total_price: number;
+  shipping_cost: number;
+  total_with_shipping: number;
+}
+
 export interface OptimizationResponse {
   success: boolean;
   message: string;
-  total_cost?: number;
-  details?: Record<string, any>;
+  total_cost: number | null;
+  recommended: 'single_store' | 'split' | null;
+  details: {
+    queries: string[];
+    store_summaries: CartStoreSummary[];
+    cheapest_store: CartStoreSummary | null;
+    best_split: { groups: CartStoreGroup[]; grand_total: number } | null;
+    unassigned_line_indices: number[];
+  };
 }
 
 export interface AgentLogEntry {

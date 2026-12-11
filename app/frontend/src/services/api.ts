@@ -3,6 +3,8 @@ import {
   BatchSearchResponse,
   ProviderListResponse,
   OptimizationResponse,
+  OptimizeRequest,
+  ShippingRule,
   AgentResponse,
 } from '../types';
 
@@ -76,12 +78,12 @@ export const api = {
     });
   },
 
-  optimizeCart: async (items: string[]): Promise<OptimizationResponse> => {
+  getCartShipping: () => fetchJSON<Record<string, ShippingRule>>('/optimize/shipping'),
+
+  optimizeCart: async (request: OptimizeRequest): Promise<OptimizationResponse> => {
     return fetchJSON<OptimizationResponse>('/optimize', {
       method: 'POST',
-      body: JSON.stringify({
-        items,
-      }),
+      body: JSON.stringify(request),
     });
   },
 

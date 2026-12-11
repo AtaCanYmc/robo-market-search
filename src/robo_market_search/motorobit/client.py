@@ -8,7 +8,7 @@ from curl_cffi import requests
 
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
-from robo_market_search.shared.models import Product
+from robo_market_search.shared.models import Product, parse_stock_quantity
 
 logger = logging.getLogger("robo_market_search.motorobit")
 
@@ -60,11 +60,8 @@ class MotorobitClient(BaseStore):
                     image_url = item.get("image", "")
 
                     available = item.get("available", False)
-                    qty = item.get("quantity", 0)
-                    try:
-                        is_in_stock = bool(available) and int(qty) > 0
-                    except (ValueError, TypeError):
-                        is_in_stock = bool(available)
+                    quantity = parse_stock_quantity(item.get("quantity"))
+                    is_in_stock = available in (True, 1, "1", "true") and quantity != 0
 
                     products.append(
                         Product(
@@ -75,6 +72,7 @@ class MotorobitClient(BaseStore):
                             image_url=image_url,
                             store="Motorobit",
                             in_stock=is_in_stock,
+                            stock_quantity=quantity,
                         )
                     )
                 except json.JSONDecodeError:

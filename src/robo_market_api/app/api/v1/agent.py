@@ -6,6 +6,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Header
 
+from robo_market_api.app.api.v1.optimize import optimize_cart
 from robo_market_api.app.dependencies.services import get_agent_service, get_search_service
 from robo_market_api.app.models.requests import AgentRequest, OptimizeRequest, SearchRequest
 from robo_market_api.app.models.responses import AgentResponse, ErrorResponse, OptimizationResponse, SearchResponse
@@ -146,19 +147,10 @@ async def agent_search(
     response_model=OptimizationResponse,
     responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
     summary="Agent Cart Optimization",
-    description="AI-enhanced cart optimization and split store purchasing advice.",
+    description="Calculate a cart using the shared cart optimizer.",
 )
 async def agent_optimize(
     payload: OptimizeRequest,
     search_service: APISearchService = Depends(get_search_service),
 ) -> OptimizationResponse:
-    """
-    Agent cart optimization endpoint.
-    """
-    res = await search_service.batch_search(queries=payload.items)
-    return OptimizationResponse(
-        success=True,
-        message="Agent cart optimization completed",
-        total_cost=None,
-        details={"matched_items": {k: len(v) for k, v in res.items()}},
-    )
+    return await optimize_cart(payload, search_service)

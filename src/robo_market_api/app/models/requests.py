@@ -2,9 +2,12 @@
 Pydantic Request Schemas.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic_core import PydanticCustomError
+
+from robo_market_search.unified.client import SHIPPING_DEFAULTS
 
 
 class SearchRequest(BaseModel):
@@ -68,22 +71,42 @@ class ProviderSearchRequest(BaseModel):
     )
 
 
-class OptimizeRequest(BaseModel):
-    """
-    Cart optimization request for multiple components across stores.
-    """
+CartQuery = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+CartQuantity = Annotated[int, Field(strict=True, ge=1, le=1_000_000)]
 
-    items: List[str] = Field(
-        ...,
-        min_length=1,
-        description="List of component names to purchase",
-        json_schema_extra={"example": ["ESP32", "Relay 5V"]},
-    )
-    quantities: Optional[Dict[str, int]] = Field(
-        default=None,
-        description="Optional map of component quantities",
-        json_schema_extra={"example": {"ESP32": 2, "Relay 5V": 1}},
-    )
+
+class CartLineRequest(BaseModel):
+    query: CartQuery
+    quantity: CartQuantity = 1
+
+
+class CartShippingRequest(BaseModel):
+    flat_rate: float = Field(ge=0, allow_inf_nan=False)
+    free_shipping_min: float = Field(ge=0, allow_inf_nan=False)
+
+
+class OptimizeRequest(BaseModel):
+    """Cart lines, with support for the original list of names and quantity map."""
+
+    items: List[Union[CartLineRequest, CartQuery]] = Field(min_length=1, max_length=50)
+    quantities: Optional[Dict[CartQuery, CartQuantity]] = None
+    shipping_overrides: Dict[str, CartShippingRequest] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_cart_options(self) -> "OptimizeRequest":
+        legacy_queries = {item for item in self.items if isinstance(item, str)}
+        if self.quantities and self.quantities.keys() - legacy_queries:
+            raise PydanticCustomError("cart_quantity_key", "Quantity overrides must match a string item")
+        if self.shipping_overrides.keys() - {store.lower() for store in SHIPPING_DEFAULTS}:
+            raise PydanticCustomError("cart_store_id", "Shipping overrides must use known lowercase store IDs")
+        return self
+
+    def cart_lines(self) -> List[CartLineRequest]:
+        quantities = self.quantities or {}
+        return [
+            CartLineRequest(query=item, quantity=quantities.get(item, 1)) if isinstance(item, str) else item
+            for item in self.items
+        ]
 
 
 class AgentRequest(BaseModel):

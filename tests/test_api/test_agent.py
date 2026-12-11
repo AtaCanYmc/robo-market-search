@@ -3,10 +3,27 @@ Tests for AI Hardware Agent API endpoints with Bring Your Own API Key (BYOK).
 """
 
 from fastapi.testclient import TestClient
+import pytest
 
+from robo_market_agent.agent import RoboMarketAgent
 from robo_market_api.app.main import app
+from robo_market_search.shared.models import Product
+from robo_market_search.unified.client import UnifiedSearchClient
+from robo_market_service.search_service import SearchService
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def offline_agent_search(monkeypatch):
+    def search(self, query, limit_per_store=10, **kwargs):
+        return [Product(query, 42, "TL", f"https://store.example/{query}", "Robotistan", stock_quantity=100)]
+
+    def make_agent(**kwargs):
+        return RoboMarketAgent(search_service=SearchService(use_cache=False), **kwargs)
+
+    monkeypatch.setattr(UnifiedSearchClient, "search", search)
+    monkeypatch.setattr("robo_market_api.app.services.agent_service.RoboMarketAgent", make_agent)
 
 
 def test_agent_analyze_mock_provider() -> None:

@@ -8,7 +8,7 @@ from curl_cffi import requests
 
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
-from robo_market_search.shared.models import Product
+from robo_market_search.shared.models import Product, parse_stock_quantity
 
 logger = logging.getLogger("robo_market_search.robo90")
 
@@ -67,14 +67,8 @@ class Robo90Client(BaseStore):
                     if "image" in item:
                         image_url = item["image"]
 
-                    qty = item.get("quantity")
-                    if qty is not None:
-                        try:
-                            is_in_stock = int(qty) > 0
-                        except (ValueError, TypeError):
-                            is_in_stock = stock == 1
-                    else:
-                        is_in_stock = stock == 1
+                    quantity = parse_stock_quantity(item.get("quantity"))
+                    is_in_stock = quantity > 0 if quantity is not None else stock == 1
 
                     stoktaki_urunler.append(
                         Product(
@@ -85,6 +79,7 @@ class Robo90Client(BaseStore):
                             image_url=image_url,
                             store="Robo90",
                             in_stock=is_in_stock,
+                            stock_quantity=quantity,
                         )
                     )
                 except json.JSONDecodeError:

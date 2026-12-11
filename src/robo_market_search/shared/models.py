@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from typing import List, Optional, Tuple
 
 
@@ -11,6 +12,18 @@ class Product:
     store: str
     image_url: str = ""
     in_stock: bool = True
+    stock_quantity: Optional[int] = None
+
+
+def parse_stock_quantity(value: object) -> Optional[int]:
+    """Read a reported inventory count without turning unknown stock into zero."""
+    try:
+        count = Decimal(str(value))
+    except InvalidOperation:
+        return None
+    if count.is_finite() and count >= 0 and count == count.to_integral_value():
+        return int(count)
+    return None
 
 
 @dataclass
@@ -19,7 +32,7 @@ class ShippingInfo:
     free_shipping_min: float = 0.0
 
     def cost(self, subtotal: float) -> float:
-        return 0.0 if subtotal >= self.free_shipping_min else self.flat_rate
+        return 0.0 if round(subtotal, 2) >= round(self.free_shipping_min, 2) else round(self.flat_rate, 2)
 
 
 @dataclass
@@ -30,6 +43,8 @@ class CartItemResult:
     product: Optional[Product] = None
     price: float = 0.0
     found: bool = False
+    line_index: int = 0
+    quantity: int = 1
 
 
 @dataclass
@@ -54,6 +69,8 @@ class SplitAssignment:
     store: str
     price: float
     product: Product
+    line_index: int = 0
+    quantity: int = 1
 
 
 @dataclass
@@ -83,6 +100,7 @@ class CartSearchResult:
     store_summaries: List[StoreCartSummary]
     cheapest_store: Optional[StoreCartSummary] = None
     best_split: Optional[SplitCombination] = None
+    unassigned_line_indices: List[int] = field(default_factory=list)
 
     def best_overall(self) -> Tuple[str, float]:
         """Return (label, total) for the cheapest option overall (single or split)."""

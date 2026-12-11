@@ -2,9 +2,11 @@
 Pydantic Response Schemas.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
+
+from robo_market_search.shared.models import CartSearchResult
 
 
 class HealthResponse(BaseModel):
@@ -104,7 +106,8 @@ class OptimizationResponse(BaseModel):
     success: bool = Field(default=True)
     message: str = Field(default="Cart optimization completed")
     total_cost: Optional[float] = Field(default=None, description="Total optimized cart cost in TRY")
-    details: Optional[Dict[str, Any]] = Field(default=None, description="Detailed split cart distribution and shipping info")
+    recommended: Optional[Literal["single_store", "split"]] = None
+    details: CartSearchResult
 
 
 class AgentResponse(BaseModel):

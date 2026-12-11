@@ -1,325 +1,270 @@
-import React, { useState, useEffect } from 'react';
-import {
-  ShoppingBag,
-  Plus,
-  Trash2,
-  Calculator,
-  CheckCircle2,
-  Truck,
-  Sliders,
-  RotateCcw,
-  Check,
-  Loader2,
-} from 'lucide-react';
-import { api } from '../services/api';
+import React, { useEffect, useState } from 'react';
+import { Calculator, Loader2, Plus, RotateCcw, Sliders, Trash2 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { api } from '../services/api';
+import type { CartLine, CartStoreGroup, OptimizationResponse, ShippingRule } from '../types';
 
-interface Thresholds {
-  robotistan: number;
-  robolink: number;
-  robo90: number;
-  direncnet: number;
-  ozdisan: number;
-  motorobit: number;
-  shippingFee: number;
+const stores = {
+  robotistan: 'Robotistan',
+  robolink: 'Robolink',
+  robo90: 'Robo90',
+  direncnet: 'Direnç.net',
+  ozdisan: 'Özdisan',
+  motorobit: 'Motorobit',
+};
+
+const shippingKey = 'ROBO_CART_SHIPPING_OVERRIDES';
+const panelClass = 'min-w-0 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#131822]';
+const inputClass = 'min-w-0 rounded border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-[#0B0F17]';
+const buttonClass = 'inline-flex items-center gap-1.5 rounded bg-blue-600 px-3 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50';
+const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
+
+function loadShippingOverrides(): Record<string, ShippingRule> {
+  try {
+    const saved = localStorage.getItem(shippingKey);
+    const legacy = saved === null;
+    const values = JSON.parse(saved ?? localStorage.getItem('ROBO_SHIPPING_THRESHOLDS') ?? '{}');
+    const rules: Record<string, ShippingRule> = {};
+    for (const id of Object.keys(stores)) {
+      const rate = legacy ? values.shippingFee : values[id]?.flat_rate;
+      const minimum = legacy ? values[id] : values[id]?.free_shipping_min;
+      if (Number.isFinite(rate) && Number.isFinite(minimum) && rate >= 0 && minimum >= 0) {
+        rules[id] = { flat_rate: rate, free_shipping_min: minimum };
+      }
+    }
+    return rules;
+  } catch {
+    return {};
+  }
 }
 
-const DEFAULT_THRESHOLDS: Thresholds = {
-  robotistan: 1500,
-  robolink: 1500,
-  robo90: 1500,
-  direncnet: 1500,
-  ozdisan: 2000,
-  motorobit: 1500,
-  shippingFee: 50,
-};
+function recommendedGroups(result: OptimizationResponse): CartStoreGroup[] {
+  if (result.recommended === 'split') return result.details.best_split?.groups ?? [];
+  const store = result.details.cheapest_store;
+  if (result.recommended !== 'single_store' || !store) return [];
+  return [{
+    store: store.store,
+    items: store.items,
+    subtotal: store.total_price,
+    shipping: store.shipping_cost,
+    total: store.total_with_shipping,
+  }];
+}
 
 export const CartOptimizerTab: React.FC = () => {
   const { t } = useTheme();
-  const [items, setItems] = useState<string[]>([
-    'ESP32-WROOM',
-    '5V Çift Kanal Röle Kartı',
-    '0.96 inç OLED Ekran',
+  const [items, setItems] = useState<(CartLine & { id: number })[]>([
+    { id: 0, query: 'ESP32-WROOM', quantity: 1 },
+    { id: 1, query: '5V Çift Kanal Röle Kartı', quantity: 1 },
+    { id: 2, query: '0.96 inç OLED Ekran', quantity: 1 },
   ]);
+  const nextId = React.useRef(items.length);
   const [newItem, setNewItem] = useState('');
   const [loading, setLoading] = useState(false);
-  const [optimizationResult, setOptimizationResult] = useState<any | null>(null);
-
-  // User-configurable shipping thresholds
-  const [thresholds, setThresholds] = useState<Thresholds>(DEFAULT_THRESHOLDS);
+  const [error, setError] = useState(false);
+  const [result, setResult] = useState<OptimizationResponse | null>(null);
+  const [defaults, setDefaults] = useState<Record<string, ShippingRule> | null>(null);
+  const [overrides, setOverrides] = useState(loadShippingOverrides);
+  const [shippingError, setShippingError] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
-  // Load from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem('ROBO_SHIPPING_THRESHOLDS');
-    if (saved) {
-      try {
-        setThresholds(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    let active = true;
+    api.getCartShipping().then((rules) => {
+      if (active) setDefaults(rules);
+    }).catch(() => {
+      if (active) setShippingError(true);
+    });
+    return () => { active = false; };
   }, []);
 
-  const saveThresholds = (newT: Thresholds) => {
-    setThresholds(newT);
-    localStorage.setItem('ROBO_SHIPPING_THRESHOLDS', JSON.stringify(newT));
-  };
-
-  const resetThresholds = () => {
-    saveThresholds(DEFAULT_THRESHOLDS);
+  const saveOverrides = (rules: Record<string, ShippingRule>) => {
+    setOverrides(rules);
+    setResult(null);
+    localStorage.setItem(shippingKey, JSON.stringify(rules));
   };
 
   const addItem = () => {
-    if (newItem.trim() && !items.includes(newItem.trim())) {
-      setItems([...items, newItem.trim()]);
-      setNewItem('');
-    }
+    const query = newItem.trim();
+    if (!query || items.length >= 50) return;
+    setItems([...items, { id: nextId.current++, query, quantity: 1 }]);
+    setNewItem('');
+    setResult(null);
   };
 
-  const removeItem = (item: string) => {
-    setItems(items.filter((i) => i !== item));
-  };
+  const canOptimize = items.length > 0 && items.every(({ quantity }) =>
+    Number.isInteger(quantity) && quantity > 0 && quantity <= 1_000_000);
 
   const handleOptimize = async () => {
-    if (items.length === 0) return;
+    if (!canOptimize || loading) return;
     setLoading(true);
+    setError(false);
+    setResult(null);
     try {
-      const res = await api.optimizeCart(items);
-      if (res.success) {
-        setOptimizationResult(res);
-      }
-    } catch (err: any) {
-      console.error(err);
+      setResult(await api.optimizeCart({
+        items: items.map(({ query, quantity }) => ({ query, quantity })),
+        shipping_overrides: overrides,
+      }));
+    } catch {
+      setError(true);
     } finally {
       setLoading(false);
     }
   };
 
-  const stores = [
-    { id: 'robotistan', name: 'Robotistan' },
-    { id: 'robolink', name: 'Robolink' },
-    { id: 'robo90', name: 'Robo90' },
-    { id: 'direncnet', name: 'Direnç.net' },
-    { id: 'ozdisan', name: 'Özdisan' },
-    { id: 'motorobit', name: 'Motorobit' },
-  ];
-
   return (
-    <div className="space-y-6 font-sans">
-      {/* Desktop Tool Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-slate-200/60 dark:border-slate-800/60">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            {t('cartTitle')}
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {t('cartSubtitle')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400 dark:text-slate-500">
-          <span>{items.length} Ürün Listede</span>
-        </div>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-4 text-xs text-slate-900 dark:text-slate-100">
+      <header>
+        <h1 className="text-lg font-bold">{t('cartTitle')}</h1>
+        <p className="text-slate-600 dark:text-slate-400">{t('cartSubtitle')}</p>
+      </header>
 
-      {/* Customizable Free Shipping Thresholds Accordion */}
-      <div className="max-w-4xl mx-auto bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3 shadow-sm">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <Truck className="w-4 h-4 text-blue-500" />
-            <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-              {t('freightTitle')}
-            </h3>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={resetThresholds}
-              className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 transition-colors cursor-pointer"
-              title="Varsayılan Değerlere Dön"
-            >
-              <RotateCcw className="w-3 h-3" /> {t('reset')}
+      <fieldset disabled={loading} className={panelClass}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">{t('freightTitle')}</h2>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={() => saveOverrides({})} disabled={!defaults}>
+              <RotateCcw className="mr-1 inline h-3 w-3" aria-hidden="true" />{t('reset')}
             </button>
-            <button
-              type="button"
-              onClick={() => setShowSettings(!showSettings)}
-              aria-expanded={showSettings}
-              aria-label={showSettings ? 'Kargo Ayarlarını Gizle' : 'Kargo Ayarlarını Düzenle'}
-              className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-semibold flex items-center gap-1 px-3 py-1 rounded bg-blue-50 dark:bg-blue-600/20 border border-blue-200 dark:border-blue-500/40 transition-colors cursor-pointer"
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              {showSettings ? t('hideSettings') : t('editThresholds')}
+            <button type="button" onClick={() => setShowSettings(!showSettings)} aria-expanded={showSettings} disabled={!defaults}>
+              <Sliders className="mr-1 inline h-3 w-3" aria-hidden="true" />{showSettings ? t('hideSettings') : t('editThresholds')}
             </button>
           </div>
         </div>
-
-        {/* Editable Inputs */}
-        {showSettings && (
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 text-xs">
-            {stores.map((s) => (
-              <div
-                key={s.id}
-                className="space-y-1 bg-slate-50 dark:bg-[#0B0F17] p-2.5 rounded border border-slate-200 dark:border-slate-800"
-              >
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block truncate">
-                  {s.name} Alt Limit
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    value={thresholds[s.id as keyof Thresholds]}
-                    onChange={(e) =>
-                      saveThresholds({
-                        ...thresholds,
-                        [s.id]: Math.max(0, parseFloat(e.target.value) || 0),
-                      })
-                    }
-                    className="w-full bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-800 rounded px-2 py-1 text-slate-900 dark:text-slate-100 text-xs font-mono focus:outline-none focus:border-blue-500"
-                  />
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-mono">
-                    TL
-                  </span>
-                </div>
-              </div>
-            ))}
-
-            <div className="space-y-1 bg-slate-50 dark:bg-[#0B0F17] p-2.5 rounded border border-slate-200 dark:border-slate-800">
-              <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block truncate">
-                Sabit Kargo Ücreti
-              </label>
-              <div className="relative">
-                <input
-                  type="number"
-                  value={thresholds.shippingFee}
-                  onChange={(e) =>
-                    saveThresholds({
-                      ...thresholds,
-                      shippingFee: Math.max(0, parseFloat(e.target.value) || 0),
-                    })
-                  }
-                  className="w-full bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-800 rounded px-2 py-1 text-slate-900 dark:text-slate-100 text-xs font-mono focus:outline-none focus:border-blue-500"
-                />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-mono">
-                  TL
-                </span>
-              </div>
-            </div>
+        {shippingError && <p role="status" className="mt-2">{t('cartShippingError')}</p>}
+        {showSettings && defaults && (
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Object.entries(stores).map(([id, name]) => {
+              const rule = overrides[id] ?? defaults[id];
+              if (!rule) return null;
+              return (
+                <fieldset key={id} className="space-y-2 rounded border border-slate-200 p-2 dark:border-slate-700">
+                  <legend className="px-1 font-semibold">{name}</legend>
+                  {([
+                    ['free_shipping_min', t('cartFreeShipping')],
+                    ['flat_rate', t('cartShippingFee')],
+                  ] as const).map(([field, label]) => (
+                    <label key={field} className="grid gap-1">
+                      {label} (TL)
+                      <input
+                        className={inputClass}
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={rule[field]}
+                        onChange={(event) => {
+                          const value = event.target.valueAsNumber;
+                          if (Number.isFinite(value) && value >= 0) {
+                            saveOverrides({ ...overrides, [id]: { ...rule, [field]: value } });
+                          }
+                        }}
+                      />
+                    </label>
+                  ))}
+                </fieldset>
+              );
+            })}
           </div>
         )}
+      </fieldset>
 
-        {/* Current Active Thresholds Pills */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
-          <span className="text-slate-500">{t('activeConstraints')}:</span>
-          {stores.map((s) => (
-            <span
-              key={s.id}
-              className="font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px]"
-            >
-              {s.name}: {thresholds[s.id as keyof Thresholds]} TL
-            </span>
-          ))}
-          <span className="font-medium px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-600/10 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 font-mono text-[10px]">
-            Kargo: {thresholds.shippingFee} TL
-          </span>
-        </div>
-      </div>
-
-      <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Left: Component List */}
-        <div className="bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3 shadow-sm">
-          <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-xs sm:text-sm flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-blue-500" />
-            {t('manifestTitle')}
-          </h3>
-
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <fieldset disabled={loading} className={`${panelClass} space-y-3`}>
+          <h2 className="font-semibold">{t('manifestTitle')}</h2>
           <div className="flex gap-2">
             <input
               type="text"
+              className={`${inputClass} flex-1`}
+              maxLength={200}
               value={newItem}
-              onChange={(e) => setNewItem(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addItem())}
+              onChange={(event) => setNewItem(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  addItem();
+                }
+              }}
               placeholder={t('addMpnPlaceholder')}
-              aria-label={t('addMpnPlaceholder') || 'Parça Adı Ekle'}
-              className="flex-1 bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 rounded px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 font-mono"
+              aria-label={t('addMpnPlaceholder')}
             />
-            <button
-              onClick={addItem}
-              className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded transition-all flex items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" /> {t('add')}
+            <button type="button" className={buttonClass} onClick={addItem} disabled={!newItem.trim() || items.length >= 50}>
+              <Plus className="h-4 w-4" aria-hidden="true" />{t('add')}
             </button>
           </div>
 
-          <div className="space-y-1.5 max-h-64 overflow-y-auto">
-            {items.map((item) => (
-              <div
-                key={item}
-                className="flex items-center justify-between p-2.5 rounded bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200"
-              >
-                <span className="font-mono text-xs">{item}</span>
-                <button
-                  onClick={() => removeItem(item)}
-                  className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer p-0.5"
-                  title={`${item} sil`}
-                  aria-label={`${item} listesinden sil`}
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+          <ol className="max-h-64 space-y-2 overflow-y-auto">
+            {items.map((item, index) => (
+              <li key={item.id} className="flex items-center gap-2 rounded bg-slate-50 p-2 dark:bg-[#0B0F17]">
+                <span className="min-w-0 flex-1 break-words">{index + 1}. {item.query}</span>
+                <input
+                  className={`${inputClass} w-20`}
+                  aria-label={`${index + 1}. ${item.query} · ${t('cartQuantity')}`}
+                  type="number"
+                  min="1"
+                  max="1000000"
+                  step="1"
+                  value={Number.isNaN(item.quantity) ? '' : item.quantity}
+                  onChange={(event) => {
+                    const quantity = event.target.valueAsNumber;
+                    setItems(items.map((line) => line.id === item.id ? { ...line, quantity } : line));
+                    setResult(null);
+                  }}
+                />
+                <button type="button" className="p-2" aria-label={`${t('cartRemoveLine')} ${index + 1}. ${item.query}`} onClick={() => {
+                  setItems(items.filter(({ id }) => id !== item.id));
+                  setResult(null);
+                }}>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
 
-          <button
-            onClick={handleOptimize}
-            disabled={loading || items.length === 0}
-            className="w-full py-2.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-all shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
+          <button type="button" className={buttonClass} onClick={handleOptimize} disabled={!canOptimize || loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Calculator className="h-4 w-4" aria-hidden="true" />}
             {t('optimizeCart')}
           </button>
-        </div>
+        </fieldset>
 
-        {/* Right: Optimization Results */}
-        <div className="bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3 shadow-sm">
-          <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-xs sm:text-sm flex items-center gap-2">
-            <Truck className="w-4 h-4 text-blue-500" />
-            {t('optimizationSummary')}
-          </h3>
-
-          {optimizationResult ? (
-            <div className="space-y-3 text-xs">
-              <div className="p-3.5 rounded bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
-                <div>
-                  <div className="text-slate-500 text-[10px] uppercase tracking-wider font-mono">
-                    {t('optimalCost')}
-                  </div>
-                  <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                    {optimizationResult.total_cost
-                      ? `${optimizationResult.total_cost.toFixed(2)} TL`
-                      : 'HESAPLANDI'}
-                  </div>
-                </div>
-                <CheckCircle2 className="w-6 h-6 text-emerald-500 dark:text-emerald-400" />
-              </div>
-
-              <div className="p-3 rounded bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
-                <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-500" /> {t('freightEvaluated')}
-                </div>
-                <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-xs">
-                  {t('freightEvaluatedDesc')} ({thresholds.robotistan} TL Robotistan, {thresholds.robolink} TL Robolink, {thresholds.robo90} TL Robo90, {thresholds.direncnet} TL Direnç.net).
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="h-48 border border-dashed border-slate-200 dark:border-slate-800 rounded flex flex-col items-center justify-center text-center p-4">
-              <p className="text-slate-400 dark:text-slate-500 text-xs">
-                {t('optimizerPrompt')}
-              </p>
-            </div>
+        <section className={`${panelClass} space-y-3`} aria-live="polite" aria-busy={loading}>
+          <h2 className="font-semibold">{t('optimizationSummary')}</h2>
+          {error && <p role="alert" className="text-red-700 dark:text-red-300">{t('cartError')}</p>}
+          {!result && !error && !loading && <p>{t('optimizerPrompt')}</p>}
+          {result && result.total_cost === null && (
+            <>
+              <p>{t('cartIncomplete')}</p>
+              <ul className="list-disc space-y-1 pl-5">
+                {result.details.unassigned_line_indices.map((index) => (
+                  <li key={index}>{index + 1}. {items[index].query} · {items[index].quantity} {t('cartQuantity')}</li>
+                ))}
+              </ul>
+            </>
           )}
-        </div>
+          {result && result.total_cost !== null && (
+            <>
+              <p>{t('optimalCost')} <strong className="ml-1 text-base">{money.format(result.total_cost)}</strong></p>
+              {recommendedGroups(result).map((group) => (
+                <div key={group.store} className="space-y-2 rounded bg-slate-50 p-3 dark:bg-[#0B0F17]">
+                  <h3 className="font-semibold">{stores[group.store.toLowerCase() as keyof typeof stores] ?? group.store}</h3>
+                  <ul className="space-y-2">
+                    {group.items.map(({ product, line_index, query, quantity, price }) => product && (
+                      <li key={line_index}>
+                        <div>{line_index + 1}. {query} · {quantity} {t('cartQuantity')}</div>
+                        <div className="break-words text-slate-600 dark:text-slate-300">{product.name}</div>
+                        <div>{t('cartUnitPrice')} {money.format(product.price)} · {money.format(price)}</div>
+                        {product.stock_quantity === null && <div>{t('cartStockUnknown')}</div>}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="border-t border-slate-200 pt-2 dark:border-slate-700">
+                    {t('cartSubtotal')} {money.format(group.subtotal)} + {t('cartShippingFee')} {money.format(group.shipping)}
+                    {' = '}<strong>{money.format(group.total)}</strong>
+                  </p>
+                </div>
+              ))}
+            </>
+          )}
+        </section>
       </div>
     </div>
   );

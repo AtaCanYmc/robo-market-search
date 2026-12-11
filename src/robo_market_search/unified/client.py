@@ -5,8 +5,10 @@ Unified search client with async support (asyncio/aiohttp/threadpool), SQLite ca
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 import concurrent.futures
 import logging
+from math import isfinite
 import time
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -147,11 +149,11 @@ class UnifiedSearchClient:
         self.events.emit_result(query, results)
         return results
 
-    def search(self, query: str, limit_per_store: int = 10) -> List[Product]:
+    def search(self, query: str, limit_per_store: int = 10, *, use_cache: bool = True) -> List[Product]:
         """
         Senkron arama metodu (Thread pool + Cache).
         """
-        if self.use_cache and self.cache:
+        if use_cache and self.use_cache and self.cache:
             cached = self.cache.get(query, limit_per_store)
             if cached is not None:
                 logger.info("Cache HIT for query=%r limit=%d", query, limit_per_store)
@@ -193,181 +195,240 @@ class UnifiedSearchClient:
 
         results.sort(key=lambda x: x.price)
 
-        if self.use_cache and self.cache and results:
+        if use_cache and self.use_cache and self.cache and results:
             self.cache.set(query, limit_per_store, results)
 
         self.events.emit_result(query, results)
         return results
-
-    @staticmethod
-    def _compute_shipping(subtotal: float, info: ShippingInfo) -> float:
-        return 0.0 if subtotal >= info.free_shipping_min else info.flat_rate
 
     def cart_search(
         self,
         queries: List[str],
         limit_per_store: int = 5,
         shipping_overrides: Optional[Dict[str, ShippingInfo]] = None,
+        *,
+        quantities: Optional[List[int]] = None,
+        use_cache: bool = True,
     ) -> CartSearchResult:
-        """
-        Birden fazla ürün için en uygun sepet kombinasyonunu hesaplar.
-        """
-        shipping = dict(SHIPPING_DEFAULTS)
-        if shipping_overrides:
-            shipping.update(shipping_overrides)
+        """Build purchase plans using one quantity and one offer per input line."""
+        if quantities is None:
+            quantities = [1] * len(queries)
+        if len(quantities) != len(queries) or any(type(qty) is not int or qty < 1 for qty in quantities):
+            raise ValueError("Each cart line must have a positive integer quantity")
 
-        all_results: Dict[str, List[Product]] = {}
-        for q in queries:
-            all_results[q] = self.search(query=q, limit_per_store=limit_per_store)
-
-        best_price: Dict[str, Dict[str, Product]] = {}
-        for q in queries:
-            best_price[q] = {}
-            seen = set()
-            for p in all_results[q]:
-                if p.store not in seen:
-                    best_price[q][p.store] = p
-                    seen.add(p.store)
-
-        store_summaries: List[StoreCartSummary] = []
-        for store_name in STORE_NAMES:
-            items: List[CartItemResult] = []
-            total = 0.0
-            missing: List[str] = []
-
-            for q in queries:
-                prod = best_price[q].get(store_name)
-                if prod:
-                    items.append(CartItemResult(query=q, product=prod, price=prod.price, found=True))
-                    total += prod.price
-                else:
-                    items.append(CartItemResult(query=q, found=False))
-                    missing.append(q)
-
-            info = shipping[store_name]
-            shipping_cost = self._compute_shipping(total, info) if not missing else 0.0
-
-            store_summaries.append(
-                StoreCartSummary(
-                    store=store_name,
-                    items=items,
-                    total_price=total,
-                    shipping_cost=shipping_cost,
-                    total_with_shipping=total + shipping_cost,
-                    missing_items=missing,
-                    has_all_items=len(missing) == 0,
-                    free_shipping_min=info.free_shipping_min,
-                )
+        shipping = {**SHIPPING_DEFAULTS, **(shipping_overrides or {})}
+        offers_by_query: Dict[str, List[Product]] = {}
+        stock: Dict[Tuple[str, str], int] = {}
+        for query in dict.fromkeys(queries):
+            if use_cache:
+                products = self.search(query, limit_per_store)
+            else:
+                products = self.search(query, limit_per_store, use_cache=False)
+            for product in products:
+                if product.store not in SHIPPING_DEFAULTS:
+                    continue
+                observed = product.stock_quantity if product.in_stock else 0
+                if observed is not None:
+                    key = (product.store, product.url)
+                    stock[key] = min(stock.get(key, observed), observed)
+            offers_by_query[query] = sorted(
+                (
+                    product
+                    for product in products
+                    if product.store in SHIPPING_DEFAULTS
+                    and product.in_stock
+                    and product.url
+                    and product.currency.upper() in {"TL", "TRY"}
+                    and isfinite(product.price)
+                    and round(product.price, 2) > 0
+                ),
+                key=lambda product: product.price,
             )
 
-        stores_with_all = [s for s in store_summaries if s.has_all_items]
-        cheapest_store = min(stores_with_all, key=lambda s: s.total_with_shipping) if stores_with_all else None
-
-        best_split = self._optimize_split(queries, best_price, shipping)
-
+        offers = [
+            [product for product in offers_by_query[query] if stock.get((product.store, product.url), quantity) >= quantity]
+            for query, quantity in zip(queries, quantities)
+        ]
+        summaries = [
+            self._summarize_store(store, queries, quantities, offers, stock, shipping[store]) for store in STORE_NAMES
+        ]
+        cheapest = min(
+            (summary for summary in summaries if summary.has_all_items),
+            key=lambda summary: summary.total_with_shipping,
+            default=None,
+        )
+        picked = self._pick_cart_offers(offers, quantities, stock, retry_partial=True)
+        unassigned = [index for index in range(len(queries)) if index not in picked]
+        best_split = None
+        if queries and not unassigned:
+            best_split = self._optimize_split(queries, quantities, offers, stock, shipping, picked)
         return CartSearchResult(
             queries=queries,
-            store_summaries=store_summaries,
-            cheapest_store=cheapest_store,
+            store_summaries=summaries,
+            cheapest_store=cheapest,
             best_split=best_split,
+            unassigned_line_indices=unassigned if cheapest is None else [],
         )
 
     @staticmethod
-    def _eval_assignment(
-        assignment: Dict[str, str],
-        best_price: Dict[str, Dict[str, Product]],
-        shipping: Dict[str, ShippingInfo],
-    ) -> float:
-        store_items: Dict[str, List[str]] = {}
-        for q, s in assignment.items():
-            store_items.setdefault(s, []).append(q)
+    def _pick_cart_offers(
+        offers: List[List[Product]],
+        quantities: List[int],
+        stock: Dict[Tuple[str, str], int],
+        *,
+        retry_partial: bool = False,
+    ) -> Dict[int, Product]:
+        used: Counter[Tuple[str, str]] = Counter()
+        picked: Dict[int, Product] = {}
+        line_order = sorted(range(len(offers)), key=lambda i: (len(offers[i]), -quantities[i]))
+        for index in line_order:
+            quantity = quantities[index]
+            for product in offers[index]:
+                key = (product.store, product.url)
+                if key in stock and used[key] + quantity > stock[key]:
+                    continue
+                picked[index] = product
+                used[key] += quantity
+                break
 
-        total = 0.0
-        for store, qs in store_items.items():
-            subtotal = sum(best_price[q][store].price for q in qs)
-            total += subtotal + shipping[store].cost(subtotal)
-        return total
+        if retry_partial and len(picked) < len(offers) <= 50 and all(offers):
+            # Greedy allocation can strand a line even when a different use of the same stock fits.
+            used.clear()
+            retry: Dict[int, Product] = {}
+            attempts_left = 2_000
+
+            def allocate(position: int) -> bool:
+                nonlocal attempts_left
+                if position == len(line_order):
+                    return True
+                index = line_order[position]
+                quantity = quantities[index]
+                seen: set[Tuple[str, str]] = set()
+                for product in offers[index]:
+                    key = (product.store, product.url)
+                    if key in seen or (key in stock and used[key] + quantity > stock[key]):
+                        continue
+                    if attempts_left == 0:
+                        return False
+                    attempts_left -= 1
+                    seen.add(key)
+                    retry[index] = product
+                    used[key] += quantity
+                    if allocate(position + 1):
+                        return True
+                    used[key] -= quantity
+                    del retry[index]
+                return False
+
+            if allocate(0):
+                return retry
+        return picked
 
     @staticmethod
+    def _line_price(product: Product, quantity: int) -> float:
+        return round(round(product.price, 2) * quantity, 2)
+
+    def _summarize_store(
+        self,
+        store: str,
+        queries: List[str],
+        quantities: List[int],
+        offers: List[List[Product]],
+        stock: Dict[Tuple[str, str], int],
+        shipping: ShippingInfo,
+    ) -> StoreCartSummary:
+        store_offers = [[product for product in line if product.store == store] for line in offers]
+        picked = self._pick_cart_offers(store_offers, quantities, stock, retry_partial=True)
+        items = []
+        for index, (query, quantity) in enumerate(zip(queries, quantities)):
+            product = picked.get(index)
+            items.append(
+                CartItemResult(
+                    query=query,
+                    product=product,
+                    price=self._line_price(product, quantity) if product else 0.0,
+                    found=product is not None,
+                    line_index=index,
+                    quantity=quantity,
+                )
+            )
+        subtotal = round(sum(item.price for item in items), 2)
+        missing = [item.query for item in items if not item.found]
+        delivery = shipping.cost(subtotal) if picked else 0.0
+        return StoreCartSummary(
+            store=store,
+            items=items,
+            total_price=subtotal,
+            shipping_cost=delivery,
+            total_with_shipping=round(subtotal + delivery, 2),
+            missing_items=missing,
+            has_all_items=bool(queries) and not missing,
+            free_shipping_min=shipping.free_shipping_min,
+        )
+
     def _build_split(
-        assignment: Dict[str, str],
-        best_price: Dict[str, Dict[str, Product]],
+        self,
+        queries: List[str],
+        quantities: List[int],
+        picked: Dict[int, Product],
         shipping: Dict[str, ShippingInfo],
     ) -> SplitCombination:
         groups: Dict[str, List[SplitAssignment]] = {}
-        for q, store in assignment.items():
-            prod = best_price[q][store]
-            groups.setdefault(store, []).append(SplitAssignment(query=q, store=store, price=prod.price, product=prod))
-        group_list: List[SplitStoreGroup] = []
-        grand = 0.0
-        for store, assigns in groups.items():
-            subtotal = sum(a.price for a in assigns)
-            ship_info = shipping[store]
-            ship = ship_info.cost(subtotal)
-            total = subtotal + ship
-            grand += total
-            group_list.append(
-                SplitStoreGroup(
-                    store=store,
-                    items=assigns,
-                    subtotal=subtotal,
-                    shipping=ship,
-                    total=total,
+        for index, product in sorted(picked.items()):
+            quantity = quantities[index]
+            groups.setdefault(product.store, []).append(
+                SplitAssignment(
+                    query=queries[index],
+                    store=product.store,
+                    price=self._line_price(product, quantity),
+                    product=product,
+                    line_index=index,
+                    quantity=quantity,
                 )
             )
-        return SplitCombination(groups=group_list, grand_total=grand)
+        store_groups = []
+        for store, items in groups.items():
+            subtotal = round(sum(item.price for item in items), 2)
+            delivery = shipping[store].cost(subtotal)
+            store_groups.append(
+                SplitStoreGroup(
+                    store=store, items=items, subtotal=subtotal, shipping=delivery, total=round(subtotal + delivery, 2)
+                )
+            )
+        return SplitCombination(groups=store_groups, grand_total=round(sum(group.total for group in store_groups), 2))
 
     def _optimize_split(
         self,
         queries: List[str],
-        best_price: Dict[str, Dict[str, Product]],
+        quantities: List[int],
+        offers: List[List[Product]],
+        stock: Dict[Tuple[str, str], int],
         shipping: Dict[str, ShippingInfo],
-    ) -> Optional[SplitCombination]:
-        item_options: List[Tuple[str, Dict[str, Product]]] = []
-        for q in queries:
-            if best_price[q]:
-                item_options.append((q, best_price[q]))
-            else:
-                return None
-
-        assignment: Dict[str, str] = {}
-        for q, stores in item_options:
-            assignment[q] = min(stores, key=lambda s: stores[s].price)
-        best_total = self._eval_assignment(assignment, best_price, shipping)
-
-        improved = True
-        while improved:
+        picked: Dict[int, Product],
+    ) -> SplitCombination:
+        best = self._build_split(queries, quantities, picked, shipping)
+        while True:
+            assignment = [picked[index].store for index in range(len(queries))]
+            store_lines = [[index for index, store in enumerate(assignment) if store == source] for source in STORE_NAMES]
             improved = False
-
-            for src in STORE_NAMES:
-                src_items = [q for q, _ in item_options if assignment.get(q) == src]
-                if not src_items:
+            for lines in (*store_lines, *([index] for index in range(len(queries)))):
+                if not lines:
                     continue
-                for dst in STORE_NAMES:
-                    if dst == src:
+                for destination in STORE_NAMES:
+                    if destination == assignment[lines[0]]:
                         continue
-                    if not all(dst in best_price[q] for q in src_items):
+                    candidate = list(assignment)
+                    for index in lines:
+                        candidate[index] = destination
+                    candidate_offers = [
+                        [product for product in line if product.store == store] for line, store in zip(offers, candidate)
+                    ]
+                    next_pick = self._pick_cart_offers(candidate_offers, quantities, stock)
+                    if len(next_pick) != len(queries):
                         continue
-
-                    candidate = dict(assignment)
-                    for q in src_items:
-                        candidate[q] = dst
-                    total = self._eval_assignment(candidate, best_price, shipping)
-                    if total < best_total:
-                        best_total = total
-                        assignment = candidate
+                    split = self._build_split(queries, quantities, next_pick, shipping)
+                    if split.grand_total < best.grand_total:
+                        picked, best = next_pick, split
                         improved = True
-
-            for q, stores in item_options:
-                for store in stores:
-                    if store == assignment[q]:
-                        continue
-                    candidate = dict(assignment)
-                    candidate[q] = store
-                    total = self._eval_assignment(candidate, best_price, shipping)
-                    if total < best_total:
-                        best_total = total
-                        assignment = candidate
-                        improved = True
-
-        return self._build_split(assignment, best_price, shipping)
+            if not improved:
+                return best

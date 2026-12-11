@@ -70,6 +70,7 @@ def test_motorobit_parser(monkeypatch):
     assert p.url == "https://www.motorobit.com/esp32-wroom"
     assert p.image_url == "https://motorobit.com/img.jpg"
     assert p.in_stock is True
+    assert p.stock_quantity == 10
 
 
 def test_ozdisan_parser(monkeypatch):
@@ -150,6 +151,7 @@ def test_ozdisan_parser(monkeypatch):
     assert p.currency == "TL"
     assert p.store == "Ozdisan"
     assert p.in_stock is True
+    assert p.stock_quantity == 100
     assert p.url == "https://www.ozdisan.com/p/mcu-kategorisi/stm32f401ret6-12345"
     assert p.image_url == "https://cdn.ozdisan.com/img.jpg"
 
@@ -191,6 +193,7 @@ def test_direncnet_json_parser(monkeypatch):
     assert p.currency == "TL"
     assert p.store == "Direncnet"
     assert p.in_stock is True
+    assert p.stock_quantity == 1
     assert p.url == "https://www.direnc.net/esp32-wroom-32d-wifi-modul"
     assert p.image_url == "https://www.direnc.net/img.jpg"
 

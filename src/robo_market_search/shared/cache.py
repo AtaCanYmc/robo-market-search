@@ -28,6 +28,7 @@ def _dump(products: List[Product]) -> str:
                 "store": p.store,
                 "image_url": p.image_url,
                 "in_stock": p.in_stock,
+                "stock_quantity": p.stock_quantity,
             }
             for p in products
         ],
@@ -46,6 +47,7 @@ def _load(raw: Any) -> Optional[List[Product]]:
                 store=i["store"],
                 image_url=i.get("image_url", ""),
                 in_stock=i.get("in_stock", True),
+                stock_quantity=i.get("stock_quantity"),
             )
             for i in json.loads(raw)
         ]
@@ -139,22 +141,7 @@ class SearchCache:
                 conn.commit()
                 return None
 
-            try:
-                data = json.loads(results_json)
-                return [
-                    Product(
-                        name=item["name"],
-                        price=float(item["price"]),
-                        currency=item.get("currency", "TL"),
-                        url=item["url"],
-                        store=item["store"],
-                        image_url=item.get("image_url", ""),
-                        in_stock=item.get("in_stock", True),
-                    )
-                    for item in data
-                ]
-            except Exception:
-                return None
+            return _load(results_json)
 
     def set(
         self,
@@ -171,19 +158,7 @@ class SearchCache:
         now = time.time()
         expires_at = now + ttl
 
-        serialized = [
-            {
-                "name": p.name,
-                "price": p.price,
-                "currency": p.currency,
-                "url": p.url,
-                "store": p.store,
-                "image_url": p.image_url,
-                "in_stock": p.in_stock,
-            }
-            for p in products
-        ]
-        results_json = json.dumps(serialized, ensure_ascii=False)
+        results_json = _dump(products)
 
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()

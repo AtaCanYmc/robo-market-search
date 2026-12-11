@@ -78,15 +78,28 @@ Perform concurrent search across e-commerce stores.
 
 ---
 
-### 3. `POST /api/v1/cart/optimize`
-Calculate split-cart optimization and store free shipping limits.
+### 3. `POST /api/v1/optimize`
 
-- **Request Body**:
+Build a cart for 1–50 lines. Each line has a query and a positive integer quantity. Repeated queries remain separate lines, and lines using the same store offer share its reported inventory. Each line is assigned to one offer. The API searches stores again for each calculation.
+
 ```json
 {
-  "items": ["ESP32-WROOM", "5V Relay Module", "OLED Display"]
+  "items": [
+    {"query": "ESP32-WROOM", "quantity": 2},
+    {"query": "ESP32-WROOM", "quantity": 1},
+    {"query": "5V Relay Module", "quantity": 4}
+  ],
+  "shipping_overrides": {
+    "robotistan": {"flat_rate": 35.00, "free_shipping_min": 1500.00}
+  }
 }
 ```
+
+Fetch the default rules from `GET /api/v1/optimize/shipping`. Override keys use lowercase store IDs. Shipping is charged once per store, and the order qualifies for free shipping when that store's merchandise subtotal reaches its threshold.
+
+The response includes `total_cost` in TRY, a recommended strategy, and typed `details` with the selected offers, store subtotals and shipping fees. Line prices include quantities. A product with `stock_quantity: null` has no reported inventory count, so a plan using it needs confirmation from the store. When no complete plan is found, `total_cost` and `recommended` are null. `details.unassigned_line_indices` identifies the remaining lines using zero-based input positions. Assignment and cost optimization are heuristic.
+
+String items and an optional `quantities` map remain supported. A legacy map quantity applies to each occurrence of the matching string. `POST /api/v1/agent/optimize` uses the same cart calculation and response.
 
 ---
 

@@ -61,6 +61,16 @@ export interface Translations {
 
   // Cart Optimizer Tab
   cartTitle: string;
+  cartQuantity: string;
+  cartRemoveLine: string;
+  cartFreeShipping: string;
+  cartShippingFee: string;
+  cartSubtotal: string;
+  cartUnitPrice: string;
+  cartStockUnknown: string;
+  cartIncomplete: string;
+  cartError: string;
+  cartShippingError: string;
   cartSubtitle: string;
   freightTitle: string;
   reset: string;
@@ -185,6 +195,16 @@ export const translations: Record<Language, Translations> = {
 
     // Cart Optimizer Tab
     cartTitle: "Sepet & Kargo Optimizasyonu",
+    cartQuantity: "Adet",
+    cartRemoveLine: "Satırı sil",
+    cartFreeShipping: "Ücretsiz kargo eşiği",
+    cartShippingFee: "Kargo ücreti",
+    cartSubtotal: "Ara toplam",
+    cartUnitPrice: "Birim fiyat",
+    cartStockUnknown: "Stok adedi mağaza tarafından bildirilmedi.",
+    cartIncomplete: "Tüm satırları karşılayan sepet bulunamadı.",
+    cartError: "Sepet hesaplanamadı. Tekrar deneyin.",
+    cartShippingError: "Varsayılan kargo kuralları görüntülenemedi. Kaydedilen ayarlar hesaplamada uygulanır.",
     cartSubtitle: "Mağazaların ücretsiz kargo limitlerini analiz ederek en ucuz sepet kombinasyonunu bulun.",
     freightTitle: "Ücretsiz Kargo Limitleri & Ayarları",
     reset: "Sıfırla",
@@ -307,6 +327,16 @@ export const translations: Record<Language, Translations> = {
 
     // Cart Optimizer Tab
     cartTitle: "Cart & Shipping Optimizer",
+    cartQuantity: "Quantity",
+    cartRemoveLine: "Remove line",
+    cartFreeShipping: "Free shipping threshold",
+    cartShippingFee: "Shipping fee",
+    cartSubtotal: "Subtotal",
+    cartUnitPrice: "Unit price",
+    cartStockUnknown: "The store did not report the stock quantity.",
+    cartIncomplete: "No cart covering every line was found.",
+    cartError: "Could not calculate the cart. Try again.",
+    cartShippingError: "Could not display the default shipping rules. Saved settings still apply.",
     cartSubtitle: "Calculate the cheapest multi-store order combination considering free shipping thresholds.",
     freightTitle: "Free Shipping Thresholds & Settings",
     reset: "Reset",

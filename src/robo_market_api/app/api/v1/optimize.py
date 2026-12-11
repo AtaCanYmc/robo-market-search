@@ -1,8 +1,7 @@
-"""
-Cart Optimization API Endpoints.
-"""
+"""Cart optimization API."""
 
 import asyncio
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -10,8 +9,15 @@ from robo_market_api.app.dependencies.services import get_search_service
 from robo_market_api.app.models.requests import OptimizeRequest
 from robo_market_api.app.models.responses import ErrorResponse, OptimizationResponse
 from robo_market_api.app.services.search_service import APISearchService
+from robo_market_search.shared.models import ShippingInfo
+from robo_market_search.unified.client import SHIPPING_DEFAULTS
 
 router = APIRouter(prefix="/optimize", tags=["Cart Optimization"])
+
+
+@router.get("/shipping", summary="Get Default Cart Shipping Rules")
+async def shipping_defaults() -> dict[str, ShippingInfo]:
+    return {store.lower(): rule for store, rule in SHIPPING_DEFAULTS.items()}
 
 
 @router.post(
@@ -19,37 +25,38 @@ router = APIRouter(prefix="/optimize", tags=["Cart Optimization"])
     response_model=OptimizationResponse,
     responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
     summary="Optimize Multi-Item Component Cart Across Stores",
-    description="Calculate split cart cost, shipping fees, and free shipping thresholds for a list of components.",
 )
 async def optimize_cart(
     payload: OptimizeRequest,
     service: APISearchService = Depends(get_search_service),
 ) -> OptimizationResponse:
-    """
-    Cart optimization endpoint.
-    """
-
-    def _exec() -> dict:
-        try:
-            res = service.unified_client.cart_search(payload.items)
-            return {
-                "total_cost": getattr(res, "total_cost", None),
-                "summary": str(res),
-            }
-        except Exception:
-            # Fallback batch search calculation if cart_search fails
-            batch_res = service.core_service.search_multiple(payload.items)
-            return {
-                "total_cost": None,
-                "items_found": {k: len(v.products) for k, v in batch_res.items()},
-            }
-
-    details = await asyncio.to_thread(_exec)
-    total_cost = details.get("total_cost")
+    lines = payload.cart_lines()
+    shipping = {
+        store: ShippingInfo(**rule.model_dump())
+        for store in SHIPPING_DEFAULTS
+        if (rule := payload.shipping_overrides.get(store.lower())) is not None
+    }
+    result = await asyncio.to_thread(
+        service.unified_client.cart_search,
+        [line.query for line in lines],
+        quantities=[line.quantity for line in lines],
+        shipping_overrides=shipping,
+        use_cache=False,
+    )
+    recommended: Optional[Literal["single_store", "split"]] = None
+    total_cost = None
+    if result.best_split and (
+        result.cheapest_store is None or result.best_split.grand_total < result.cheapest_store.total_with_shipping
+    ):
+        recommended = "split"
+        total_cost = result.best_split.grand_total
+    elif result.cheapest_store:
+        recommended = "single_store"
+        total_cost = result.cheapest_store.total_with_shipping
 
     return OptimizationResponse(
-        success=True,
-        message="Cart optimization processed",
+        message="Cart optimization processed" if recommended else "No complete cart found",
         total_cost=total_cost,
-        details=details,
+        recommended=recommended,
+        details=result,
     )

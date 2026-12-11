@@ -9,7 +9,7 @@ from curl_cffi import requests
 
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
-from robo_market_search.shared.models import Product
+from robo_market_search.shared.models import Product, parse_stock_quantity
 
 logger = logging.getLogger("robo_market_search.direncnet")
 
@@ -96,13 +96,9 @@ class DirencnetClient(BaseStore):
                 full_url = self._normalize_url(raw_url)
                 image_url = item.get("image", "")
 
-                stock_val = item.get("stock")
-                if stock_val is None:
-                    stock_val = item.get("quantity")
-                try:
-                    in_stock = float(stock_val) > 0 if stock_val is not None else True
-                except (ValueError, TypeError):
-                    in_stock = True
+                quantity = parse_stock_quantity(item.get("stock"))
+                if quantity is None:
+                    quantity = parse_stock_quantity(item.get("quantity"))
 
                 products.append(
                     Product(
@@ -112,7 +108,8 @@ class DirencnetClient(BaseStore):
                         url=full_url,
                         image_url=image_url,
                         store="Direncnet",
-                        in_stock=in_stock,
+                        in_stock=quantity != 0,
+                        stock_quantity=quantity,
                     )
                 )
 
@@ -195,11 +192,11 @@ class DirencnetClient(BaseStore):
 
                         image_url = item.get("image", "")
 
-                        stock_val = item.get("quantity") or item.get("stockAmount") or item.get("stock")
-                        try:
-                            in_stock = float(stock_val) > 0 if stock_val is not None else True
-                        except (ValueError, TypeError):
-                            in_stock = True
+                        quantity = parse_stock_quantity(item.get("quantity"))
+                        if quantity is None:
+                            quantity = parse_stock_quantity(item.get("stockAmount"))
+                        if quantity is None:
+                            quantity = parse_stock_quantity(item.get("stock"))
 
                         prod = Product(
                             name=item.get("name", "Ürün Adı Yok"),
@@ -208,7 +205,8 @@ class DirencnetClient(BaseStore):
                             url=full_url,
                             image_url=image_url,
                             store="Direncnet",
-                            in_stock=in_stock,
+                            in_stock=quantity != 0,
+                            stock_quantity=quantity,
                         )
                         all_products.append(prod)
                         seen_urls.add(full_url)
