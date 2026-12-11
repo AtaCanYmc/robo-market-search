@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Calculator, Loader2, Plus, RotateCcw, Sliders, Trash2 } from 'lucide-react';
+import { Calculator, Download, Loader2, Plus, RotateCcw, Sliders, Trash2 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { CART_MAX_LINES, CART_MAX_QUANTITY, CART_MAX_QUERY_LENGTH } from '../cart/bom';
+import { buildCartCsv, recommendedGroups } from '../cart/export';
 import { BomImport } from './BomImport';
 import { AlternativeButton } from './AlternativeButton';
-import type { CartLine, CartStoreGroup, OptimizationResponse, ShippingRule } from '../types';
+import type { CartLine, OptimizationResponse, ShippingRule } from '../types';
 
-type CartRow = CartLine & { id: number };
+type CartRow = CartLine & { id: number; originalQuery?: string };
 
 const stores = {
   robotistan: 'Robotistan',
@@ -43,21 +44,8 @@ function loadShippingOverrides(): Record<string, ShippingRule> {
   }
 }
 
-function recommendedGroups(result: OptimizationResponse): CartStoreGroup[] {
-  if (result.recommended === 'split') return result.details.best_split?.groups ?? [];
-  const store = result.details.cheapest_store;
-  if (result.recommended !== 'single_store' || !store) return [];
-  return [{
-    store: store.store,
-    items: store.items,
-    subtotal: store.total_price,
-    shipping: store.shipping_cost,
-    total: store.total_with_shipping,
-  }];
-}
-
 export const CartOptimizerTab: React.FC = () => {
-  const { t } = useTheme();
+  const { t, lang } = useTheme();
   const [items, setItems] = useState<CartRow[]>([
     { id: 0, query: 'ESP32-WROOM', quantity: 1 },
     { id: 1, query: '5V Çift Kanal Röle Kartı', quantity: 1 },
@@ -73,6 +61,7 @@ export const CartOptimizerTab: React.FC = () => {
   const [overrides, setOverrides] = useState(loadShippingOverrides);
   const [shippingError, setShippingError] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const csv = result ? buildCartCsv(result, items, lang) : null;
 
   useEffect(() => {
     let active = true;
@@ -120,9 +109,21 @@ export const CartOptimizerTab: React.FC = () => {
     }
   };
 
+  const downloadCsv = () => {
+    if (!csv) return;
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = lang === 'tr' ? 'robo-market-sepet.csv' : 'robo-market-cart.csv';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const selectAlternative = (id: number, mpn: string) => {
     if (!canOptimize || optimizationPending.current) return;
-    const rows = items.map((row) => row.id === id ? { ...row, query: mpn, exact_mpn: true } : row);
+    const rows = items.map((row) => row.id === id
+      ? { ...row, originalQuery: row.originalQuery ?? row.query, query: mpn, exact_mpn: true }
+      : row);
     setItems(rows);
     void optimize(rows);
   };
@@ -250,7 +251,14 @@ export const CartOptimizerTab: React.FC = () => {
         </fieldset>
 
         <section className={`${panelClass} space-y-3`} aria-live="polite" aria-busy={loading}>
-          <h2 className="font-semibold">{t('optimizationSummary')}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">{t('optimizationSummary')}</h2>
+            {csv && (
+              <button type="button" onClick={downloadCsv} className={buttonClass}>
+                <Download className="h-4 w-4" aria-hidden="true" />{t('cartDownloadCsv')}
+              </button>
+            )}
+          </div>
           {loading && <p role="status">{t('cartOptimizing')}</p>}
           {error && <p role="alert" className="text-red-700 dark:text-red-300">{t('cartError')}</p>}
           {!result && !error && !loading && <p>{t('optimizerPrompt')}</p>}

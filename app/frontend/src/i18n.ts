@@ -46,6 +46,7 @@ export interface Translations {
   altUseInCart: string;
   altSelected: string;
   cartOptimizing: string;
+  cartDownloadCsv: string;
   altChecking: string;
   altClose: string;
   altReference: string;
@@ -248,6 +249,7 @@ export const translations: Record<Language, Translations> = {
     altUseInCart: "Bu alternatifle değiştir",
     altSelected: "Seçilen alternatif",
     cartOptimizing: "Sepet hesaplanıyor…",
+    cartDownloadCsv: "Sepeti CSV indir",
     altChecking: "Mağaza teklifleri kontrol ediliyor…",
     altClose: "Kapat",
     altReference: "Referans parça",
@@ -448,6 +450,7 @@ export const translations: Record<Language, Translations> = {
     altUseInCart: "Replace with this alternative",
     altSelected: "Selected alternative",
     cartOptimizing: "Calculating cart…",
+    cartDownloadCsv: "Download cart CSV",
     altChecking: "Checking store offers…",
     altClose: "Close",
     altReference: "Reference part",

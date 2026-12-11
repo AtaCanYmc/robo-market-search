@@ -80,10 +80,11 @@ quadrantChart
 
 #### P0 — Critical Correctness, Security & Core Stability
 Urgent architectural and data integrity items required for production correctness:
-- [ ] **[P0] Sepet miktar doğruluğu** — *Core*: Ensure quantity multipliers (`quantity * unit_price`) consistently drive cart totals, shipping thresholds, and split-cart savings.
-- [ ] **[P0] Stok kontrolü** — *Core*: Real-time stock status verification (`in_stock`, out-of-stock, pre-order) and filtering during cart generation.
+- [x] **[P0] Sepet miktar doğruluğu**. Satır adedi ürün, kargo ve bölünmüş sepet hesaplarına girer. Tekrarlı BOM satırları korunur.
+- [x] **[P0] Sepette stok filtresi**. Stok dışı teklifler elenir ve bildirilen adet satırlar arasında paylaşılır.
+- [ ] **[P0] Stok kapsamını genişletme**. Sağlayıcıların ön sipariş ve belirsiz stok durumlarını daha ayrıntılı modelleme.
 - [ ] **[P0] BYOK güvenliği** — *Security*: Strict memory isolation and sanitization preventing user API keys (OpenAI, Anthropic, Gemini) from leaking into logs, error traces, or disk caches.
-- [ ] **[P0] Optimizasyon API sözleşmesi** — *API*: Strict Pydantic input/output validation contracts on `/api/v1/cart/optimize` and related endpoints.
+- [x] **[P0] Optimizasyon API sözleşmesi**. `/api/v1/optimize` satır bazında parça ve adet alır, yapısal mağaza ve kargo dökümü döndürür. [REST sözleşmesi](api.md#3-post-apiv1optimize)
 - [ ] **[P0] Cache key düzeltmesi** — *Core*: Include all active query parameters, store filters, and currency/stock flags in cache key hashing to prevent collisions and stale hits.
 - [ ] **[P0] Async agent execution** — *API*: Non-blocking background worker execution for long-running agentic BOM workflows.
 
@@ -105,18 +106,19 @@ Foundational domain models, scraping stability, and mathematical optimization:
 
 #### P2 — Market Intelligence, Workspace & Agent Intelligence
 Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:
-- [ ] **[P2] Fiyat geçmişi** — *Market*: Persistent historical price tracking and visualization.
-- [ ] **[P2] Stok geçmişi** — *Market*: Vendor availability timelines and stock replenishment tracking.
-- [ ] **[P2] Fiyat ve stok alarmları** — *Market*: Configurable target price threshold alerts and restock notifications (Webhook/Telegram).
+- [x] **[P2] Fiyat ve stok geçmişi**. Kaydedilen teklifler için SQLite geçmişi ve web tablosu.
+- [x] **[P2] Uygulama içi fiyat ve stok bildirimleri**. Hedef fiyat geçişi ve yeniden stoklanma bildirimleri.
+- [ ] **[P2] Harici bildirim kanalları**. Webhook ve Telegram teslimatı.
 - [ ] **[P2] Provider health dashboard** — *Core*: Real-time telemetry dashboard on scraper health, latency, and success rates.
 - [ ] **[P2] BOM kaydetme ve versiyonlama** — *Workspace*: Save, revision-track, and diff Bill of Materials (BOM) projects.
 - [ ] **[P2] Elektronik envanteri** — *Workspace*: Local component inventory management with automatic exclusion of in-stock parts from cart searches.
-- [ ] **[P2] KiCad entegrasyonu** — *Integration*: Direct ingestion and parsing of KiCad schematic/PCB BOMs into market carts.
+- [x] **[P2] BOM aktarımı ve sepet dışa aktarımı**. CSV, TSV ve KiCad BOM XML içe aktarımı, sütun eşleme ve önerilen sepetin mağaza bazında CSV çıktısı. [BOM rehberi](bom-workflow.md)
 - [ ] **[P2] Agent SSE streaming** — *Agent*: Server-Sent Events (SSE) streaming of agent reasoning steps, BOM construction, and token output.
 - [ ] **[P2] Agent checkpoint** — *Agent*: Resumable execution checkpoints for complex multi-step hardware research pipelines.
 - [ ] **[P2] Datasheet intelligence** — *Agent*: Automated extraction of electrical ratings, pinouts, and application circuits from vendor datasheets.
 - [ ] **[P2] Deterministik uyumluluk motoru** — *Agent*: Rule-based validation engine for voltage levels, logic compatibility, and pinouts.
-- [ ] **[P2] Bileşen alternatif motoru** — *Agent*: Automated drop-in and functional replacement suggestion engine for unavailable or expensive parts.
+- [x] **[P2] Veri sayfası temelli sınırlı alternatif kataloğu**. Belirli 74HC595 ve 74HC14 varyantlarını karşılaştırma ve seçilen alternatifi sepete uygulama.
+- [ ] **[P2] Bileşen alternatif kapsamını genişletme**. Daha fazla bileşen ailesi ve işlevsel alternatifler.
 
 #### P3 — Global Ecosystem, Extended Platforms & Advanced Solvers
 Cross-platform SDKs, global marketplace integration, and multi-objective solvers:
@@ -151,8 +153,8 @@ Cross-platform SDKs, global marketplace integration, and multi-objective solvers
   - Server-Sent Events (SSE) endpoint in `robo_market_api` for step-by-step BOM generation.
   - Real-time token streaming from LLM providers (OpenAI, Anthropic, Gemini, Groq, Ollama).
 - **Price Alerting**:
-  - Webhook delivery mechanism for component price drops and restock alerts.
-  - Configurable target price threshold alerts via CLI and REST API.
+  - Available in the web watchlist and REST API. [Watchlist contract](api.md#saved-offers-and-notifications)
+  - Planned delivery through webhooks and Telegram.
 
 #### v2.0.0: Advanced Component Graph & Enterprise Features
 - **Component Equivalence Graph**:

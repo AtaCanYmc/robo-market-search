@@ -6,6 +6,8 @@ The project follows [Semantic Versioning 2.0.0](https://semver.org/). Releases a
 
 ---
 
+See the [current checklist](docs/roadmap.md) for implementation status and the [BOM workflow](docs/bom-workflow.md) for the shipped cart and tracking features.
+
 ## Milestone Overview
 
 | Milestone | Target Scope | Status | Focus Area |
@@ -79,8 +81,8 @@ The project follows [Semantic Versioning 2.0.0](https://semver.org/). Releases a
 - **Platform Security**:
   - Track upstream Tauri GTK3 migration to clear the `glib` 0.18 advisory on Linux builds.
 - **Price Alerting**:
-  - Webhook delivery mechanism for component price drops and restock alerts.
-  - Configurable target price threshold alerts via CLI and REST API.
+  - Available in the web watchlist and REST API. [Watchlist contract](docs/api.md#saved-offers-and-notifications)
+  - Planned delivery through webhooks and Telegram.
 - **Cloud Hosting & Deploy Templates**:
   - [x] Free cloud hosting guide (`docs/hosting.md`) covering Oracle Cloud Always Free, Hugging Face Spaces (Docker), and Google Cloud Run.
   - [x] Hugging Face Spaces `Dockerfile` and `README.md` template in `docs/hosting.md`.

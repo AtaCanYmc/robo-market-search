@@ -1,0 +1,100 @@
+# BOM'dan satın alma listesine
+
+Bu rehberde CSV veya KiCad BOM dosyasını sepete aktaracak, karşılanamayan bir satır için alternatif seçecek ve planı mağaza bazında indireceksiniz. Teklif takibi aynı web arayüzünde ayrı bir ekrandadır.
+
+Yerel web arayüzü için Python 3.10 veya üzeri ve Node.js 22.18 veya üzeri kullanın. Python ortamınız etkin durumdayken depo kökünde API bağımlılığını kurup sunucuyu başlatın.
+
+```bash
+python -m pip install -e ".[api]"
+robo-api
+```
+
+İkinci terminalde, yine depo kökünden web arayüzünü çalıştırın.
+
+```bash
+cd app/frontend
+npm ci
+npm run dev
+```
+
+[Web arayüzü](http://localhost:3000) · [Swagger](http://localhost:8000/docs)
+
+```mermaid
+flowchart LR
+    A["CSV veya KiCad BOM"] --> B["Sütun eşleme ve önizleme"]
+    B --> C["Sepeti optimize et"]
+    C --> D{"Tüm satırlar karşılandı mı?"}
+    D -->|Evet| E["Mağaza bazında CSV indir"]
+    D -->|Hayır| F["Eksik satır için alternatif incele"]
+    F -->|Alternatif seçildi| C
+```
+
+## Sepete CSV veya KiCad BOM aktarma
+
+1. **Sepet Optimizasyonu** ekranında **CSV veya KiCad BOM içe aktar** alanından UTF-8 dosyanızı seçin.
+2. **Parça adı sütunu** ve **Adet sütunu** seçimlerini kontrol edin. KiCad dışa aktarımındaki `Value` ve `Qty` gibi tanınan başlıklar önerilir. Parça kodunuz ayrı bir sütundaysa onu seçebilirsiniz. Adet sütunu bulunmayan bir dosyada **Her satır için 1 adet** seçeneğini kullanın.
+3. Önizlemede adları ve adetleri kontrol edin. **Sepeti bu listeyle değiştir** düğmesi sepetteki mevcut satırların yerine dosyadaki satırları koyar. Dosya sırası ve tekrarlanan parçalar korunur.
+4. **Sepeti Optimize Et** ile mevcut stok ve kargo hesabını çalıştırın.
+
+CSV veya TSV dosyasında ilk dolu satır sütun başlıklarını içermeli. Virgül, noktalı virgül ve sekme ayracı desteklenir. Başlıklı bir CSV örneği:
+
+```csv
+Parça Adı,Adet
+ESP32-WROOM,2
+ESP32-WROOM,3
+5V Röle,1
+```
+
+KiCad şema editöründe **Edit Symbol Fields → Export** üzerinden CSV veya TSV dışa aktarabilirsiniz. Sürümünüze göre dışa aktarma ayarlarında satın almayacağınız DNP parçalarını hariç tutun. Eski XML BOM çıktısında her bileşen bir satır ve bir adet olarak açılır. `Value`, `Reference`, `Footprint` ve varsa MPN gibi özel alanlar eşleme menüsünde görünür. [KiCad BOM dışa aktarma kılavuzu](https://docs.kicad.org/10.0/en/eeschema/eeschema.html)
+
+Dosya sınırı 1 MiB ve sepet başına 50 parça satırıdır. Adet için 1–1.000.000 aralığında tam sayı gerekir. Geçersiz satırlar önizlemede işaretlenir ve dosya düzeltilene veya uygun sütun seçilene kadar mevcut sepet korunur. Dosya tarayıcıda okunur. Optimizasyon isteği sepetteki parça adlarını, adetleri, varsa kesin MPN işaretini ve kargo ayarlarını gönderir.
+
+## Sepeti ve kargo hesabını kontrol etme
+
+- **Sepeti Optimize Et**, her BOM satırının adetini koruyarak mağazaları yeniden sorgular. Aynı mağaza teklifini kullanan satırlar bildirilen stoğu paylaşır. Tek bir BOM satırı tek bir teklife atanır.
+- **Limitleri Düzenle** ile mağaza başına kargo ücretini ve ücretsiz kargo eşiğini değiştirebilirsiniz. Bir mağazanın ürün ara toplamı eşiğe ulaştığında kargo sıfırlanır. [Varsayılan kargo kuralları](configuration.md#default-thresholds-tl)
+- **Optimizasyon Özeti**, önerilen tek mağaza veya bölünmüş sepet planını gösterir. Bölünmüş sepet hesabı sezgiseldir. Satırlar karşılanamadığında toplam yerine eksik satırlar gösterilir. Mağazanın adet vermediği teklifler satırda işaretlenir. [Sepet REST sözleşmesi](api.md#3-post-apiv1optimize)
+
+## Stok dışı parçalar için alternatifler
+
+Arama sonuçlarında stok dışı bir parçanın veya sepette karşılanamayan bir satırın yanındaki **Alternatifleri incele** düğmesini kullanın. Üretici parça numarasını paket son ekiyle birlikte kontrol edin. Devrenin besleme gerilimini biliyorsanız volt cinsinden girin. Gerilim boş bırakıldığında adayın aralığı referans parçanın önerilen besleme aralığının tamamını kapsamalıdır.
+
+İlk katalog, belirli **74HC595** kaydırma yazmaçlarını ve **74HC14** Schmitt tetikleyicili eviricileri kapsar. Adaylar aynı lojik ailesi, paket ve numaralandırılmış pin işlevleri üzerinden eşleştirilir. Örneğin `SN74HC595D` için dar SOIC-16 paketli `CD74HC595M` ve `74HC595D` adaydır. Genel aile adı `74HC595` tek başına paket seçmek için yetersizdir. [TI SN74HC595](https://www.ti.com/lit/ds/symlink/sn74hc595.pdf) · [TI CD74HC595](https://www.ti.com/lit/ds/symlink/cd74hc595.pdf) · [Nexperia 74HC595](https://assets.nexperia.com/documents/data-sheet/74HC_HCT595.pdf) · [TI SN74HC14](https://www.ti.com/lit/ds/symlink/sn74hc14.pdf) · [Nexperia 74HC14](https://assets.nexperia.com/documents/data-sheet/74HC_HCT14.pdf)
+
+Her karşılaştırma üretici veri sayfalarını, pin işlevlerini ve devreye bağlı olarak doğrulanması gereken giriş eşiklerini, çıkış yükünü, zamanlamayı, çalışma sıcaklığını ve PCB ayak izi toleranslarını gösterir. Teknik adaylar, mağaza stoğu doğrulanamadığında da gösterilir. Sepetten açılan karşılaştırmalarda mağaza teklifi, gerekli satır adedini karşılayabilmelidir. Çok adetli bir satır için kesin stok adedi gerekir.
+
+Sepette, uygun stok teklifi bulunan adayın yanındaki **Bu alternatifle değiştir** düğmesini seçin. Yalnızca ilgili BOM satırının parça kodu değişir. Adet, sıralama, tekrarlanan diğer satırlar ve kargo ayarları korunur. Sepet otomatik olarak yeniden hesaplanır ve mağazalar seçilen üretici parça numarası için tekrar kontrol edilir. Seçilen parça artık yeterli stokta değilse satır eksik olarak gösterilir. Bir hesaplama hatasında seçim listede kalır ve **Sepeti Optimize Et** ile tekrar denenebilir.
+
+## Optimize edilen sepeti CSV indirme
+
+Sepetin tüm satırları karşılandığında **Optimizasyon Özeti → Sepeti CSV indir** düğmesini kullanın. Tek dosyada ekranda önerilen satın alma planı mağazalara göre gruplanır. Tek mağazalı ve bölünmüş planlar aynı biçimde dışa aktarılır.
+
+Her ürün satırında BOM satır numarası, orijinal parça, seçildiyse alternatif üretici kodu (MPN), mağazadaki ürün adı, adet, ürün bağlantısı, birim fiyat ve satır ara toplamı bulunur. Tekrarlanan BOM satırları ayrı kalır. Aynı satırda birden fazla alternatif denenirse rapor ilk parça adını ve son seçimi gösterir.
+
+Her mağazanın sonunda ürün ara toplamını, bir kez uygulanan kargoyu ve kargo dahil mağaza toplamını gösteren bir **Mağaza Toplamı** satırı bulunur. **Genel Toplam** satırı önerilen sepetin kargo dahil tutarını verir. Tutarları işlerken **Satır Türü** sütununu kullanın. Dosya UTF-8 kodlanır, sütunlar virgülle ayrılır ve tutarlar ondalık noktayla yazılır.
+
+### CSV örneği
+
+Bu örnek, aynı parçayı içeren iki satırdan ilkinin alternatifle değiştirildiği bir test sepetidir. Tutarlar örnek veridir.
+
+```csv
+Satır Türü,Mağaza,BOM Satırı,Orijinal Parça,Seçilen Alternatif (MPN),Ürün Adı,Adet,Ürün Bağlantısı,Birim Fiyat (TL),Ara Toplam (TL),Kargo (TL),Kargo Dahil Toplam (TL)
+Ürün,Robotistan,1,SN74HC595D,CD74HC595M,CD74HC595M96 SOIC-16,2,https://example.com/alternative,20.00,40.00,,
+Ürün,Robotistan,2,SN74HC595D,,SN74HC595D SOIC-16,3,https://example.com/reference,15.00,45.00,,
+Mağaza Toplamı,Robotistan,,,,,,,,85.00,34.90,119.90
+Genel Toplam,,,,,,,,,,,119.90
+```
+
+Ödeme tutarını okumak için **Genel Toplam** satırındaki **Kargo Dahil Toplam (TL)** alanını kullanın. Mağaza özeti ile ürün satırlarının ara toplamları aynı ürün bedellerini içerir. Dosyayı tablo yazılımına aktarırken UTF-8 kodlamasını ve virgül ayracını seçin. Başlıklar ve satır türleri arayüz diline göre Türkçe veya İngilizce olur. [Dışa aktarma testleri](development.md#frontend-bom-ve-sepet-csv-testleri)
+
+## Teklif takibi ve bildirimler
+
+1. Parça arama sonuçlarında **Teklifi takip et** zilini seçin. Teklif mağazası ve ürün bağlantısıyla kaydedilir.
+2. **Takip Listesi** ekranında dilerseniz TL cinsinden bir **Hedef fiyat** kaydedin. Alanı boş bırakarak fiyat bildirimini kapatabilirsiniz. Stok dönüşü takip edilen tüm teklifler için izlenir.
+3. **Fiyat ve stok geçmişi** son değişimleri gösterir. Fiyat hedefin üzerinden hedefe veya altına her geçişinde ve stok yoktan vara döndüğünde uygulama içi **Bildirimler** bölümüne birer kayıt gelir. Bildirimi okundu olarak işaretleyebilirsiniz.
+
+İlk doğrulanmış gözlem başlangıç noktasıdır. Fiyat hedefin altında veya stok durumu aynı kaldığı sürece aynı bildirim tekrar oluşmaz. Mağaza yanıt vermezse veya arama sonuçları kaydedilen bağlantıyı içermiyorsa son doğrulanmış değer korunur. Takipten çıkarmak teklifin geçmişini ve bildirimlerini siler.
+
+REST API çalıştığı sürece tarayıcı kapalıyken de kontroller sürer. Web arayüzü açıkken okunmamış bildirimleri gösterir. Takip listesi tarayıcı profilinde saklanan erişim anahtarına bağlıdır. Kontrol aralığı ve SQLite dosyasının konumu sunucudan ayarlanabilir. [Sunucu ayarları](configuration.md#saved-offers-and-notifications)
+
+Örneğin 100 TL hedef için 110 → 100 → 95 TL dizisi tek bir fiyat bildirimi üretir. Fiyat daha sonra 105 TL’ye çıkıp tekrar 100 TL’ye inerse yeni bir bildirim oluşur. İlk gözlem 95 TL ise başlangıç değeri olarak kaydedilir. Takip listesi 50 teklif alır. Arayüz son 100 gözlemi ve son 100 bildirimi listeler. [Takip API’si](api.md#saved-offers-and-notifications)

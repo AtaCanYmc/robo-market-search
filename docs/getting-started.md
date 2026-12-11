@@ -85,6 +85,7 @@ Explore the full documentation suite:
 | **MCP Server** | Claude Desktop, Cursor and VS Code MCP integration | [mcp.md](mcp.md) |
 | **Telegram Bot** | Setting up `robo-bot` with BotFather and webhooks | [telegram.md](telegram.md) |
 | **REST API** | OpenAPI endpoints, BYOK HTTP headers and Pydantic models | [api.md](api.md) |
+| **BOM procurement** | Import a BOM, optimize a cart, select a substitute, export the store plan and track offers | [BOM workflow](bom-workflow.md) |
 | **Providers Guide** | Step-by-step tutorial on adding new store scrapers | [providers.md](providers.md) |
 | **Development** | Contributing, running pytest, ruff formatting and CI/CD | [development.md](development.md) |
 | **Troubleshooting** | Fixing 403 Cloudflare, token refresh, and LLM SDK errors | [troubleshooting.md](troubleshooting.md) |

@@ -162,3 +162,16 @@ Releases are fully automated via GitHub Actions using **Google Release Please**:
 1. Merge PRs with [Conventional Commits](https://www.conventionalcommits.org/) (`feat: ...`, `fix: ...`, `docs: ...`).
 2. Release Please automatically creates/updates a Release PR with `CHANGELOG.md` updates.
 3. When the Release PR is merged, GitHub Actions builds and publishes wheels to PyPI and GitHub Releases.
+
+## Frontend BOM ve sepet CSV testleri
+
+Node.js 22.18 veya üzeriyle depo kökünden çalıştırın.
+
+```bash
+cd app/frontend
+npm ci
+npm test
+npm run build
+```
+
+`npm test`, BOM ayrıştırmayı ve tek mağazalı ya da bölünmüş sepetin CSV çıktısını denetler. CSV testleri alternatif kodunu, aynı parçayı içeren ayrı BOM satırlarını, kargo toplamlarını ve özel karakterleri kapsar.

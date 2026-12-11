@@ -9,8 +9,6 @@ Robo Market Search can be configured via environment variables, configuration fi
 | Variable | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `LOG_LEVEL` | String | `INFO` | Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
-| `CACHE_ENABLED` | Boolean | `true` | Enable/disable search result caching in `SearchService` |
-| `CACHE_TTL_SECONDS` | Integer | `7200` | Search result cache expiration time (default 2 hours). A cached result expires at the shortest TTL among its stores. `Ozdisan` and `Motorobit` use 3600 (`SOURCE_TTLS` in `shared/cache.py`) |
 | `ROBO_REDIS_URL` | String | None | Redis URL (for example `redis://localhost:6379/0`). When set, search results are cached in Redis instead of SQLite. Requires `pip install "robo-market-search[redis]"` |
 | `ROBO_AGENT_PROVIDER` | String | `openai` | Default LLM provider for AI Agent (`openai`, `gemini`, `anthropic`, `deepseek`, `groq`, `ollama`, `mock`) |
 | `ROBO_AGENT_KEY` | String | None | Default API Key for LLM provider |
@@ -22,6 +20,10 @@ Robo Market Search can be configured via environment variables, configuration fi
 | `BOT_TOKEN` | String | None | Telegram Bot token from @BotFather |
 
 ---
+
+## Search cache
+
+Set `use_cache` and `cache_ttl_seconds` on `UnifiedSearchClient` or `SearchService`. The default TTL is 7200 seconds. The unified cache uses shorter source TTLs for Özdisan and Motorobit and can use Redis through `ROBO_REDIS_URL`. Cart optimization through REST and watchlist checks obtain fresh store results.
 
 ## Saved offers and notifications
 
@@ -40,11 +42,16 @@ Shipping costs and free shipping threshold limits can be configured per store.
 
 ### Default Thresholds (TL)
 
-- **Robotistan**: 1500.0 TL
-- **Robolink**: 1500.0 TL
-- **Robo90**: 1500.0 TL
-- **Direnç.net**: 1500.0 TL
-- **Flat Shipping Fee**: 60.0 TL (applied when order total is below threshold)
+| Store | Flat shipping fee (TRY) | Free shipping threshold (TRY) |
+| --- | ---: | ---: |
+| Robotistan | 34.90 | 1500.00 |
+| Robolink | 39.90 | 1500.00 |
+| Robo90 | 39.90 | 1500.00 |
+| Direnç.net | 29.90 | 1500.00 |
+| Özdisan | 50.00 | 2000.00 |
+| Motorobit | 39.90 | 1500.00 |
+
+The web cart reads these defaults from `GET /api/v1/optimize/shipping`. Shipping is calculated once per store using the quantity-adjusted merchandise subtotal. [Cart settings and CSV output](bom-workflow.md#sepeti-ve-kargo-hesabını-kontrol-etme)
 
 ### Overriding via CLI
 
