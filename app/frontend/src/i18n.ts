@@ -122,6 +122,27 @@ export interface Translations {
   bomOnePerRow: string;
   bomSameColumn: string;
   bomPreview: string;
+  bomProjects: string;
+  bomProjectName: string;
+  bomProjectCreate: string;
+  bomProjectActive: string;
+  bomProjectSaveVersion: string;
+  bomProjectSaved: string;
+  bomProjectOpened: string;
+  bomProjectError: string;
+  bomProjectUnreadable: string;
+  bomProjectSavedList: string;
+  bomProjectPick: string;
+  bomProjectBefore: string;
+  bomProjectAfter: string;
+  bomProjectOpen: string;
+  bomProjectNoDiff: string;
+  bomProjectDiff: string;
+  bomProjectChange: string;
+  bomProjectAdded: string;
+  bomProjectRemoved: string;
+  bomProjectChanged: string;
+  bomProjectMoved: string;
   bomReplaceCart: string;
   bomImported: string;
   bomRow: string;
@@ -325,6 +346,27 @@ export const translations: Record<Language, Translations> = {
     bomOnePerRow: "Her satır için 1 adet",
     bomSameColumn: "Parça adı ve adet için ayrı sütunlar seçin.",
     bomPreview: "Sepet önizlemesi",
+    bomProjects: "BOM projeleri",
+    bomProjectName: "Proje adı",
+    bomProjectCreate: "Yeni proje kaydet",
+    bomProjectActive: "Açık proje",
+    bomProjectSaveVersion: "Yeni sürüm kaydet",
+    bomProjectSaved: "BOM sürümü kaydedildi.",
+    bomProjectOpened: "Sürüm sepete yüklendi.",
+    bomProjectError: "Proje kaydı okunamadı veya yazılamadı.",
+    bomProjectUnreadable: "Bazı sürümler okunamadı. Geçerli sürümler listeleniyor.",
+    bomProjectSavedList: "Kayıtlı proje",
+    bomProjectPick: "Proje seçin",
+    bomProjectBefore: "Önceki sürüm",
+    bomProjectAfter: "Karşılaştırılan sürüm",
+    bomProjectOpen: "Sepeti bu sürümle değiştir",
+    bomProjectNoDiff: "Bu sürümler arasında satır farkı yok.",
+    bomProjectDiff: "Sürüm farkları",
+    bomProjectChange: "Değişiklik",
+    bomProjectAdded: "Eklendi",
+    bomProjectRemoved: "Çıkarıldı",
+    bomProjectChanged: "Değişti",
+    bomProjectMoved: "Taşındı",
     bomReplaceCart: "Sepeti bu listeyle değiştir",
     bomImported: "satır sepete aktarıldı.",
     bomRow: "Satır",
@@ -526,6 +568,27 @@ export const translations: Record<Language, Translations> = {
     bomOnePerRow: "One unit per row",
     bomSameColumn: "Select different columns for part names and quantities.",
     bomPreview: "Cart preview",
+    bomProjects: "BOM projects",
+    bomProjectName: "Project name",
+    bomProjectCreate: "Save as new project",
+    bomProjectActive: "Open project",
+    bomProjectSaveVersion: "Save new version",
+    bomProjectSaved: "BOM version saved.",
+    bomProjectOpened: "Version loaded into the cart.",
+    bomProjectError: "Could not read or save the project.",
+    bomProjectUnreadable: "Some versions could not be read. Valid versions are listed.",
+    bomProjectSavedList: "Saved project",
+    bomProjectPick: "Select a project",
+    bomProjectBefore: "From version",
+    bomProjectAfter: "To version",
+    bomProjectOpen: "Replace cart with this version",
+    bomProjectNoDiff: "These versions have no row differences.",
+    bomProjectDiff: "Version differences",
+    bomProjectChange: "Change",
+    bomProjectAdded: "Added",
+    bomProjectRemoved: "Removed",
+    bomProjectChanged: "Changed",
+    bomProjectMoved: "Moved",
     bomReplaceCart: "Replace cart with this list",
     bomImported: "rows imported into the cart.",
     bomRow: "Row",

@@ -29,6 +29,10 @@ Bu dizin, `robo-market-search` ekosisteminin masaüstü ve web uygulaması ile s
 
 CSV, TSV ve KiCad BOM dosyalarında parça ve adet sütunlarını eşleyip önizlemeyi sepete aktarabilirsiniz. [Rehber](../docs/bom-workflow.md#sepete-csv-veya-kicad-bom-aktarma)
 
+## BOM projeleri ve sürümler
+
+BOM satırlarını proje olarak kaydedebilir, eski bir sürümü tekrar sepete yükleyebilir ve sürümler arasındaki farkları inceleyebilirsiniz. [Proje ve sürüm rehberi](../docs/bom-workflow.md#bom-projelerini-kaydetme-ve-sürümleri-karşılaştırma)
+
 ## Optimize edilen sepeti CSV indirme
 
 Tamamlanan planı mağaza toplamları, kargo, seçilen alternatifler ve ürün bağlantılarıyla indirebilirsiniz. [Rehber](../docs/bom-workflow.md#optimize-edilen-sepeti-csv-indirme)

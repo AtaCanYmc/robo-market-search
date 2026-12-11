@@ -4,11 +4,12 @@ import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { CART_MAX_LINES, CART_MAX_QUANTITY, CART_MAX_QUERY_LENGTH } from '../cart/bom';
 import { buildCartCsv, recommendedGroups } from '../cart/export';
+import { cartRequestItems, importBomRows, newBomId, validBomRows } from '../cart/projects';
+import type { CartRow } from '../cart/projects';
 import { BomImport } from './BomImport';
+import { BomProjects } from './BomProjects';
 import { AlternativeButton } from './AlternativeButton';
-import type { CartLine, OptimizationResponse, ShippingRule } from '../types';
-
-type CartRow = CartLine & { id: number; originalQuery?: string };
+import type { OptimizationResponse, ShippingRule } from '../types';
 
 const stores = {
   robotistan: 'Robotistan',
@@ -47,11 +48,10 @@ function loadShippingOverrides(): Record<string, ShippingRule> {
 export const CartOptimizerTab: React.FC = () => {
   const { t, lang } = useTheme();
   const [items, setItems] = useState<CartRow[]>([
-    { id: 0, query: 'ESP32-WROOM', quantity: 1 },
-    { id: 1, query: '5V Çift Kanal Röle Kartı', quantity: 1 },
-    { id: 2, query: '0.96 inç OLED Ekran', quantity: 1 },
+    { id: 'sample-esp32', query: 'ESP32-WROOM', quantity: 1 },
+    { id: 'sample-relay', query: '5V Çift Kanal Röle Kartı', quantity: 1 },
+    { id: 'sample-oled', query: '0.96 inç OLED Ekran', quantity: 1 },
   ]);
-  const nextId = React.useRef(items.length);
   const [newItem, setNewItem] = useState('');
   const [loading, setLoading] = useState(false);
   const optimizationPending = React.useRef(false);
@@ -82,13 +82,19 @@ export const CartOptimizerTab: React.FC = () => {
   const addItem = () => {
     const query = newItem.trim();
     if (!query || items.length >= CART_MAX_LINES) return;
-    setItems([...items, { id: nextId.current++, query, quantity: 1 }]);
+    setItems([...items, { id: newBomId(), query, quantity: 1 }]);
     setNewItem('');
     setResult(null);
   };
 
-  const canOptimize = items.length > 0 && items.every(({ quantity }) =>
-    Number.isInteger(quantity) && quantity > 0 && quantity <= CART_MAX_QUANTITY);
+  const canOptimize = validBomRows(items);
+
+  const openRows = (rows: CartRow[]) => {
+    setItems(rows);
+    setNewItem('');
+    setResult(null);
+    setError(false);
+  };
 
   const optimize = async (rows: CartRow[]) => {
     if (optimizationPending.current) return;
@@ -98,7 +104,7 @@ export const CartOptimizerTab: React.FC = () => {
     setResult(null);
     try {
       setResult(await api.optimizeCart({
-        items: rows.map(({ query, quantity, exact_mpn }) => ({ query, quantity, exact_mpn })),
+        items: cartRequestItems(rows),
         shipping_overrides: overrides,
       }));
     } catch {
@@ -119,7 +125,7 @@ export const CartOptimizerTab: React.FC = () => {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const selectAlternative = (id: number, mpn: string) => {
+  const selectAlternative = (id: string, mpn: string) => {
     if (!canOptimize || optimizationPending.current) return;
     const rows = items.map((row) => row.id === id
       ? { ...row, originalQuery: row.originalQuery ?? row.query, query: mpn, exact_mpn: true }
@@ -187,11 +193,8 @@ export const CartOptimizerTab: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <fieldset disabled={loading} className={`${panelClass} space-y-3`}>
           <h2 className="font-semibold">{t('manifestTitle')}</h2>
-          <BomImport onImport={(lines) => {
-            setItems(lines.map((line) => ({ ...line, id: nextId.current++ })));
-            setResult(null);
-            setError(false);
-          }} />
+          <BomProjects rows={items} canSave={canOptimize} onOpen={openRows} />
+          <BomImport onImport={(lines) => openRows(importBomRows(items, lines))} />
           <div className="flex gap-2">
             <input
               type="text"

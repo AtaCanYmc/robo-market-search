@@ -49,6 +49,15 @@ KiCad şema editöründe **Edit Symbol Fields → Export** üzerinden CSV veya T
 
 Dosya sınırı 1 MiB ve sepet başına 50 parça satırıdır. Adet için 1–1.000.000 aralığında tam sayı gerekir. Geçersiz satırlar önizlemede işaretlenir ve dosya düzeltilene veya uygun sütun seçilene kadar mevcut sepet korunur. Dosya tarayıcıda okunur. Optimizasyon isteği sepetteki parça adlarını, adetleri, varsa kesin MPN işaretini ve kargo ayarlarını gönderir.
 
+## BOM projelerini kaydetme ve sürümleri karşılaştırma
+
+1. **Sepet Optimizasyonu** ekranında parça listenizi hazırlayın ve **BOM projeleri** bölümünü açın.
+2. Projeye bir ad verip **Yeni proje kaydet** ile ilk sürümü oluşturun. Adetleri değiştirdikten, satır ekledikten veya bir alternatif seçtikten sonra **Yeni sürüm kaydet** ile o anki listeyi ekleyin. Önceki sürümler korunur.
+3. **Kayıtlı proje** listesinden projeyi seçin. **Önceki sürüm** ve **Karşılaştırılan sürüm** alanlarıyla iki kayıt seçin. Fark tablosu eklenen, çıkarılan, değiştirilen ve yer değiştiren satırları gösterir. Tekrarlanan parçalar satır bazında karşılaştırılır. Aynı listeyi dosyadan tekrar içe aktarırken aynı adlı tekrarlar görülme sırasıyla eşleştirilir.
+4. Seçtiğiniz kaydı açmak için **Sepeti bu sürümle değiştir** düğmesini kullanın. Kaydedilmiş parça, adet, sıra ve alternatif seçimi geri gelir. **Sepeti Optimize Et** güncel mağaza tekliflerini ve o anda geçerli kargo ayarlarını kullanır. Eski bir sürümü açıp düzenleyerek kaydettiğinizde değişiklik yeni bir sürüm olarak eklenir.
+
+Projeler bu tarayıcı profilinin yerel depolamasında tutulur. Farklı tarayıcı profilleri ayrı proje listeleri açar. Site verilerinin temizlenmesi yerel kayıtları siler. Sürümler BOM satırlarını saklar. Fiyat, stok, kargo ayarları ve optimizasyon sonuçları sürüm kaydına dahil edilmez.
+
 ## Sepeti ve kargo hesabını kontrol etme
 
 - **Sepeti Optimize Et**, her BOM satırının adetini koruyarak mağazaları yeniden sorgular. Aynı mağaza teklifini kullanan satırlar bildirilen stoğu paylaşır. Tek bir BOM satırı tek bir teklife atanır.
