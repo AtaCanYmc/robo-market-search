@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="package-api-title package-api-desc" id="package-api-root">
+<title id="package-api-title">API adapters and services</title>
+<desc id="package-api-desc">The diagram follows FastAPI application, then Request schemas and options, then Service adapters, then HTTP responses.</desc>
+<defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #package-api-root { color: #F4F4F6; font-family: Inter, sans-serif; }
+      #package-api-root a { color: #00F5D4; }
+      #package-api-root a:focus-visible { outline: 2px solid #00F5D4; outline-offset: 4px; }
+      #package-api-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#package-api-root .diagram-container { overflow-x: visible; }
+}</style><marker id="package-api-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a1a1aa"/></marker></defs>
+<rect width="960" height="600" fill="#050507"/>
+<line x1="480" y1="136" x2="480" y2="192" stroke="#a1a1aa" stroke-width="1" marker-end="url(#package-api-arrow)"/>
+<rect x="496" y="156.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="167.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">VALIDATE</text>
+<line x1="480" y1="256" x2="480" y2="312" stroke="#a1a1aa" stroke-width="1" marker-end="url(#package-api-arrow)"/>
+<rect x="496" y="276.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="287.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">DELEGATE</text>
+<line x1="480" y1="376" x2="480" y2="432" stroke="#a1a1aa" stroke-width="1" marker-end="url(#package-api-arrow)"/>
+<rect x="496" y="396.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="407.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">RESPOND</text>
+<rect x="280" y="72" width="400" height="64" rx="6" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="97" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">FastAPI application</text>
+<text x="296" y="117" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">create_app + versioned routers</text>
+<rect x="280" y="192" width="400" height="64" rx="6" fill="#0c2624" stroke="#00F5D4"/>
+<text x="296" y="217" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Request schemas and options</text>
+<text x="296" y="237" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">Pydantic + request-scoped BYOK</text>
+<rect x="280" y="312" width="400" height="64" rx="6" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="337" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Service adapters</text>
+<text x="296" y="357" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">search / agent / watchlist</text>
+<rect x="280" y="432" width="400" height="64" rx="6" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="457" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">HTTP responses</text>
+<text x="296" y="477" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">JSON or BOM SSE</text>
+<line x1="280" y1="552" x2="680" y2="552" stroke="#a1a1aa"/>
+<text x="280" y="576" fill="#a1a1aa" font-family="Inter, sans-serif" font-size="12">Arrows: dependency or request direction · Teal: central operation</text>
+</svg>

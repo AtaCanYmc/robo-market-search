@@ -1,48 +1,52 @@
-# Telegram Bot Integration Guide
+# Telegram bot
 
-Robo Market Search includes a built-in Telegram Bot runner (`robo-bot`) powered by **Aiogram 3**.
+The Aiogram bot supports `/start` and `/ara <query>`. It runs long polling and calls `UnifiedSearchClient` in an executor so store searches do not block the bot event loop.
 
----
+## Install and start
 
-## 🤖 Features
-- **Inline & Direct Product Search**: Instant product lookup across all 6 stores with store emojis, stock badges, and direct store links.
-- **Interactive Cart Optimizer**: Send a list of parts to receive calculated store splits and shipping costs.
-- **Rich Formatting**: Clean Telegram Markdown V2 formatting.
-
-<div align="center">
-  <img src="../.github/screenshots/bot_example.jpeg" width="35%" alt="Telegram Bot Search" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="../.github/screenshots/bot_example_2.jpeg" width="35%" alt="Telegram Bot Cart" />
-</div>
-
----
-
-## 🚀 Setup & Launching
-
-### 1. Create Bot Token via @BotFather
-1. Open Telegram and search for [@BotFather](https://t.me/BotFather).
-2. Send `/newbot` and follow the instructions to get your HTTP API token (`123456789:ABCdef...`).
-
-### 2. Install Extra Dependencies
 ```bash
 pip install "robo-market-search[bot]"
 ```
 
-### 3. Launch Bot Server
-Set `BOT_TOKEN` in your environment and start `robo-bot`:
+Create a token with BotFather. Set it in `TELEGRAM_BOT_TOKEN` in the process environment, then run:
 
 ```bash
-export BOT_TOKEN="123456789:ABCdef..."
 robo-bot
 ```
 
----
+Alternatively, pass the token with `robo-bot --token`. The explicit argument takes precedence over the environment. Avoid recording real tokens in committed files or shared shell history.
 
-## 💬 Available Bot Commands
+Send `/ara ESP32` in Telegram. The bot requests up to five results per store and displays up to ten results, trimming long messages. Stop it with Ctrl+C.
 
-| Command | Description | Example |
-| :--- | :--- | :--- |
-| `/start` | Welcome message and command guide | `/start` |
-| `/help` | Detailed help menu | `/help` |
-| `/search <query>` | Search products across stores | `/search ESP32-WROOM` |
-| `/cart <items>` | Calculate split-cart optimization | `/cart ESP32, Relay 5V, OLED` |
+## Scope
+
+The bot has no `/search`, `/cart` or webhook handler. `BOT_TOKEN` is not read by this entry point. Outbound watchlist Telegram notifications use the separate `ROBO_WATCH_TELEGRAM_*` server settings; they do not require the polling bot process. [Notification settings](configuration.md#saved-offers-and-notifications)
+
+Store blocking, timeouts and empty results can affect searches. [Troubleshooting](troubleshooting.md)
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+The bot supports /start and /ara. Watchlist outbound Telegram delivery is a separate server worker feature.
+
+![Telegram polling search](diagrams/telegram.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Start the polling bot<br/>--token or TELEGRAM_BOT_TOKEN"]
+    N1["Telegram command<br/>/ara ESP32"]
+    N0 -->|"RECEIVE"| N1
+    N2["Executor task<br/>UnifiedSearchClient.search"]
+    N1 -->|"SEARCH"| N2
+    N3["Telegram result message<br/>up to ten displayed products"]
+    N2 -->|"REPLY"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/telegram.html)
+<!-- explanatory-diagram:end -->

@@ -1,104 +1,94 @@
-# Installation Guide
+# Installation
 
-Robo Market Search can be installed using multiple package managers depending on your use case.
+Python 3.10 or newer is required. CI covers Python 3.10, 3.11 and 3.12.
 
----
+## Docker quick start
 
-## 📦 Installation Matrix
-
-| Use Case | Recommended Command | Installed Tools |
-| :--- | :--- | :--- |
-| **CLI & Tools Only** | `pipx install "robo-market-search[all]"` | `robo-search`, `robo-agent`, `robo-mcp`, `robo-api`, `robo-bot` |
-| **Homebrew (macOS/Linux)** | `brew install atacanymc/tap/robo-market-search` | Standalone CLI |
-| **cURL Shell Installer** | `curl -fsSL https://raw.githubusercontent.com/.../install.sh \| bash` | Standalone CLI & environment |
-| **Python SDK Only** | `pip install robo-market-search` | `robo_market_search` package |
-| **Full Python Ecosystem** | `pip install "robo-market-search[all]"` | Core SDK, Agent, API, MCP, Bot |
-
----
-
-## 1. 🚀 Modern CLI Installation (`pipx` - Recommended)
-
-[`pipx`](https://pipx.pypa.io/) installs Python applications into isolated environments while making their executables globally available.
+From a fresh checkout:
 
 ```bash
-# Install full ecosystem via pipx
-pipx install "robo-market-search[all]"
-
-# Verify installed commands
-robo-search --help
-robo-agent --help
-robo-mcp --help
-robo-api --help
+git clone https://github.com/AtaCanYmc/robo-market-search.git
+cd robo-market-search
+docker compose up --build -d
 ```
 
----
+The root stack exposes the API on port 8000. For the web interface plus API, use `docker compose -f app/docker-compose.yml up --build -d` instead. The web interface uses port 3000. Both stacks use port 8000 and should be run separately.
 
-## 2. 🍺 Homebrew Tap (macOS & Linux)
+## Python extras
 
-If you use Homebrew on macOS or Linux:
+Use a virtual environment when installing into a Python project:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install "robo-market-search[cli]"
+robo-search --help
+```
+
+On Windows activate with `.venv\Scripts\activate`.
+
+| Installation | Scope | Entry point |
+| :--- | :--- | :--- |
+| `pip install robo-market-search` | Core SDK with `curl_cffi` and `beautifulsoup4` | Python imports |
+| `pip install "robo-market-search[cli]"` | Typer and Rich | `robo-search` |
+| `pip install "robo-market-search[mcp]"` | MCP server | `robo-mcp` |
+| `pip install "robo-market-search[bot]"` | Aiogram bot | `robo-bot` |
+| `pip install "robo-market-search[agent]"` | Agent and LLM SDKs | `robo-agent` |
+| `pip install "robo-market-search[api]"` | FastAPI, Uvicorn and settings | `robo-api` |
+| `pip install "robo-market-search[all]"` | All interfaces above | All five commands |
+| `pip install "robo-market-search[redis]"` | Optional unified Redis cache | `ROBO_REDIS_URL` |
+
+`[all]` excludes `[redis]`. Console scripts are always registered; missing extras can cause import errors when their commands start. To install both API and agent dependencies, use `pip install "robo-market-search[api,agent]"`.
+
+For isolated command-line tools, `pipx install "robo-market-search[all]"` is another option. It does not make the SDK importable inside a separate project environment.
+
+## Other distribution paths
+
+The repository includes [Homebrew formulas](../Formula/) and [install.sh](../install.sh). For CLI installation through the personal tap:
 
 ```bash
 brew install atacanymc/tap/robo-market-search
 ```
 
----
+See [GitHub Releases](https://github.com/AtaCanYmc/robo-market-search/releases) for artifacts attached to a specific release. Available operating-system artifacts depend on that release's successful build jobs.
 
-## 3. ⚡ Single-Line Shell Installer (cURL)
+## Developer checkout
 
-For quick setup on Linux/macOS servers without manual virtualenv configuration:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/AtaCanYmc/robo-market-search/main/install.sh | bash
-```
-
----
-
-## 4. 📦 Python SDK Installation (`pip`)
-
-If you are developing a Python project and importing `robo_market_search`:
-
-### Minimal Core SDK (Zero extra dependencies)
-```bash
-pip install robo-market-search
-```
-
-### Full Ecosystem (With FastAPI, Pydantic, LLM SDKs)
-```bash
-pip install "robo-market-search[all]"
-```
-
-### Specific Extra Groups
-```bash
-pip install "robo-market-search[cli]"    # CLI tools (Typer, Rich)
-pip install "robo-market-search[agent]"  # AI Agent & LLM SDKs
-pip install "robo-market-search[api]"    # FastAPI REST API
-pip install "robo-market-search[mcp]"    # Model Context Protocol
-pip install "robo-market-search[bot]"    # Telegram Bot (Aiogram)
-```
-
----
-
-## 🛠️ Developer Setup (Editable Mode)
-
-To contribute to Robo Market Search:
+From the repository root, with Python 3.11 available for pre-commit:
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/AtaCanYmc/robo-market-search.git
-cd robo-market-search
-
-# 2. Create and activate virtual environment
 python3 -m venv .venv
 source .venv/bin/activate
-
-# 3. Setup dependencies & git pre-commit hooks
 make setup
-# Or manually: pip install -e ".[all,dev]" && pre-commit install
-
-# 4. Run test suite
+make check
 make test
-# Or: pytest
 ```
 
-> [!TIP]
-> Run `make help` to see all available commands for development, linting, tests, and Docker services.
+`make setup` installs `.[all,dev]` and both pre-commit and commit-message hooks. Frontend dependencies are separate: `cd app/frontend` then `npm ci`. [Development commands](development.md)
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+[all] installs the interfaces; Redis remains a separate extra. Root Docker runs only the API.
+
+![Installation and entry points](diagrams/installation.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Select usage<br/>Python import / terminal / service"]
+    N1["Install dependencies<br/>core / cli / api / agent / mcp / bot"]
+    N0 -->|"SELECT EXTRA"| N1
+    N2["Use the installed entry point<br/>Client / robo-search / robo-api"]
+    N1 -->|"START"| N2
+    N3["Check the selected interface<br/>CLI help or GET /health"]
+    N2 -->|"VERIFY"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/installation.html)
+<!-- explanatory-diagram:end -->

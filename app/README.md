@@ -1,3 +1,5 @@
+[Ana depo](../README.md)
+
 [← Ana Depoya Dön](../README.md)
 
 # Robo Market Search: Uygulama Katmanı (Desktop & Web)
@@ -79,6 +81,7 @@ Karşılanamayan BOM satırında veri sayfasına dayalı bir alternatif seçip s
 
 ```bash
 cd app/frontend/
+npm ci
 npm run desktop:dev    # Geliştirici modunda çalıştırma
 npm run desktop:build  # Kurulum paketi oluşturma (.dmg / .app)
 ```
@@ -103,14 +106,15 @@ docker compose up -d
 
 #### Backend REST API'yi Başlatma
 ```bash
-cd app/backend/
-python main.py
+pip install -e ".[all]"
+python app/backend/main.py
 ```
 *(Sunucu http://localhost:8000 üzerinde çalışır)*
 
 #### Frontend Web UI'ı Başlatma
 ```bash
 cd app/frontend/
+npm ci
 npm run dev
 ```
 *(Arayüz http://localhost:3000 üzerinde çalışır)*
@@ -122,3 +126,45 @@ npm run dev
 FastAPI REST API `app/backend/Dockerfile` veya `app/docker-compose.yml` yapılandırması ile herhangi bir sunucuda veya Docker ortamında çalıştırılabilir:
 - **Docker Compose**: `docker compose up -d`
 - **Healthcheck Endpoint**: `/health`
+
+## Veri ve doğrulama sınırları
+
+BOM projeleri, envanter, teslimatlar ve iadeler tarayıcı profilinde tutulur. Takip listesi anahtarı da istemcidedir; teklif geçmişi ve bildirimler sunucudaki SQLite veritabanındadır. Tarayıcı verisini silmekle sunucu verisini silmek aynı işlem değildir.
+
+Depo kökünden frontend kontrolleri:
+
+```bash
+cd app/frontend
+npm ci
+npm test
+npm run build
+```
+
+Tauri geliştirmesi ayrıca Rust, işletim sisteminin Tauri derleme gereksinimleri ve sidecar ister. `src-tauri/tauri.conf.json` ile `scripts/build_sidecar.py` derleme kaynaklarıdır. [Linux bağımlılık takibi](../docs/desktop-security.md)
+
+<!-- explanatory-diagram:start -->
+
+## Açıklayıcı diyagram
+
+BOM projects, inventory and deliveries live in the browser profile; offer history lives in server SQLite.
+
+![Web and desktop application](../docs/diagrams/app.svg)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart TD
+    N0["React interface<br/>Vite web / Tauri desktop"]
+    N1["REST API<br/>Python process or sidecar"]
+    N0 -->|"REQUEST"| N1
+    N2["Search and agent services<br/>core SDK + optional LLM"]
+    N1 -->|"DELEGATE"| N2
+    N3["Six marketplaces<br/>normalized price and stock"]
+    N2 -->|"QUERY"| N3
+```
+
+</details>
+
+[Bağımsız HTML diyagramı](../docs/diagrams/app.html)
+<!-- explanatory-diagram:end -->

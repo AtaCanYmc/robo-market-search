@@ -6,8 +6,8 @@
 
 | Kontrol | Kapsam |
 | --- | --- |
-| 🔍 Lint & Type Check | Python 3.11 ile pre-commit, Ruff, Mypy ve dosya kontrolleri |
-| 🧪 Test (Python 3.10 / 3.11 / 3.12) | Her sürüm için paket içe aktarma kontrolü ve pytest |
+| Lint & Type Check | Python 3.11 ile pre-commit, Ruff, Mypy ve dosya kontrolleri |
+| Test (Python 3.10 / 3.11 / 3.12) | Her sürüm için paket içe aktarma kontrolü ve pytest |
 | Frontend test & build | Node.js 24 ile `npm ci`, `npm test` ve `npm run build` |
 
 Mevcut Python kontrol adları korundu. Birleştirmeyi ön yüz hatalarında da engellemek için ilk başarılı çalışmadan sonra GitHub dal kuralına **Frontend test & build** kontrolünü ekleyin. Dependabot güncellemeleri PR olarak gelmeye devam eder ve CI sonucuyla değerlendirilir. Birleştirme kararı incelemeyi yapan kişiye aittir.
@@ -34,3 +34,30 @@ npm run build
 | [Mağaza sağlık kontrolü](../.github/workflows/health_check.yml) | Canlı mağazaları zamanlanmış olarak denetler. PR testleri çevrimdışı çalışır. |
 
 Release Please, GitHub Release ve sürüm etiketini oluşturmak için depo `GITHUB_TOKEN` yetkisini kullanır. Bu token ile oluşturulan Release ayrı `release` çalışmalarını başlatmadığı için CLI ve Tauri işleri doğrudan çağrılır. Otomatik PyPI yayını `release-please.yml` ve `pypi` ortamının Trusted Publisher kaydını kullanır. Elle yayın için seçilen ortamda `publish.yml` adına ayrı bir Trusted Publisher kaydı gerekir. [GitHub token davranışı](https://docs.github.com/en/actions/concepts/security/github_token)
+
+<!-- explanatory-diagram:start -->
+
+## Açıklayıcı diyagram
+
+Lint, Python matrix and frontend jobs start independently. The live marketplace health workflow is separate.
+
+![CI and release verification](diagrams/ci.svg)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart TD
+    N0["Push or pull request<br/>main branch workflows"]
+    N1["Independent CI jobs<br/>Python lint / pytest / frontend"]
+    N0 -->|"RUN CHECKS"| N1
+    N2["Merge Conventional Commits<br/>Release Please version PR"]
+    N1 -->|"REVIEW"| N2
+    N3["Merge the release PR<br/>tag + PyPI + CLI + desktop"]
+    N2 -->|"PUBLISH"| N3
+```
+
+</details>
+
+[Bağımsız HTML diyagramı](diagrams/ci.html)
+<!-- explanatory-diagram:end -->

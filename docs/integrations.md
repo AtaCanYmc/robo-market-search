@@ -1,6 +1,6 @@
 # Integrations
 
-Two companion projects build on `robo-market-search`. Both are MIT licensed and maintained in separate repositories.
+Two companion projects build on `robo-market-search`. They are maintained in separate repositories; consult their own READMEs for current installation and compatibility details.
 
 | Project | Type | Install | Source |
 | :--- | :--- | :--- | :--- |
@@ -25,7 +25,7 @@ Plugin manifests ship for Claude Code, Cursor, Antigravity, and Gemini CLI. See 
 
 Side-panel editor for `bom-sourcing` BOM files. It compares price and stock across the six supported stores. Without a running API it still supports local editing and opens `?q=...` search tabs on each store.
 
-The extension talks to the REST API of this project (`GET/POST /api/v1/*`), by default at `http://127.0.0.1:8000`:
+The extension talks to the REST API of this project (`POST /api/v1/search` and `/api/v1/optimize`), by default at `http://127.0.0.1:8000`:
 
 ```bash
 make run-api
@@ -42,3 +42,30 @@ flowchart LR
     Skill -->|"live queries"| API
     API --> Stores["6 stores"]
 ```
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+Companion projects are separate repositories. Their own documentation defines installation and version-specific behavior.
+
+![BOM companion integration](diagrams/integrations.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["bom-sourcing<br/>hardware repository -&gt; BOM"]
+    N1["bomTR<br/>BOM side-panel editing"]
+    N0 -->|"TRANSFER"| N1
+    N2["REST API<br/>/api/v1/search + optimize"]
+    N1 -->|"REQUEST"| N2
+    N3["Marketplace clients<br/>six supported stores"]
+    N2 -->|"QUERY"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/integrations.html)
+<!-- explanatory-diagram:end -->

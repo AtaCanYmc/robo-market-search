@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="bom-workflow-title bom-workflow-desc" id="bom-workflow-root">
+<title id="bom-workflow-title">BOM to purchasing and inventory</title>
+<desc id="bom-workflow-desc">The diagram follows BOM import, then Available inventory, then Purchase lines, then Store purchase plan, then Local inventory update.</desc>
+<defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #bom-workflow-root { color: #F4F4F6; font-family: Inter, sans-serif; }
+      #bom-workflow-root a { color: #00F5D4; }
+      #bom-workflow-root a:focus-visible { outline: 2px solid #00F5D4; outline-offset: 4px; }
+      #bom-workflow-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#bom-workflow-root .diagram-container { overflow-x: visible; }
+}</style><marker id="bom-workflow-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a1a1aa"/></marker></defs>
+<rect width="960" height="600" fill="#050507"/>
+<line x1="480" y1="104" x2="480" y2="144" stroke="#a1a1aa" stroke-width="1" marker-end="url(#bom-workflow-arrow)"/>
+<rect x="496" y="116.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="127.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">SUBTRACT</text>
+<line x1="480" y1="208" x2="480" y2="248" stroke="#a1a1aa" stroke-width="1" marker-end="url(#bom-workflow-arrow)"/>
+<rect x="496" y="220.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="231.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">OPTIMIZE</text>
+<line x1="480" y1="312" x2="480" y2="352" stroke="#a1a1aa" stroke-width="1" marker-end="url(#bom-workflow-arrow)"/>
+<rect x="496" y="324.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="335.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">EXPORT</text>
+<line x1="480" y1="416" x2="480" y2="456" stroke="#a1a1aa" stroke-width="1" marker-end="url(#bom-workflow-arrow)"/>
+<rect x="496" y="428.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="439.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">RECEIVE</text>
+<rect x="280" y="40" width="400" height="64" rx="20" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="65" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">BOM import</text>
+<text x="296" y="85" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">CSV / TSV / KiCad XML</text>
+<rect x="280" y="144" width="400" height="64" rx="6" fill="#0c2624" stroke="#00F5D4"/>
+<text x="296" y="169" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Available inventory</text>
+<text x="296" y="189" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">allocate counts across BOM lines</text>
+<rect x="280" y="248" width="400" height="64" rx="6" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="273" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Purchase lines</text>
+<text x="296" y="293" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">POST /api/v1/optimize</text>
+<rect x="280" y="352" width="400" height="64" rx="6" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="377" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Store purchase plan</text>
+<text x="296" y="397" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">quantity + shipping + CSV</text>
+<rect x="280" y="456" width="400" height="64" rx="20" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="481" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Local inventory update</text>
+<text x="296" y="501" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">confirmed delivery / return</text>
+<line x1="280" y1="552" x2="680" y2="552" stroke="#a1a1aa"/>
+<text x="280" y="576" fill="#a1a1aa" font-family="Inter, sans-serif" font-size="12">Arrows: workflow order · Teal: central operation</text>
+</svg>

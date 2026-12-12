@@ -1,7 +1,6 @@
 # Contributing to Robo Market Search
 
-First off, thank you for taking the time to contribute! 🎉
-Every contribution (bug reports, feature requests, documentation improvements, or code) is welcome and appreciated.
+Use the issue templates for bugs and feature proposals. Submit code and documentation changes as pull requests against `main`.
 
 ---
 
@@ -56,16 +55,16 @@ designs, or code sketches if you have them.
 
 1. **Fork** the repository and create a branch from `main`:
    ```bash
-   git checkout -b feat/my-awesome-feature
+   git checkout -b codex/update-provider
    ```
 2. Make your changes (see [Development Setup](#development-setup) below).
-3. Ensure the linter passes (`flake8`).
+3. Run `make check` followed by `make test`.
 4. Write or update tests where applicable.
 5. Commit using [Conventional Commits](#commit-message-convention).
 6. Push to your fork and open a **Pull Request** against `main`.
 7. Fill in the PR template completely.
 
-The maintainers aim to review PRs within **5 business days**.
+Include the commands you ran and any checks you could not run in the PR description.
 
 ---
 
@@ -73,14 +72,14 @@ The maintainers aim to review PRs within **5 business days**.
 
 ### Prerequisites
 
-- Python 3.8+
+- Python 3.10+; Python 3.11 for the local pre-commit hooks
 - `git`
 
 ### Clone and install in editable mode
 
 ```bash
 # 1. Clone your fork
-git clone https://github.com/<your-username>/robo-market-search.git
+git clone https://github.com/AtaCanYmc/robo-market-search.git
 cd robo-market-search
 
 # 2. Create a virtual environment
@@ -136,10 +135,7 @@ make test-v
 make test-cov
 ```
 
-> [!NOTE]
-> Some integration tests may be skipped in CI because the target marketplaces
-> may block GitHub Actions IP ranges. Contributions that add better mock-based
-> tests are especially welcome.
+Python tests use mocks and run offline. Live Bruno API checks and scheduled store health checks are separate from pytest.
 
 ---
 
@@ -180,9 +176,9 @@ Append `!` after the type/scope **or** add a `BREAKING CHANGE:` footer to
 trigger a **major** version bump:
 
 ```
-feat!: drop Python 3.7 support
+feat(api)!: rename an endpoint
 
-BREAKING CHANGE: minimum required Python version is now 3.8
+BREAKING CHANGE: clients must use the renamed endpoint
 ```
 
 ### Examples
@@ -203,7 +199,7 @@ This project uses **[Ruff](https://docs.astral.sh/ruff/)** for both linting and 
 - Maximum line length: **127 characters**
 - Quote style: **double quotes**
 - Import order: `stdlib → third-party → first-party` (enforced by ruff/isort)
-- Type hints: **required** in `shared/` and `unified/` modules; encouraged everywhere
+- Type hints: **required** in core `shared/`, `unified/` and `robo_market_service` modules; encouraged everywhere
 - Docstrings: **Google style**
 
 CI runs pre-commit against all tracked files, tests Python 3.10–3.12, and tests and builds the React frontend. See the [CI and release guide](docs/ci.md) for local commands and GitHub settings.
@@ -250,3 +246,30 @@ Releases are **fully automated** via
 
 **As a contributor, you do not need to worry about version numbers.** Just use
 Conventional Commits and the tooling takes care of the rest.
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+Frontend changes additionally run npm test and npm run build; version files are managed by Release Please.
+
+![Contribution verification](docs/diagrams/contributing.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Prepare a branch<br/>main -&gt; codex/&lt;change&gt;"]
+    N1["Change and verify<br/>make check + make test"]
+    N0 -->|"IMPLEMENT"| N1
+    N2["Open a pull request<br/>Conventional Commits + check results"]
+    N1 -->|"REVIEW"| N2
+    N3["Release Please<br/>version PR -&gt; tag + packages"]
+    N2 -->|"MERGE"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](docs/diagrams/contributing.html)
+<!-- explanatory-diagram:end -->

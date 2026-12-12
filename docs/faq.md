@@ -1,28 +1,52 @@
-# Frequently Asked Questions (FAQ)
+# Technical FAQ
 
----
+## Does product search need an LLM key?
 
-### Q1: Is Robo Market Search free to use?
-**Yes!** Robo Market Search is 100% open-source software licensed under the **Apache License 2.0**.
+No. All six store clients work without an LLM key. External LLM providers need their own credentials; mock and local Ollama can avoid an external LLM service. A full mock-agent run still searches marketplaces. Only the mock-based test suite is intended to run offline.
 
----
+## Which Python versions are supported?
 
-### Q2: Do I need an API key to search e-commerce stores?
-**No!** Core product searches across Robolink, Robotistan, Robo90, and Direnç.net require **zero API keys** and zero registration.
+The manifest requires Python 3.10 or newer. CI tests 3.10, 3.11 and 3.12. The local pre-commit configuration uses Python 3.11. Newer versions are not covered by that CI matrix.
 
-API keys are ONLY required if you choose to use the AI Hardware Agent (`robo_market_agent`) with external paid LLMs (OpenAI, Gemini, Anthropic, DeepSeek, Groq). If you select **Mock** or **Ollama**, no API key is required.
+## Does the cart always find the cheapest possible purchase?
 
----
+It compares complete single-store carts and a split plan based on retrieved candidates, quantities, stock and shipping rules. The split solver performs local improvements rather than exhaustive global optimization. Limited search results, unknown inventory and changed store prices can affect the plan. [BOM workflow](bom-workflow.md)
 
-### Q3: How does Cart Optimization calculate split-cart vs single store?
-The Cart Optimizer queries candidate items across all stores, calculates the exact item subtotal per store, checks if subtotal exceeds each store's **free shipping threshold** (default 1500 TL), adds flat shipping fees if below threshold, and compares single-store grand totals against multi-store split-cart groupings to recommend the absolute cheapest option.
+## Is Redis used for every cache?
 
----
+No. `ROBO_REDIS_URL` selects Redis for the unified search cache and requires the `[redis]` extra. `ServiceCache` remains SQLite. Cache settings are constructor arguments, not `CACHE_ENABLED` or `CACHE_TTL_SECONDS` environment variables. [Configuration](configuration.md)
 
-### Q4: Which Python versions are supported?
-Python **3.8, 3.9, 3.10, 3.11, 3.12, 3.13, and 3.14** are fully supported and verified via GitHub Actions CI.
+## Where are credentials and purchasing data stored?
 
----
+The agent CLI writes credentials as plain JSON only when configured to save them. BOM projects, inventory and deliveries live in the browser profile. Watchlists and notifications live in server SQLite and are addressed with `X-Watch-Key`. These storage locations have separate lifetimes. [Configuration](configuration.md), [BOM workflow](bom-workflow.md)
 
-### Q5: How can I request support for a new store?
-You can request a new store by opening an issue on GitHub or implementing a scraper client yourself! See [providers.md](providers.md) for a step-by-step tutorial.
+## Can a custom store be added only with a decorator?
+
+The decorator makes an imported provider available through registry lookup. Unified client construction and dispatch, functional provider lookup, API metadata, shipping defaults and frontend store options all need integration for a fully supported store. [Plugin development](plugin-development.md)
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+A mock LLM avoids an external LLM call, not marketplace traffic. Tests replace network dependencies with fixtures and mocks.
+
+![Search and optional AI boundaries](diagrams/faq.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Product search request<br/>no LLM key required"]
+    N1["Core store clients<br/>live network or cached products"]
+    N0 -->|"SEARCH"| N1
+    N2["Normalized products<br/>observed price and stock"]
+    N1 -->|"RETURN"| N2
+    N3["Purchase plan<br/>candidate-based local optimization"]
+    N2 -->|"COMPARE"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/faq.html)
+<!-- explanatory-diagram:end -->

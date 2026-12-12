@@ -1,95 +1,61 @@
-# Provider Development & Framework Plugin Guide
+# Store providers
 
-This guide explains how to add support for a new e-commerce store provider (e.g. `Motorobit`, `Robitshop`, `KartalOtomasyon`, `Ozdisan`) to **Robo Market Search** using the modular **BaseStore** plugin architecture.
+Six built-in clients implement `BaseStore`. Each normalizes store responses into the shared `Product` dataclass.
 
----
+| Store | Registry name | Functional/API ID | Client module |
+| :--- | :--- | :--- | :--- |
+| Robolink | `Robolink` | `robolink` | `robo_market_search.robolink.client` |
+| Robotistan | `Robotistan` | `robotistan` | `robo_market_search.robotistan.client` |
+| Robo90 | `Robo90` | `robo90` | `robo_market_search.robo90.client` |
+| Direnç.net | `Direncnet` | `direncnet` | `robo_market_search.direncnet.client` |
+| Özdisan | `Ozdisan` | `ozdisan` | `robo_market_search.ozdisan.client` |
+| Motorobit | `Motorobit` | `motorobit` | `robo_market_search.motorobit.client` |
 
-## 🏗️ Provider Architecture
-
-Every store provider inherits from `BaseStore` and registers itself with `@register_store`:
-
-```
-Store Provider Pipeline:
-Fetch HTML/JSON ➔ Validate Response ➔ Parse Items ➔ Normalize to Product ➔ Filter & Sort
-```
-
----
-
-## 🛠️ Step-by-Step Tutorial: Adding a New Store Client
-
-### Step 1: Create a new class extending `BaseStore`
+## Direct lookup
 
 ```python
-"""
-Store Scraper Client for Motorobit
-"""
+from robo_market_search import search_provider
+from robo_market_search.providers import default_registry, StoreCapability
 
-import logging
-from typing import List, Set
-from curl_cffi import requests
-
-from robo_market_search.providers.base import BaseStore, StoreCapability
-from robo_market_search.providers.registry import register_store
-from robo_market_search.shared.models import Product
-
-logger = logging.getLogger("robo_market_search.motorobit")
-
-
-@register_store
-class MotorobitClient(BaseStore):
-    """
-    Motorobit.com scraper client.
-    """
-
-    name: str = "Motorobit"
-    capabilities: Set[StoreCapability] = {
-        StoreCapability.SEARCH,
-        StoreCapability.STOCK_STATUS,
-        StoreCapability.IMAGE_URL,
-    }
-
-    def __init__(self, timeout: int = 10) -> None:
-        self.timeout = timeout
-        self.base_url = "https://www.motorobit.com/arama"
-
-    def search(self, query: str, limit: int = 10) -> List[Product]:
-        """
-        Execute search and return normalized Product dataclasses.
-        """
-        params = {"q": query}
-        try:
-            resp = requests.get(
-                self.base_url,
-                params=params,
-                timeout=self.timeout,
-                impersonate="safari15_5",
-            )
-            resp.raise_for_status()
-            return self._parse_html(resp.text, limit)
-        except Exception as e:
-            logger.error("[%s] Error searching '%s': %s", self.name, query, e)
-            return []
-
-    def _parse_html(self, html_content: str, limit: int) -> List[Product]:
-        products = []
-        # Parse products into Product dataclasses...
-        return products[:limit]
+store_class = default_registry.get("Motorobit")
+store = store_class()
+print(store.supports(StoreCapability.STOCK_STATUS))
+products = search_provider("motorobit", "ESP32", limit=3)
 ```
 
-### Step 2: Register & Query Stores Dynamically
+Registry names are case-sensitive display identifiers. `search_provider` normalizes its input to a lowercase built-in key. `default_registry.list_stores()` follows registration order; sort it if display order matters.
 
-```python
-from robo_market_search.providers.registry import default_registry
+## Scraper behavior
 
-# List registered stores
-print(default_registry.list_stores())
-# Output: ['Direncnet', 'Motorobit', 'Ozdisan', 'Robo90', 'Robolink', 'Robotistan']
+Store clients use `curl_cffi` for TLS impersonation and parse HTML or JSON using store-specific logic. Shared HTTP handling covers retries and mapped errors; some clients also have their own request paths. Do not assume every scraper has identical pagination or stock fields.
 
-# Retrieve store class
-store_cls = default_registry.get("Motorobit")
-store_instance = store_cls()
+`Product.stock_quantity=None` means an exact count was not reported. It is distinct from zero. `stock_confirmed` and `in_stock` must be considered when using offers for purchasing. Prices and stock can change after a search.
 
-# Check capabilities
-if store_instance.supports(StoreCapability.STOCK_STATUS):
-    print("Motorobit supports stock checks!")
+Unified clients use per-store circuit breakers and emit request/product/error/result hooks. [Health telemetry](provider-health.md), [SDK](sdk.md), [plugin development](plugin-development.md).
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+The registry uses exact display names; functional provider lookup uses lowercase built-in IDs.
+
+![Store provider normalization](diagrams/providers.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Store identity<br/>lowercase API ID / registry name"]
+    N1["Built-in client<br/>BaseStore.search"]
+    N0 -->|"RESOLVE"| N1
+    N2["Store HTML or JSON<br/>store-specific response and stock"]
+    N1 -->|"PARSE"| N2
+    N3["Product<br/>price / URL / stock confirmation"]
+    N2 -->|"NORMALIZE"| N3
 ```
+
+</details>
+
+[Standalone HTML diagram](diagrams/providers.html)
+<!-- explanatory-diagram:end -->

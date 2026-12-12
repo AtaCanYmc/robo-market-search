@@ -1,119 +1,118 @@
-# Python SDK Reference
+# Python SDK
 
-The `robo_market_search` Python SDK provides a unified **Commerce Search Framework** for developers to perform concurrent product searches, event-driven logging, cart optimization, and hardware AI analysis directly inside Python applications.
+Install the core with `pip install robo-market-search`. `Client` is an alias for `UnifiedSearchClient`; neither requires an LLM or a web framework.
 
----
-
-## 📦 Core Imports Overview
+## Search
 
 ```python
-from robo_market_search import (
-    Client,  # Convenient alias for UnifiedSearchClient
-    UnifiedSearchClient,
-    Product,
-    CartSearchResult,
-    RoboMarketError,  # Base Exception
-    CaptchaDetectedError,
-    RateLimitError,
-)
-from robo_market_service import SearchService
-from robo_market_agent import RoboMarketAgent
+from robo_market_search import Client, search, search_multiple, search_provider
+
+client = Client(use_cache=False)
+products = client.search("ESP32", limit_per_store=3)
+for product in products:
+    print(product.store, product.name, product.price, product.currency)
+
+one_store = search_provider("robotistan", "ESP32", limit=3)
+all_stores = search("ESP32", limit=3, use_cache=False)
+by_query = search_multiple(["ESP32", "DHT22"], limit=3, use_cache=False)
 ```
 
----
+`search_multiple` iterates queries sequentially; each query searches stores concurrently. Repeated query strings share a dictionary key. Use `SearchService.search_concurrent` when query-level concurrency is required.
 
-## 1. Quick Start (`Client`)
-
-`Client` is the primary 3-line entry point for querying stores concurrently:
+## Hooks and partial failures
 
 ```python
 from robo_market_search import Client
 
-client = Client()
-products = client.search("ESP32", limit_per_store=5)
+client = Client(use_cache=False)
 
-for p in products:
-    print(f"[{p.store}] {p.name} - {p.price} {p.currency}")
-```
-
----
-
-## 2. Event Hooks & Extensions (`EventDispatcher`)
-
-Register callbacks to inspect HTTP requests, parsed products, error events, or search results:
-
-```python
-from robo_market_search import Client
-
-client = Client()
-
-
-# Event listeners
 @client.on_request
-def log_request(store_name: str, query: str):
-    print(f"Searching {store_name} for '{query}'...")
-
-
-@client.on_product
-def inspect_product(product):
-    if product.price < 50.0:
-        print(f"Bargain alert: {product.name} at {product.price} TL")
-
+def request_started(store_name: str, query: str):
+    print("request", store_name, query)
 
 @client.on_error
-def handle_store_error(store_name: str, exc: Exception):
-    print(f"Error on {store_name}: {exc}")
+def store_failed(store_name: str, error: Exception):
+    print("failed", store_name, type(error).__name__)
 
+@client.on_result
+def search_finished(query: str, products):
+    print(query, len(products))
 
-products = client.search("Arduino Uno")
+products = client.search("Arduino Uno", limit_per_store=2)
 ```
 
----
+`on_product` accepts a callback taking one `Product`. Unified searches aggregate store errors and can return partial or empty results instead of raising a per-store exception to the caller. Hooks expose those failures. The exception hierarchy is described in [architecture](architecture.md#exception-hierarchy).
 
-## 3. Exception Handling Hierarchy
-
-Catch granular errors mapped automatically by the framework:
+## Cart quantities and shipping
 
 ```python
-from robo_market_search import Client, CaptchaDetectedError, RateLimitError, RoboMarketError
+from robo_market_search import Client, ShippingInfo
 
-client = Client()
-
-try:
-    results = client.search("ESP32-WROOM")
-except CaptchaDetectedError as e:
-    print(f"Bot protection triggered on store {e.store}: {e}")
-except RateLimitError as e:
-    print(f"Rate limited on {e.store}: {e}")
-except RoboMarketError as e:
-    print(f"General search error: {e}")
+client = Client(use_cache=False)
+cart = client.cart_search(
+    ["ESP32", "ESP32", "DHT22"],
+    quantities=[2, 1, 1],
+    limit_per_store=5,
+    shipping_overrides={"Robotistan": ShippingInfo(flat_rate=50, free_shipping_min=1000)},
+    use_cache=False,
+)
+label, total = cart.best_overall()
+if label:
+    print(label, total)
+else:
+    print("No complete purchase plan", cart.unassigned_line_indices)
 ```
 
----
+Quantities must be positive integers with one value per line. Duplicate lines remain separate but share known offer inventory. SDK shipping override keys use display names such as `Robotistan`; REST uses lowercase IDs. A missing complete plan yields an empty label and infinite total. Split optimization is a local search over retrieved offers, not a global optimum guarantee.
 
-## 4. Cart Optimization (`cart_search`)
+## Product fields
+
+| Field | Type | Meaning |
+| :--- | :--- | :--- |
+| `name`, `url`, `store`, `currency` | `str` | Required identity and display fields |
+| `price` | `float` | Required numeric price |
+| `image_url` | `str` | Defaults to an empty string |
+| `in_stock` | `bool` | Defaults to `True`; interpret alongside confirmation |
+| `stock_quantity` | `Optional[int]` | Exact reported count or `None` |
+| `stock_confirmed` | `bool` | Whether availability was confirmed; defaults to `True` |
+
+REST search products use `title` in place of SDK `name`. [REST API](api.md)
+
+## Service and agent
 
 ```python
-results = client.cart_search(queries=["ESP32 WROOM", "OLED Display 0.96", "DHT22 Sensor"], limit_per_store=5)
+from robo_market_service import SearchService, ServiceSearchRequest
 
-best_label, best_total = results.best_overall()
-print(f"Optimal Purchase Plan: {best_label} -> Total: {best_total} TL")
+service = SearchService(use_cache=False)
+result = service.search_single(ServiceSearchRequest(query="solenoid valve", expand_synonyms=True))
+print(result.total_found, result.expanded_queries)
 ```
 
----
+`SearchService` adds synonym expansion, deduplication and ranking. Its cache is SQLite. The agent additionally requires `[agent]`; `RoboMarketAgent()` defaults to a mock LLM, while full execution can still search stores. See the [service](../src/robo_market_service/README.md) and [agent](../src/robo_market_agent/README.md) package guides.
 
-## 5. `Product` Data Model
+<!-- explanatory-diagram:start -->
 
-Represents a normalized e-commerce product returned from any store scraper.
+## Explanatory diagram
 
-```python
-@dataclass
-class Product:
-    name: str  # Cleaned product title
-    price: float  # Product price in TL
-    currency: str = "TL"  # Currency code ("TL")
-    store: str  # Store name ("Robotistan", "Robolink", "Robo90", "Direncnet")
-    url: str  # Direct URL to product page
-    image_url: str = ""  # Thumbnail CDN URL
-    in_stock: bool = True  # Availability status
+The cart operation searches its own input lines. Unified errors can produce partial results; on_error exposes failures.
+
+![SDK search and cart](diagrams/sdk.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Client search<br/>query + limit_per_store"]
+    N1["Store searches<br/>per-store cache and circuit breaker"]
+    N0 -->|"DISPATCH"| N1
+    N2["Product objects<br/>name / price / stock / URL"]
+    N1 -->|"NORMALIZE"| N2
+    N3["CartSearchResult<br/>quantity + shipping + assignments"]
+    N2 -->|"PLAN"| N3
 ```
+
+</details>
+
+[Standalone HTML diagram](diagrams/sdk.html)
+<!-- explanatory-diagram:end -->

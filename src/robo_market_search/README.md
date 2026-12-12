@@ -1,88 +1,62 @@
-[← Ana Depoya Dön](../../README.md)
+[Ana depo](../../README.md)
 
-# `robo_market_search`: Temel Arama Kütüphanesi Katmanı
+# `robo_market_search`
 
-`robo_market_search`, projenin temel arama ve web kazıma (scraping) katmanıdır. Türkiye'nin en popüler 6 robotik ve elektronik pazarında (**Robotistan, Robolink, Robo90, Direnç.net, Özdisan, Motorobit**) eşzamanlı arama yapar.
+Robolink, Robotistan, Robo90, Direnç.net, Özdisan ve Motorobit için temel arama SDK'sı. Zorunlu bağımlılıklar `curl_cffi` ve `beautifulsoup4` paketleridir. AI ve web framework bağımlılıkları isteğe bağlı eklerde bulunur.
 
-> ⚠️ **ÖNEMLİ:** Bu katman **Sıfır Yapay Zeka (AI) Bağımlılığı** prensibiyle yazılmıştır. Kendi başına bağımsız, hafif ve ultra hızlı bir Python kütüphanesidir.
-
----
-
-## Özellikler
-
-- **6 Büyük Mağaza Desteği**: Robotistan, Robolink, Robo90, Direnç.net, Özdisan ve Motorobit mağazalarını tarar.
-- **Standart Veri Yapısı**: Tüm sonuçları `Product` veri modelinde döndürür.
-- **Yüksek Geriye Dönük Uyumluluk**: Mevcut `UnifiedSearchClient`, `RobotistanClient`, `RobolinkClient`, `Robo90Client`, `DirencnetClient`, `OzdisanClient` ve `MotorobitClient` sınıflarını korur.
-- **Genişletilebilir Eklenti Mimarisi**: `BaseStore` ve `@register_store` ile yeni mağaza eklemeyi kolaylaştırır.
-
----
-
-## Modül Yapısı
-
-```
-robo_market_search/
-├── providers/        # Mağaza arayüzleri ve kayıt defteri (BaseStore, default_registry)
-├── robotistan/       # Robotistan kazıyıcı istemcisi
-├── robolink/         # Robolink Market kazıyıcı istemcisi
-├── robo90/           # Robo90 kazıyıcı istemcisi
-├── direncnet/        # Direnç.net JSON API ve HTML kazıyıcı istemcisi
-├── ozdisan/          # Özdisan endüstriyel komponent istemcisi
-├── motorobit/        # Motorobit robotik mağazası istemcisi
-├── models/           # Temel veri modelleri (Product, ShippingInfo, CartSearchResult)
-├── search/           # Temel arama fonksiyonları (search, search_multiple, search_provider)
-├── cart/             # Sepet ve kargo optimizasyon algoritmaları
-├── shared/           # Ortak HTTP istemcileri ve önbellek mekanizması
-├── unified/          # Birleştirilmiş paralel arama istemcisi (UnifiedSearchClient)
-├── cli/              # Komut satırı (CLI) aracı (robo-search)
-├── mcp/              # Model Context Protocol sunucusu (robo-mcp)
-└── bot/              # Telegram Bot sunucusu (robo-bot)
-```
-
----
-
-## Kullanım Örnekleri
-
-### 1. Tüm Mağazalarda Arama Yapma (`search`)
+## Kullanım
 
 ```python
-from robo_market_search import search
+from robo_market_search import Client, search_provider
 
-# Tüm mağazalarda 0 AI bağımlılığı ile hızlı arama
-results = search("ESP32 DevKit", limit=5)
-
-for product in results:
-    print(f"[{product.store}] {product.name} - {product.price} TL -> {product.url}")
+client = Client(use_cache=False)
+products = client.search("ESP32", limit_per_store=3)
+one_store = search_provider("robotistan", "ESP32", limit=3)
+cart = client.cart_search(["ESP32", "DHT22"], quantities=[2, 1])
 ```
 
-### 2. Birden Fazla Sorguyu Eşzamanlı Arama (`search_multiple`)
+`Client`, `UnifiedSearchClient` sınıfının takma adıdır. Mağazalar her sorgu için paralel çalışır. `search_multiple` sorguları sırayla işler ve her sorgunun mağazalarını paralel tarar.
 
-```python
-from robo_market_search import search_multiple
+## Modüller
 
-queries = ["ESP32", "4 Kanal Röle", "12V Adaptör"]
-results_dict = search_multiple(queries, limit=3)
+| Dizin | Kapsam |
+| :--- | :--- |
+| `robolink`, `robotistan`, `robo90`, `direncnet`, `ozdisan`, `motorobit` | Mağaza istemcileri |
+| `providers` | `BaseStore`, yetenekler ve kayıt defteri |
+| `shared` | Asıl veri modelleri, HTTP, önbellek, devre kesici, olaylar ve sağlık ölçümleri |
+| `unified` | Paralel arama ve miktar/kargo dikkate alan sepet planlama |
+| `search`, `cart`, `models` | İşlevsel arayüzler ve uyumluluk dışa aktarımları |
+| `cli`, `mcp`, `bot` | İlgili ek bağımlılıkları gerektiren giriş noktaları |
 
-for query, products in results_dict.items():
-    print(f"\nSorgu: {query}")
-    for p in products:
-        print(f"  - [{p.store}] {p.name} ({p.price} TL)")
+## Sınırlar
+
+Önbellek varsayılan olarak SQLite'tır; `ROBO_REDIS_URL` ve `[redis]` ile unified cache Redis kullanır. Sepet planı bulunan adaylara ve mağazanın bildirdiği stoğa bağlıdır; bölünmüş plan küresel optimum garantisi vermez. Hataları `on_error`, tamamlanan sonuçları `on_result` ile izleyebilirsiniz.
+
+[SDK örnekleri](../../docs/sdk.md) · [Sağlayıcı kimlikleri](../../docs/providers.md) · [Eklenti sözleşmesi](../../docs/plugin-development.md)
+
+<!-- explanatory-diagram:start -->
+
+## Açıklayıcı diyagram
+
+Core has two mandatory dependencies. Optional CLI, MCP and bot modules require their matching extras.
+
+![Core search SDK](../../docs/diagrams/package-search.svg)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart TD
+    N0["SDK entry point<br/>Client / functional helpers"]
+    N1["Built-in store clients<br/>BaseStore + six built-ins"]
+    N0 -->|"DISPATCH"| N1
+    N2["HTTP and response parsers<br/>curl_cffi + beautifulsoup4"]
+    N1 -->|"FETCH"| N2
+    N3["Shared result models<br/>Product / CartSearchResult"]
+    N2 -->|"RETURN"| N3
 ```
 
-### 3. Belirli Bir Mağazada Arama Yapma (`search_provider`)
+</details>
 
-```python
-from robo_market_search import search_provider
-
-# Sadece Robotistan üzerinde arama yapma
-results = search_provider("robotistan", "Relay", limit=5)
-
-for p in results:
-    print(f"[{p.store}] {p.name} - {p.price} TL")
-```
-
----
-
-## Bağımlılıklar
-
-- `curl_cffi` (HTTP istekleri ve SSL/TLS taklitleri için)
-- `beautifulsoup4` (HTML ayrıştırma için)
+[Bağımsız HTML diyagramı](../../docs/diagrams/package-search.html)
+<!-- explanatory-diagram:end -->

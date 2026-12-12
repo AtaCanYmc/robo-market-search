@@ -13,3 +13,30 @@ Each store reports its circuit state and metrics from the last 100 search events
 | `last_outcome`, `last_attempt_at` | Latest event and latest completed attempt time in Unix seconds. |
 
 The rate and latency are null when the sample contains no attempts. The store metrics reset on process restart and are independent across workers. They describe observed traffic and can be stale during idle periods. The scheduled scraper health workflow runs separate marketplace checks.
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+Reading the dashboard creates no marketplace requests. Cache hits are excluded and each process has its own metrics.
+
+![Observed store health](diagrams/provider-health.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Observed store calls<br/>unified / direct / watchlist"]
+    N1["Process-local collector<br/>last 100 search events per store"]
+    N0 -->|"COLLECT"| N1
+    N2["Provider health endpoint<br/>GET /api/v1/providers/health"]
+    N1 -->|"SNAPSHOT"| N2
+    N3["Store health panel<br/>refreshes every five seconds"]
+    N2 -->|"DISPLAY"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/provider-health.html)
+<!-- explanatory-diagram:end -->

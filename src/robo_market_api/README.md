@@ -1,173 +1,66 @@
-[← Ana Depoya Dön](../../README.md)
+[Ana depo](../../README.md)
 
-# `robo_market_api`: REST API Servis Katmanı
+# `robo_market_api`
 
-`robo_market_api`, FastAPI tabanlı yüksek performanslı bir HTTP servisidir. `robo_market_search`, `robo_market_service` ve `robo_market_agent` katmanlarını dış istemciler (web, masaüstü uygulaması, üçüncü parti entegrasyonlar) için standart REST API uç noktaları olarak sunar.
+SDK, servis ve ajan işlevlerini FastAPI ile HTTP'ye açar. Web arayüzü ayrı bir Vite uygulamasıdır; bu paket SPA sunmaz.
 
----
-
-## Özellikler
-
-- **FastAPI Altyapısı**: Asenkron istek işleme, otomatik OpenAPI/Swagger (`/docs`) ve ReDoc (`/redoc`) dokümantasyonu.
-- **BYOK (Bring Your Own API Key)**: Kullanıcıların kendi OpenAI, Anthropic, Gemini, DeepSeek veya Groq anahtarlarını HTTP başlıkları (`X-API-Key`, `X-OpenAI-API-Key`, vb.) veya istek gövdesi üzerinden iletmesine olanak tanır.
-- **Tümleşik CORS & Günlük Kaydı (Logging)**: Güvenli çapraz kaynak erişimi ve istek takibi sağlayan yapılandırılabilir ara yazılımlar (middleware).
-- **Hata Yönetimi**: Standart formatlı JSON hata yanıtları (`ErrorResponse`) ve HTTP durum kodları.
-
----
-
-## Dizin Yapısı
-
-```
-robo_market_api/
-├── app/
-│   ├── api/
-│   │   ├── router.py            # Ana API yönlendiricisi
-│   │   └── v1/                  # Versiyon 1 uç noktaları
-│   │       ├── agent.py         # AI donanım ajanı uç noktaları (/agent/analyze)
-│   │       ├── health.py        # Sağlık kontrolü uç noktası (/health)
-│   │       ├── optimize.py      # Sepet optimizasyonu uç noktası (/optimize)
-│   │       ├── providers.py     # Mağaza sağlayıcıları uç noktaları (/providers)
-│   │       └── search.py        # Ürün arama uç noktaları (/search, /search/batch)
-│   ├── core/
-│   │   ├── config.py            # Çevresel değişken ve ayarlar (Pydantic Settings)
-│   │   ├── errors.py            # Özel istisna sınıfları ve hata yakalayıcılar
-│   │   └── logging.py           # Yapılandırılmış günlükleme ayarları
-│   ├── dependencies/
-│   │   └── services.py          # FastAPI bağımlılık enjeksiyonu (DI) sağlayıcıları
-│   ├── middleware/
-│   │   └── logging.py           # İstek ve yanıt sürelerini ölçen ara yazılım
-│   ├── models/
-│   │   ├── requests.py          # Pydantic istek şemaları
-│   │   └── responses.py         # Pydantic yanıt şemaları
-│   ├── services/
-│   │   ├── agent_service.py     # robo_market_agent sarmalayıcısı
-│   │   └── search_service.py    # robo_market_service sarmalayıcısı
-│   └── main.py                  # FastAPI uygulama fabrikası ve Uvicorn giriş noktası
-└── __init__.py
-```
-
----
-
-## Sunucuyu Başlatma
-
-### 1. CLI ile Başlatma
-
-`pyproject.toml` içerisinde tanımlı `robo-api` komutu ile sunucuyu doğrudan başlatabilirsiniz:
+## Başlatma
 
 ```bash
-# Varsayılan port (8000) ile başlatma
+pip install "robo-market-search[api]"
 robo-api
-
-# Veya uv/python üzerinden:
-uv run robo-api
 ```
 
-### 2. Makefile ile Başlatma
+Ajan işlevleri için `pip install "robo-market-search[api,agent]"` kullanın. Swagger `/docs`, ReDoc `/redoc`, şema `/openapi.json`, sağlık kontrolü `/health` adresindedir.
 
 ```bash
-make run-api
+curl -X POST http://localhost:8000/api/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"ESP32","limit":3}'
 ```
 
-Sunucu varsayılan olarak `http://127.0.0.1:8000` adresinde çalışır.
+## Paket yapısı
 
-- **Swagger UI**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-- **ReDoc**: [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
-- **OpenAPI Şeması**: [http://127.0.0.1:8000/openapi.json](http://127.0.0.1:8000/openapi.json)
+| Konum | İşlev |
+| :--- | :--- |
+| `app/main.py` | `create_app`, lifespan, middleware ve `cli_main` |
+| `app/api/v1` | Sağlık, arama, sağlayıcı, optimizasyon, ajan, alternatif ve takip rotaları |
+| `app/core` | Ayarlar, hata işleme ve günlükleme |
+| `app/models` | İstek ve yanıt şemaları |
+| `app/services` | Arama/ajan adaptörleri, SQLite takip listesi ve bildirim teslimatı |
+| `app/dependencies` | Servis bağımlılıkları |
 
----
+## İşletim sınırları
 
-## API Uç Noktaları
+Ayarlar ortamı ve varsa çalışma dizinindeki `.env` dosyasını okur. JSON ajan çağrıları süreç başına dört eşzamanlı worker ile sınırlıdır; SSE ayrı akış kullanır. BYOK LLM bağlantısını yapılandırır, tüm API için kullanıcı kimlik doğrulaması sağlamaz. Takip listeleri `X-Watch-Key` ile adreslenir ve sunucu SQLite dosyasında tutulur.
 
-### 1. Sağlık Kontrolü
+CORS varsayılanı `["*"]` değeridir. Uzak dağıtımda kullanılacak origin listesini ayarlayın. `/health` yalnızca API sürecini denetler; mağazaların erişilebilirliğini doğrulamaz.
 
-```http
-GET /health
-GET /api/v1/health
+[REST sözleşmesi](../../docs/api.md) · [Ayarlar](../../docs/configuration.md) · [Bruno](../../bruno/README.md) · [Barındırma](../../docs/hosting.md)
+
+<!-- explanatory-diagram:start -->
+
+## Açıklayıcı diyagram
+
+The frontend is served separately. Watchlist storage is SQLite, while provider health is process-local.
+
+![API adapters and services](../../docs/diagrams/package-api.svg)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart TD
+    N0["FastAPI application<br/>create_app + versioned routers"]
+    N1["Request schemas and options<br/>Pydantic + request-scoped BYOK"]
+    N0 -->|"VALIDATE"| N1
+    N2["Service adapters<br/>search / agent / watchlist"]
+    N1 -->|"DELEGATE"| N2
+    N3["HTTP responses<br/>JSON or BOM SSE"]
+    N2 -->|"RESPOND"| N3
 ```
 
-**Örnek Yanıt:**
-```json
-{
-  "status": "ok",
-  "version": "1.10.0",
-  "timestamp": 1731801600.0
-}
-```
+</details>
 
-### 2. Ürün Arama
-
-```http
-POST /api/v1/search
-Content-Type: application/json
-
-{
-  "query": "ESP32-CAM",
-  "limit": 5,
-  "sort_by_price": true,
-  "use_cache": true,
-  "expand_synonyms": true
-}
-```
-
-**cURL Örneği:**
-```bash
-curl -X POST http://127.0.0.1:8000/api/v1/search \
-  -H "Content-Type: application/json" \
-  -d '{"query": "ESP32-CAM", "limit": 3}'
-```
-
-### 3. Çoklu Komponent Arama (Toplu / Batch)
-
-```http
-POST /api/v1/search/batch
-Content-Type: application/json
-
-{
-  "queries": ["ESP32 DevKit", "SG90 Servo", "HC-SR04"],
-  "limit": 3
-}
-```
-
-### 4. Mağaza Sağlayıcılarını Listeleme
-
-```http
-GET /api/v1/providers/
-```
-
-Desteklenen tüm mağazaların adlarını, temel URL'lerini ve yeteneklerini döndürür.
-
-### 5. Sepet Optimizasyonu
-
-```http
-POST /api/v1/optimize
-Content-Type: application/json
-
-{
-  "items": ["ESP32", "L298N", "HC-SR04"]
-}
-```
-
-Mağazaların kargo baremlerini ve ürün fiyatlarını analiz ederek en avantajlı sepet dağılımını hesaplar.
-
-### 6. Yapay Zeka Donanım Ajanı (BYOK Destekli)
-
-```http
-POST /api/v1/agent/analyze
-Content-Type: application/json
-X-Provider: openai
-X-OpenAI-API-Key: sk-...
-
-{
-  "prompt": "Toprak nemine göre su pompalayan otomatik saksı sulama sistemi"
-}
-```
-
-**Desteklenen BYOK Başlıkları:**
-- `Authorization: Bearer <key>`
-- `X-API-Key: <key>`
-- `X-OpenAI-API-Key: <key>`
-- `X-Gemini-API-Key: <key>`
-- `X-Anthropic-API-Key: <key>`
-- `X-Provider: openai | deepseek | groq | gemini | anthropic | ollama | mock`
-- `X-OpenAI-Base-URL: <custom_endpoint>`
-- `X-OpenAI-Model: <model_name>`
+[Bağımsız HTML diyagramı](../../docs/diagrams/package-api.html)
+<!-- explanatory-diagram:end -->
