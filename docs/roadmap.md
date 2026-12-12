@@ -86,7 +86,7 @@ Urgent architectural and data integrity items required for production correctnes
 - [ ] **[P0] BYOK güvenliği** — *Security*: Strict memory isolation and sanitization preventing user API keys (OpenAI, Anthropic, Gemini) from leaking into logs, error traces, or disk caches.
 - [x] **[P0] Optimizasyon API sözleşmesi**. `/api/v1/optimize` satır bazında parça ve adet alır, yapısal mağaza ve kargo dökümü döndürür. [REST sözleşmesi](api.md#3-post-apiv1optimize)
 - [ ] **[P0] Cache key düzeltmesi** — *Core*: Include all active query parameters, store filters, and currency/stock flags in cache key hashing to prevent collisions and stale hits.
-- [ ] **[P0] Async agent execution** — *API*: Non-blocking background worker execution for long-running agentic BOM workflows.
+- [x] **[P0] Async agent execution** — *API*: JSON analysis and BOM pipelines run in bounded worker threads. [Worker behavior](api.md#agent-worker-behavior)
 
 #### P1 — Domain Model, Search Quality & Advanced Optimization
 Foundational domain models, scraping stability, and mathematical optimization:

@@ -136,6 +136,10 @@ Execute the AI Hardware Agent pipeline using direct OpenAI format or compatible 
 }
 ```
 
+## Agent worker behavior
+
+`POST /api/v1/agent/analyze` and `POST /api/v1/agent/bom` return the existing JSON response when the pipeline completes. Provider setup and pipeline execution run in worker threads so other API requests can proceed. Each API process accepts up to four concurrent JSON agent executions. Additional calls wait for an available slot. The SSE endpoint below streams separately.
+
 ## Stream a BOM
 
 `POST /api/v1/agent/bom/stream` accepts the BOM request body and BYOK headers. Connect with a streaming POST client such as `fetch` or `curl -N`.
