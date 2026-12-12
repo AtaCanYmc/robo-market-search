@@ -2,6 +2,7 @@
 Ollama Provider implementation for BaseLLMProvider.
 """
 
+from collections.abc import Iterator
 from typing import Type, TypeVar, cast
 
 from pydantic import BaseModel
@@ -56,3 +57,23 @@ class OllamaProvider(BaseLLMProvider):
 
         res = client.chat(model=self.model_name, messages=messages)
         return cast("str", res["message"]["content"])
+
+    def stream_text(self, prompt: str, system_prompt: str = "") -> Iterator[str]:
+        try:
+            import ollama
+        except ImportError:
+            raise ImportError("ollama package is required to use OllamaProvider. Install with `pip install ollama`.")
+
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+
+        with ollama.Client(host=self.host, timeout=60.0) as client:
+            stream = client.chat(model=self.model_name, messages=messages, stream=True)
+            try:
+                for chunk in stream:
+                    if text := chunk["message"]["content"]:
+                        yield text
+            finally:
+                stream.close()

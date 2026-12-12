@@ -1,0 +1,36 @@
+# GitHub Actions
+
+## Pull request doğrulaması
+
+[CI](../.github/workflows/test.yml) `main` hedefli PR’larda ve `main` güncellemelerinde çalışır. Yeni bir commit geldiğinde aynı PR veya dal için devam eden CI çalışması iptal edilir. Üç kontrol birbirini beklemeden başlar.
+
+| Kontrol | Kapsam |
+| --- | --- |
+| 🔍 Lint & Type Check | Python 3.11 ile pre-commit, Ruff, Mypy ve dosya kontrolleri |
+| 🧪 Test (Python 3.10 / 3.11 / 3.12) | Her sürüm için paket içe aktarma kontrolü ve pytest |
+| Frontend test & build | Node.js 24 ile `npm ci`, `npm test` ve `npm run build` |
+
+Mevcut Python kontrol adları korundu. Birleştirmeyi ön yüz hatalarında da engellemek için ilk başarılı çalışmadan sonra GitHub dal kuralına **Frontend test & build** kontrolünü ekleyin. Dependabot güncellemeleri PR olarak gelmeye devam eder ve CI sonucuyla değerlendirilir. Birleştirme kararı incelemeyi yapan kişiye aittir.
+
+Yerel doğrulama için depo kökünden çalıştırın.
+
+```sh
+make check
+make test
+cd app/frontend
+npm ci
+npm test
+npm run build
+```
+
+## Sürüm ve dağıtım
+
+| Akış | Tetikleyici ve çıktı |
+| --- | --- |
+| [Release Please](../.github/workflows/release-please.yml) | `main` güncellemelerinde sürüm PR’ını yönetir. Yeni Release oluşunca aynı etiketten PyPI paketi, CLI dosyaları ve Tauri yükleyicileri paralel hazırlanır. |
+| [CLI](../.github/workflows/binary-release.yml) ve [Tauri](../.github/workflows/desktop-release.yml) | Release Please doğrudan çağırır. Elle yayımlanan GitHub Release için `published` olayı da çalışır. Eksik dosyalar için Actions sekmesinden mevcut Release etiketini girerek ilgili akışı yeniden başlatın. |
+| [PyPI elle yayın](../.github/workflows/publish.yml) | Kurtarma veya TestPyPI doğrulaması için Actions sekmesinden hedef ortamı ve derlenecek referansı seçin. Üretim kurtarmasında sürüm etiketini seçin. |
+| [Pages](../.github/workflows/pages.yml) ve [Hugging Face](../.github/workflows/hf-spaces.yml) | Site ve demo dağıtımları kendi tetikleyicileriyle yürür. |
+| [Mağaza sağlık kontrolü](../.github/workflows/health_check.yml) | Canlı mağazaları zamanlanmış olarak denetler. PR testleri çevrimdışı çalışır. |
+
+Release Please, GitHub Release ve sürüm etiketini oluşturmak için depo `GITHUB_TOKEN` yetkisini kullanır. Bu token ile oluşturulan Release ayrı `release` çalışmalarını başlatmadığı için CLI ve Tauri işleri doğrudan çağrılır. Otomatik PyPI yayını `release-please.yml` ve `pypi` ortamının Trusted Publisher kaydını kullanır. Elle yayın için seçilen ortamda `publish.yml` adına ayrı bir Trusted Publisher kaydı gerekir. [GitHub token davranışı](https://docs.github.com/en/actions/concepts/security/github_token)

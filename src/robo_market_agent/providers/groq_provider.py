@@ -2,6 +2,7 @@
 Groq Provider implementation for BaseLLMProvider.
 """
 
+from collections.abc import Iterator
 from typing import Type, TypeVar
 
 from pydantic import BaseModel
@@ -63,3 +64,24 @@ class GroqProvider(BaseLLMProvider):
             messages=messages,
         )
         return response.choices[0].message.content or ""
+
+    def stream_text(self, prompt: str, system_prompt: str = "") -> Iterator[str]:
+        try:
+            from groq import Groq
+        except ImportError:
+            raise ImportError("groq package is required to use GroqProvider. Install with `pip install groq`.")
+
+        with Groq(api_key=self.api_key or None, timeout=60.0) as client:
+            messages = []
+            if system_prompt:
+                messages.append({"role": "system", "content": system_prompt})
+            messages.append({"role": "user", "content": prompt})
+
+            with client.chat.completions.create(
+                model=self.model_name,
+                messages=messages,
+                stream=True,
+            ) as stream:
+                for chunk in stream:
+                    if chunk.choices and (text := chunk.choices[0].delta.content):
+                        yield text

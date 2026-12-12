@@ -14,7 +14,7 @@ The project follows [Semantic Versioning 2.0.0](https://semver.org/). Releases a
 | **v1.10.0** | Desktop App & Store Expansion | Current Release | Tauri v2 desktop app, Özdisan & Motorobit scrapers, `src/` migration, Release Please automation. |
 | **v1.11.0** | Pipeline & Automation | Planned | Full Dependabot ecosystem coverage, automated pre-commit updates, CI optimizations. |
 | **v1.12.0** | Distributed Cache & Queues | Planned | Redis caching layer in `robo_market_service`, rate-limiting backpressure. |
-| **v1.13.0** | Real-Time Streaming | Planned | Server-Sent Events (SSE) and WebSocket streaming for agent reasoning traces. |
+| **v1.13.0** | Real-Time Streaming | Implemented | SSE events for BOM steps, provider text deltas and the validated result. |
 | **v2.0.0** | Graph & Multi-Currency | Future Architecture | Component pin-compatibility graph, multi-currency conversion, unified GraphQL API. |
 
 ---
@@ -116,7 +116,7 @@ Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:
 - [x] **[P2] Sipariş iptali ve iade**. Bekleyen adetleri iptal etme, teslim alınan parçaları iade etme ve tekrarlı işlemleri önleme. [İptal ve iade rehberi](bom-workflow.md#sipariş-satırını-iptal-etme-veya-iade-kaydetme)
 - [x] **[P2] Envanter hareket geçmişi**. Teslimat, iade ve manuel stok değişikliklerinin parça bazında tarih, referans ve adet dökümü, parça ve tarih filtreli CSV. [Hareket geçmişi rehberi](bom-workflow.md#envanter-hareket-geçmişini-inceleme)
 - [x] **[P2] BOM aktarımı ve sepet dışa aktarımı**. CSV, TSV ve KiCad BOM XML içe aktarımı, sütun eşleme ve önerilen sepetin mağaza bazında CSV çıktısı. [BOM rehberi](bom-workflow.md)
-- [ ] **[P2] Agent SSE streaming** — *Agent*: Server-Sent Events (SSE) streaming of agent reasoning steps, BOM construction, and token output.
+- [x] **[P2] Agent SSE streaming** — *Agent*: BOM stage progress and provider output via [SSE](api.md#stream-a-bom).
 - [ ] **[P2] Agent checkpoint** — *Agent*: Resumable execution checkpoints for complex multi-step hardware research pipelines.
 - [ ] **[P2] Datasheet intelligence** — *Agent*: Automated extraction of electrical ratings, pinouts, and application circuits from vendor datasheets.
 - [ ] **[P2] Deterministik uyumluluk motoru** — *Agent*: Rule-based validation engine for voltage levels, logic compatibility, and pinouts.
@@ -152,12 +152,9 @@ Cross-platform SDKs, global marketplace integration, and multi-objective solvers
   - Automated fallback headers and catalog pagination recovery.
 
 #### v1.13.0: Streaming Agent & Telemetry
-- **Agent Streaming Protocol**:
-  - Server-Sent Events (SSE) endpoint in `robo_market_api` for step-by-step BOM generation.
-  - Real-time token streaming from LLM providers (OpenAI, Anthropic, Gemini, Groq, Ollama).
-- **Price Alerting**:
-  - Available in the web watchlist and REST API. [Watchlist contract](api.md#saved-offers-and-notifications)
-  - Optional signed webhook and Telegram delivery configured by the API operator.
+- **Agent Streaming Protocol** sends requirements, BOM generation and compatibility events over SSE. OpenAI, Anthropic, Gemini, Groq and Ollama stream output deltas. [SSE contract](api.md#stream-a-bom)
+- **Platform Security** tracks Tauri’s GTK4 migration for the Linux `glib` advisory. [Migration and verification checklist](desktop-security.md)
+- **Price Alerting** is available in the web watchlist and REST API, with optional server-configured webhook and Telegram delivery. [Watchlist contract](api.md#saved-offers-and-notifications)
 
 #### v2.0.0: Advanced Component Graph & Enterprise Features
 - **Component Equivalence Graph**:

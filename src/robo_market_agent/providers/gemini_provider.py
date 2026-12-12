@@ -2,6 +2,7 @@
 Gemini Provider implementation for BaseLLMProvider.
 """
 
+from collections.abc import Iterator
 from typing import Type, TypeVar
 
 from pydantic import BaseModel
@@ -57,3 +58,22 @@ class GeminiProvider(BaseLLMProvider):
             config=config,
         )
         return response.text or ""
+
+    def stream_text(self, prompt: str, system_prompt: str = "") -> Iterator[str]:
+        try:
+            from google import genai
+            from google.genai import types
+        except ImportError:
+            raise ImportError(
+                "google-genai package is required to use GeminiProvider. Install with `pip install google-genai`."
+            )
+
+        config = types.GenerateContentConfig(system_instruction=system_prompt or None)
+        with genai.Client(api_key=self.api_key or None, http_options=types.HttpOptions(timeout=60_000)) as client:
+            stream = client.models.generate_content_stream(model=self.model_name, contents=prompt, config=config)
+            try:
+                for chunk in stream:
+                    if text := chunk.text:
+                        yield text
+            finally:
+                stream.close()

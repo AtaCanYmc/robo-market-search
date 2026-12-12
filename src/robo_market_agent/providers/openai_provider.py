@@ -4,6 +4,7 @@ Supports standard OpenAI endpoints and any OpenAI-compatible provider
 (OpenRouter, DeepSeek, Groq, Ollama, vLLM, LM Studio, LocalAI, etc.).
 """
 
+from collections.abc import Iterator
 import os
 from typing import Dict, Optional, Type, TypeVar, cast
 
@@ -158,3 +159,20 @@ class OpenAIProvider(BaseLLMProvider):
             temperature=self.temperature,
         )
         return cast("str", response.choices[0].message.content or "")
+
+    def stream_text(self, prompt: str, system_prompt: str = "") -> Iterator[str]:
+        with self._get_client() as client:
+            messages = []
+            if system_prompt:
+                messages.append({"role": "system", "content": system_prompt})
+            messages.append({"role": "user", "content": prompt})
+
+            with client.chat.completions.create(
+                model=self.model_name,
+                messages=messages,
+                stream=True,
+                temperature=self.temperature,
+            ) as stream:
+                for chunk in stream:
+                    if chunk.choices and (text := chunk.choices[0].delta.content):
+                        yield text
