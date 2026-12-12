@@ -2,6 +2,7 @@ import {
   SearchResponse,
   BatchSearchResponse,
   ProviderListResponse,
+  ProviderHealth,
   OptimizationResponse,
   OptimizeRequest,
   ShippingRule,
@@ -39,6 +40,8 @@ async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T>
 }
 
 export const api = {
+  providerHealth: (signal?: AbortSignal) => fetchJSON<ProviderHealth[]>('/providers/health', { signal }),
+
   checkHealth: async () => {
     return fetchJSON<{ status: string; version: string }>(HEALTH_URL);
   },

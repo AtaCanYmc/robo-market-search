@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from functools import partial
 from http.client import HTTPException
 import logging
 from math import isfinite
@@ -14,6 +15,7 @@ from urllib.parse import urlsplit, urlunsplit
 from robo_market_api.app.models.watchlist import WatchNotification, WatchObservation, WatchOffer, WatchRequest
 from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_search.providers.registry import default_registry
+from robo_market_search.shared.provider_health import run_provider_search
 from robo_market_search.unified.client import STORE_NAMES
 
 logger = logging.getLogger(__name__)
@@ -312,7 +314,7 @@ class Watchlist:
             try:
                 store = offer["store"]
                 provider = default_registry.get(STORES[store])()
-                for product in provider.search(offer["query"], limit=20):
+                for product in run_provider_search(STORES[store], partial(provider.search, offer["query"], limit=20)):
                     try:
                         matches = offer_url(store, product.url) == offer["url"]
                     except ValueError:

@@ -36,6 +36,14 @@ class CircuitBreaker:
             self._probing = True
             return True
 
+    def state(self) -> str:
+        with self._lock:
+            if self._opened_at is None:
+                return "closed"
+            if self._clock() - self._opened_at >= self.reset_seconds:
+                return "half_open"
+            return "open"
+
     def record_success(self) -> None:
         with self._lock:
             self._failures, self._opened_at, self._probing = 0, None, False

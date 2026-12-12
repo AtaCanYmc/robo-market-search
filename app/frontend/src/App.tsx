@@ -6,6 +6,7 @@ import { SearchTab } from './components/SearchTab';
 import { BatchSearchTab } from './components/BatchSearchTab';
 import { CartOptimizerTab } from './components/CartOptimizerTab';
 import { AgentTab } from './components/AgentTab';
+import { ProviderHealthTab } from './components/ProviderHealthTab';
 import { WatchlistTab } from './components/WatchlistTab';
 import { ServerStatusModal } from './components/ServerStatusModal';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
@@ -165,6 +166,7 @@ const MainContent: React.FC = () => {
             {activeTab === 'batch' && <BatchSearchTab />}
             {activeTab === 'optimizer' && <CartOptimizerTab />}
             {activeTab === 'agent' && <AgentTab />}
+            {activeTab === 'provider-health' && <ProviderHealthTab />}
             {activeTab === 'watchlist' && <WatchlistTab notifications={notifications} onRead={readNotification} />}
             {activeTab !== 'watchlist' && unreadCount > 0 && (
               <button type="button" className="mt-3 rounded border border-blue-400 px-3 py-2 text-sm text-blue-700 dark:text-blue-300" onClick={() => setActiveTab('watchlist')}>

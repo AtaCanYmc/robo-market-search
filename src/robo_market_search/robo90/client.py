@@ -9,6 +9,7 @@ from curl_cffi import requests
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
 from robo_market_search.shared.models import Product, parse_stock_quantity
+from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.robo90")
 
@@ -90,4 +91,5 @@ class Robo90Client(BaseStore):
 
         except Exception as e:
             logger.error("Robo90 aramasında hata oluştu: %s", e)
+            mark_search_failure()
             return []

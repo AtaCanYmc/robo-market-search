@@ -18,6 +18,22 @@ export interface Translations {
   navOptimizer: string;
   navAgent: string;
   navWatchlist: string;
+  navProviderHealth: string;
+  providerHealthLoading: string;
+  providerHealthUnavailable: string;
+  providerHealthWindow: string;
+  providerHealthNoData: string;
+  providerHealthSuccess: string;
+  providerHealthLatency: string;
+  providerHealthAttempts: string;
+  providerHealthSkipped: string;
+  providerHealthLast: string;
+  providerHealthClosed: string;
+  providerHealthOpen: string;
+  providerHealthHalfOpen: string;
+  providerHealthLastOk: string;
+  providerHealthLastFailed: string;
+  providerHealthLastSkipped: string;
   watchSave: string;
   watchSaved: string;
   watchError: string;
@@ -304,6 +320,22 @@ export const translations: Record<Language, Translations> = {
     navOptimizer: "Sepet Optimizasyonu",
     navAgent: "Donanım Ajanı",
     navWatchlist: "Takip Listesi",
+    navProviderHealth: "Mağaza Sağlığı",
+    providerHealthLoading: "Mağaza ölçümleri yükleniyor…",
+    providerHealthUnavailable: "Ölçümler alınamadı. Panel yeniden deneyecek.",
+    providerHealthWindow: "Mağaza başına son 100 olay. Panel 5 saniyede bir güncellenir.",
+    providerHealthNoData: "Henüz arama ölçümü yok",
+    providerHealthSuccess: "Başarı oranı",
+    providerHealthLatency: "Ortalama gecikme",
+    providerHealthAttempts: "Arama",
+    providerHealthSkipped: "Atlanan",
+    providerHealthLast: "Son deneme",
+    providerHealthClosed: "Devre kapalı",
+    providerHealthOpen: "Devre açık",
+    providerHealthHalfOpen: "Devre sınamada",
+    providerHealthLastOk: "Son arama başarılı",
+    providerHealthLastFailed: "Son arama başarısız",
+    providerHealthLastSkipped: "Son arama atlandı",
     watchSave: "Teklifi takip et",
     watchSaved: "Teklif kaydedildi",
     watchError: "Takip işlemi tamamlanamadı. Tekrar deneyin.",
@@ -588,6 +620,22 @@ export const translations: Record<Language, Translations> = {
     navOptimizer: "Cart Optimizer",
     navAgent: "Hardware Agent",
     navWatchlist: "Watchlist",
+    navProviderHealth: "Store Health",
+    providerHealthLoading: "Loading store metrics…",
+    providerHealthUnavailable: "Could not load metrics. The panel will retry.",
+    providerHealthWindow: "Latest 100 events per store. The panel updates every 5 seconds.",
+    providerHealthNoData: "No search measurements yet",
+    providerHealthSuccess: "Success rate",
+    providerHealthLatency: "Average latency",
+    providerHealthAttempts: "Searches",
+    providerHealthSkipped: "Skipped",
+    providerHealthLast: "Last attempt",
+    providerHealthClosed: "Circuit closed",
+    providerHealthOpen: "Circuit open",
+    providerHealthHalfOpen: "Circuit half-open",
+    providerHealthLastOk: "Last search succeeded",
+    providerHealthLastFailed: "Last search failed",
+    providerHealthLastSkipped: "Last search skipped",
     watchSave: "Track offer",
     watchSaved: "Offer saved",
     watchError: "The watchlist action failed. Try again.",

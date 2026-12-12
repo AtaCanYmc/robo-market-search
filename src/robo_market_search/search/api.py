@@ -12,6 +12,7 @@ from robo_market_search.robo90.client import Robo90Client
 from robo_market_search.robolink.client import RobolinkClient
 from robo_market_search.robotistan.client import RobotistanClient
 from robo_market_search.shared.models import Product
+from robo_market_search.shared.provider_health import run_provider_search
 from robo_market_search.unified.client import UnifiedSearchClient
 
 _CLIENT_MAP = {
@@ -76,14 +77,18 @@ def search_provider(provider: str, query: str, limit: int = 10) -> List[Product]
         raise ValueError(f"Unknown provider '{provider}'. Supported providers: {list(_CLIENT_MAP.keys())}")
     client_cls = _CLIENT_MAP[key]
     client = client_cls()
-    if key == "robotistan":
-        return cast("List[Product]", client.search_component(query, limit, 1))
-    elif key == "robo90":
-        return cast("List[Product]", client.search_component(query, 1, 1)[:limit])
-    elif key == "motorobit":
-        return cast("List[Product]", client.search_component(query, 1)[:limit])
-    else:
-        return cast("List[Product]", client.search_component(query, limit))
+
+    def fetch() -> List[Product]:
+        if key == "robotistan":
+            return cast("List[Product]", client.search_component(query, limit, 1))
+        elif key == "robo90":
+            return cast("List[Product]", client.search_component(query, 1, 1)[:limit])
+        elif key == "motorobit":
+            return cast("List[Product]", client.search_component(query, 1)[:limit])
+        else:
+            return cast("List[Product]", client.search_component(query, limit))
+
+    return run_provider_search(client.name, fetch)
 
 
 __all__ = ["search", "search_multiple", "search_provider"]

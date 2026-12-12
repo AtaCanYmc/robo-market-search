@@ -157,6 +157,10 @@ The response is `text/event-stream`. Each `data:` line contains JSON.
 
 OpenAI, Anthropic, Gemini, Groq and Ollama send incremental deltas. The stream ends after `result` or `error`. Marketplace search and cart optimization remain separate from streamed BOM generation. Custom request URLs must match a server-configured `OPENAI_BASE_URL` or `ROBO_AGENT_BASE_URL`. Configure a local or remote Ollama host through `ROBO_AGENT_BASE_URL`.
 
+## Provider health
+
+`GET /api/v1/providers/health` returns a live snapshot for each integrated store. It reads recent search telemetry without making any marketplace requests. [Metrics and dashboard](provider-health.md)
+
 ## Saved offers and notifications
 
 Every watchlist request uses `X-Watch-Key` with a client-generated random UUID. Reuse the same key on later requests to access the same list. The web app creates and stores its key in the browser profile.
@@ -174,6 +178,9 @@ Every watchlist request uses `X-Watch-Key` with a client-generated random UUID. 
 The API searches the saved store again and matches the original offer URL. The first successful observation establishes a baseline. A price alert requires a new price at or below the target and a previous price above it. A restock alert requires a confirmed transition from unavailable to available. Missing results and unknown values do not trigger alerts. [Watchlist configuration](configuration.md#saved-offers-and-notifications)
 
 When the operator enables delivery for a watchlist, the same event is queued for each configured channel. Webhook requests send JSON containing `notification_id`, `offer_id`, `title`, `url`, `kind`, `price` and `observed_at`. Verify `X-Watch-Signature: sha256=<hex>` using HMAC-SHA256 of the raw body and the shared secret. Deduplicate delivery retries using the stable `Idempotency-Key` for that API instance. [Channel configuration](configuration.md#saved-offers-and-notifications)
+
+External delivery uses the same watchlist events. Webhook JSON includes `notification_id`, `offer_id`, `title`, `url`, `kind`, `price` and `observed_at`. Verify `X-Watch-Signature` by computing HMAC-SHA256 over the raw body with the shared secret. The header is formatted as `sha256=<hex>`. Use the stable `Idempotency-Key` to deduplicate retries from the same API instance.
+
 
 ## Component alternatives
 
