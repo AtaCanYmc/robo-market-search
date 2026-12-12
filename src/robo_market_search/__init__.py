@@ -39,7 +39,7 @@ Client = UnifiedSearchClient
 try:
     __version__ = version("robo-market-search")
 except PackageNotFoundError:
-    __version__ = "1.13.0"  # x-release-please-version
+    __version__ = "1.14.0"  # x-release-please-version
 
 __all__ = [
     "CanonicalComponent",
