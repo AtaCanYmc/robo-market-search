@@ -206,7 +206,7 @@ This project uses **[Ruff](https://docs.astral.sh/ruff/)** for both linting and 
 - Type hints: **required** in `shared/` and `unified/` modules; encouraged everywhere
 - Docstrings: **Google style**
 
-The pre-commit hooks run all checks automatically on every `git commit`. CI also runs the same hooks, so a passing pre-commit guarantees a passing CI lint job.
+CI runs pre-commit against all tracked files, tests Python 3.10–3.12, and tests and builds the React frontend. See the [CI and release guide](docs/ci.md) for local commands and GitHub settings.
 
 ---
 
@@ -245,7 +245,8 @@ Releases are **fully automated** via
 3. When that PR is merged, a GitHub Release and tag are created automatically.
 4. The `release-please.yml` workflow then builds and publishes the new version
    to [PyPI](https://pypi.org/project/robo-market-search/) via Trusted
-   Publishing (OIDC).
+   Publishing (OIDC). The standalone CLI and Tauri builds run in parallel and
+   attach their artifacts to the same GitHub Release.
 
 **As a contributor, you do not need to worry about version numbers.** Just use
 Conventional Commits and the tooling takes care of the rest.

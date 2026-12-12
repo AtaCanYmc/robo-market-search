@@ -2,8 +2,22 @@ name: 🚀 Build Standalone Executables (PyInstaller)
 
 on:
   release:
-    types: [published, created]
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Mevcut GitHub Release etiketi (örn. v1.13.0)"
+        required: true
+        type: string
+
+concurrency:
+  group: binary-release-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -12,6 +26,7 @@ jobs:
   build-binary:
     name: Build Binary (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -20,7 +35,7 @@ jobs:
             asset_name: robo-search-linux-x86_64
           - os: macos-latest
             asset_name: robo-search-macos-arm64
-          - os: macos-13
+          - os: macos-15-intel
             asset_name: robo-search-macos-x86_64
           - os: windows-latest
             asset_name: robo-search-windows-x64.exe
@@ -28,15 +43,19 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag || github.event.release.tag_name }}
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
       - name: Install Dependencies
         run: |
-          python -m pip install --upgrade pip
           python -m pip install pyinstaller
           python -m pip install -e ".[all]"
 
@@ -53,10 +72,10 @@ jobs:
             --hidden-import curl_cffi \
             src/robo_market_search/cli/main.py
 
-      - name: Upload Binary to Release
-        uses: softprops/action-gh-release@v3
-        if: github.event_name == 'release'
-        with:
-          files: dist/${{ matrix.asset_name }}
+      - name: Upload binary to the existing GitHub Release
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          ASSET_NAME: ${{ matrix.asset_name }}
+        run: gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" "dist/$ASSET_NAME"
