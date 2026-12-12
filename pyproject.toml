@@ -12,7 +12,7 @@ description = "A unified Python library and AI Agent system to search Robolink, 
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "curl_cffi>=0.17.0",
+    "curl_cffi>=0.17.1",
     "beautifulsoup4"
 ]
 license = "Apache-2.0"
