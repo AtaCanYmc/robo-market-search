@@ -1,0 +1,23 @@
+{
+  "variants": [
+    {
+      "sku": "STM32F401RET6",
+      "description": "ARM Cortex-M4 MCU",
+      "slug": "stm32f401ret6-12345",
+      "category": {
+        "slugs": [
+          {
+            "slug": "mcu-kategorisi",
+            "langCode": "tr"
+          }
+        ]
+      },
+      "medias": [
+        {
+          "field": "Picture",
+          "path": "https://cdn.ozdisan.com/img.jpg"
+        }
+      ]
+    }
+  ]
+}

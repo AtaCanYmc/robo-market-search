@@ -31,29 +31,31 @@ Aşağıdaki kapsam kod ve çevrimdışı regresyon testleriyle tamamlandı. Kan
 | Önbellek izolasyonu | Aynı sorguda farklı mağaza, limit veya eşanlamlı ayarı önceki isteğin sonuçlarını kullanmaz. |
 | API seçenekleri | `use_cache=false` servise taşınır; sıralama önbellekteki listeyi değiştirmez. |
 
-Bu kapanış REST istekleri, yerleşik sağlayıcıların ayrıştırdığı stok alanları ve mevcut arama seçenekleriyle sınırlıdır. CLI'nin açıkça kaydettiği düz metin kimlik bilgileri için [saklama davranışı](configuration.md#agent-cli-credentials) geçerlidir. Yeni mağaza alanları veya yeni sorgu filtreleri eklendiğinde ilgili stok eşlemesi, cache kapsamı ve testler de genişletilmelidir. Sepet çözümü adaylara dayalı sezgisel aramadır; küresel optimum çalışması P1'de kalır.
+Bu kapanış REST istekleri, yerleşik sağlayıcıların ayrıştırdığı stok alanları ve mevcut arama seçenekleriyle sınırlıdır. CLI'nin açıkça kaydettiği düz metin kimlik bilgileri için [saklama davranışı](configuration.md#agent-cli-credentials) geçerlidir. Yeni mağaza alanları veya yeni sorgu filtreleri eklendiğinde ilgili stok eşlemesi, cache kapsamı ve testler de genişletilmelidir. P0 sepet çözümünün kesin optimizasyonla genişletilmesi aşağıdaki P1 kapsamında tamamlandı.
 
-#### P1. Domain Model, Search Quality & Advanced Optimization
-Foundational domain models, scraping stability, and mathematical optimization:
-- [ ] **[P1] Canonical Component modeli**. *Domain*: Canonical representation of electronic parts across disparate vendors (package, footprint, specs).
-- [ ] **[P1] Component / Offer ayrımı**. *Domain*: Decoupling abstract components from vendor-specific market offers (price, stock, URL, currency).
-- [ ] **[P1] MPN matching**. *Search*: Manufacturer Part Number exact and fuzzy matching engine.
-- [ ] **[P1] Teknik özellik normalizasyonu**. *Search*: Standardized unit normalization (resistance, capacitance, voltage ratings, tolerance).
-- [ ] **[P1] Parametrik arama**. *Search*: Parametric search filters across component specifications (e.g., package, ratings).
-- [ ] **[P1] Provider registry refactor**. *Core*: Extend dynamic registry discovery to explicit unified-client, API, functional-provider and UI mappings. BaseStore registration already exists.
-- [ ] **[P1] Provider hata durumları**. *Core*: Extend the existing `RoboMarketError` hierarchy and provider telemetry to cover additional DOM drift and partial-response cases.
-- [x] **[P1] Bounded concurrency**. *Core*: SDK senkron/asenkron aramaları, `search_provider` ve takip worker’ı aynı süreç içindeki mağaza başına iki arama slotunu paylaşır. Bekleyen işler slot aldıktan sonra devre kesiciyi kontrol eder; hata ve boş sonuçta slot serbest bırakılır. Kuyruk süresi mağaza gecikmesine katılmaz. [Regresyon testleri](../tests/test_provider_concurrency.py)
-- [ ] **[P1] Scraper regression fixtures**. *Testing*: Offline HTML snapshot fixtures for comprehensive scraper regression test suites.
-- [ ] **[P1] Kesin sepet optimizasyonu**. *Optimizer*: Exact mathematical optimization (Mixed-Integer Linear Programming) replacing pure heuristics for global minimum cost.
-- [ ] **[P1] Stok adedi ve MOQ**. *Optimizer*: Extend existing stock-count constraints with Minimum Order Quantities (MOQ).
-- [ ] **[P1] Bütçe kısıtlamaları**. *Optimizer*: Budget-constrained optimization prioritizing essential components and suggesting cost-effective tradeoffs.
-- [ ] **[P1] Çoklu para birimi doğruluğu**. *Domain*: Real-time exchange rate normalization (USD/EUR/TRY) for international and foreign-indexed pricing.
+#### P1. Parça modeli, arama ve kesin sepet çözümü
 
-##### İlk P1 dilimi: mağaza başına eşzamanlılık
+- [x] **Canonical Component modeli**. MPN, üretici, paket, footprint ve SI özellikleriyle mağazadan bağımsız kimlik; eksik kimlik tahmin edilmez.
+- [x] **Component / Offer ayrımı**. `CanonicalComponent` ve `VendorOffer`; mevcut `Product` sözleşmesi ve `to_offer()` adaptörü korunur.
+- [x] **MPN matching**. Tam kod token eşleşmesi ve açıkça seçilen fuzzy öneriler. Yerel SKU üretici kodu sayılmaz; fuzzy sonuç doğrulanmış alternatif olarak kullanılmaz.
+- [x] **Teknik özellik normalizasyonu**. Açık direnç, kapasite, gerilim, akım ve tolerans değerlerini SI birimlerine çevirme; belirsiz değerleri boş bırakma.
+- [x] **Parametrik arama**. SDK sync/async ve servis/REST aramalarında MPN, paket, stok, para birimi ve özellik aralıkları. Servis önbelleği filtreleri ayırır.
+- [x] **Provider registry refactor**. SDK, fonksiyonel arama, REST sağlayıcı/sağlık/kargo listeleri, takip doğrulaması ve web mağaza filtreleri kayıtlı sınıfları keşfeder. `website`, `display_name`, `shipping` sağlayıcı metadatasıdır.
+- [x] **Provider hata durumları**. `SchemaDriftError`, `PartialResponseError` ve sağlık yanıtında hata kategorisi. Geçerli kısmi satırlar korunur; bozuk yanıt sağlıklı sayılmaz.
+- [x] **Bounded concurrency**. Senkron/asenkron SDK, doğrudan sağlayıcı araması ve takip worker’ı mağaza başına iki süreç içi slot paylaşır; bekleme sonrası devre kontrolü ve hatada slot iadesi testlidir. [Testler](../tests/test_provider_concurrency.py)
+- [x] **Scraper regression fixtures**. Altı mağaza için temizlenmiş HTML/JSON sözleşme örnekleri; boş, bozuk ve kısmi yanıt regresyonları. [Fixture kapsamı](../tests/fixtures/stores/README.md)
+- [x] **Kesin sepet optimizasyonu**. Kuruş bazlı branch-and-bound; alınan adaylar üzerinde kanıtlı optimum veya açık düğüm sınırı durumu. Ağır MILP bağımlılığı yerine standart kütüphane kullanılır.
+- [x] **Stok adedi ve MOQ**. Aynı mağaza URL’sinin tekrarlı satırlarında ortak stok, asgari sipariş ve paket katı; istenen adet sessizce artırılmaz.
+- [x] **Bütçe kısıtlamaları**. Zorunlu satırların tamamı korunur; bütçe içinde önce isteğe bağlı satır sayısı, sonra teslim toplamı optimize edilir. Atlanan satırlar ayrıca raporlanır.
+- [x] **Çoklu para birimi doğruluğu**. Açık tarihli Decimal kur anlık görüntüsü, TCMB günlük XML’inden isteğe bağlı kur alma, `ForexSelling / Unit`, kuruş yuvarlama ve özgün fiyat/kur izleri. Kur alınması örtük değildir.
 
-Tamamlanma sınırı arama yürütmesidir: bir süreçte aynı mağaza için en fazla iki `run_provider_search` çağrısı çalışır. Mağazalar ayrı slot havuzları kullanır; bekleyen işler sonraki boş slotu alır. Bu bir saniye başına istek kotası değildir. Ayrı API worker’ları kendi havuzlarına sahiptir; doğrudan mağaza sınıfı çağrıları ve istemci kurucularının token hazırlığı bu ortak giriş noktasının dışındadır.
+##### Kabul kanıtı ve sınırlar
 
-[Çevrimdışı testler](../tests/test_provider_concurrency.py), aynı mağazaya altı eşzamanlı çağrıda sınırı, farklı mağazaların bağımsızlığını, SDK/API girişlerinin ortak havuz kullanımını, hata sonrası slot iadesini, bekleme sonrası devre kontrolünü, tek half-open denemesini ve ölçümlerden kuyruk süresinin çıkarılmasını doğrular. Diğer P1 maddeleri açık kalır.
+[Domain ve filtre testleri](../tests/test_p1_domain.py), [bağımsız tüm-kombinasyon karşılaştırmalı çözücü testleri](../tests/test_p1_optimizer.py), [REST ve dinamik registry testleri](../tests/test_p1_api_registry.py), [altı mağaza ayrıştırıcı testleri](../tests/test_scraper_fixtures.py) ve [eşzamanlılık testleri](../tests/test_provider_concurrency.py) çevrimdışı çalışır.
+
+`optimal` yalnızca alınan adayları, bildirilen stokları ve verilen kargo/kur kurallarını kapsar; mağazanın tüm kataloğunu veya sonradan değişen kasa fiyatını kapsamaz. Her satır tek teklife atanır. En fazla 50 satır ve varsayılan 100.000 global düğüm vardır; sınırda bulunan plan `feasible`, henüz plan bulunamaması `limit_reached` döner. Tek mağaza karşılaştırmaları ayrıca sınırlı aramalar yapar. Metadata eksikliği elektriksel uyumluluk kanıtı değildir.
+
+Registry keşfi modülün içe aktarılmasını gerektirir; kurulu paket entry-point taraması veya yeni CLI bayrağı üretimi içermez. Eşzamanlılık sınırı süreç başınadır; saniye başına HTTP kotası değildir. Doğrudan mağaza sınıfı çağrıları ve kurucu token hazırlığı ortak arama kapısının dışındadır. Fixture’lar canlı mağaza erişim kanıtı değildir. [SDK sözleşmesi](sdk.md) · [REST sözleşmesi](api.md#bounded-exact-cart-contract)
 
 #### P2. Market Intelligence, Workspace & Agent Intelligence
 Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:

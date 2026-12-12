@@ -7,6 +7,8 @@ from typing import Dict, List, Optional
 
 from robo_market_api.app.models.responses import ProductModel, ProviderInfo
 from robo_market_search import Product, UnifiedSearchClient, search_provider
+from robo_market_search.providers.registry import default_registry
+from robo_market_search.shared.components import SearchFilters, enrich_product
 from robo_market_service import SearchService as CoreSearchService
 from robo_market_service import ServiceSearchRequest
 
@@ -17,17 +19,6 @@ class APISearchService:
     Executes synchronous core scraping and caching logic off the main async event loop.
     """
 
-    SUPPORTED_PROVIDERS = [
-        ProviderInfo(name="robotistan", display_name="Robotistan", base_url="https://www.robotistan.com", status="active"),
-        ProviderInfo(
-            name="robolink", display_name="Robolink Market", base_url="https://www.robolinkmarket.com", status="active"
-        ),
-        ProviderInfo(name="robo90", display_name="Robo90", base_url="https://www.robo90.com", status="active"),
-        ProviderInfo(name="direncnet", display_name="Direnç.net", base_url="https://www.direnc.net", status="active"),
-        ProviderInfo(name="ozdisan", display_name="Özdisan", base_url="https://www.ozdisan.com", status="active"),
-        ProviderInfo(name="motorobit", display_name="Motorobit", base_url="https://www.motorobit.com", status="active"),
-    ]
-
     def __init__(self) -> None:
         self.core_service = CoreSearchService()
         self.unified_client = UnifiedSearchClient()
@@ -36,8 +27,9 @@ class APISearchService:
         """
         Convert core Product dataclass to API ProductModel Pydantic model.
         """
+        product = enrich_product(product)
         price_val = float(product.price) if product.price is not None else 0.0
-        formatted_price = f"{price_val:,.2f} TL".replace(",", "X").replace(".", ",").replace("X", ".")
+        formatted_price = f"{price_val:,.2f} {product.currency}".replace(",", "X").replace(".", ",").replace("X", ".")
 
         # Resolve store string safely
         store_str = getattr(product.store, "value", str(product.store)).lower()
@@ -53,7 +45,16 @@ class APISearchService:
             stock_status=product.stock_status or "unknown",
             stock_confirmed=product.stock_confirmed,
             stock_quantity=product.stock_quantity,
-            sku=getattr(product, "sku", None),
+            sku=product.sku,
+            currency=product.currency,
+            mpn=product.mpn,
+            manufacturer=product.manufacturer,
+            package=product.package,
+            footprint=product.footprint,
+            specifications=product.specifications,
+            component=product.component,
+            minimum_order_quantity=product.minimum_order_quantity,
+            order_multiple=product.order_multiple,
         )
 
     async def search(
@@ -63,6 +64,7 @@ class APISearchService:
         sort_by_price: bool = True,
         use_cache: bool = True,
         expand_synonyms: bool = True,
+        filters: Optional[SearchFilters] = None,
     ) -> List[ProductModel]:
         """
         Perform product search off-thread.
@@ -74,13 +76,17 @@ class APISearchService:
                 limit_per_store=limit or 10,
                 expand_synonyms=expand_synonyms,
                 use_cache=use_cache,
+                filters=filters,
             )
             res = self.core_service.search_single(req)
             return res.products
 
         products = await asyncio.to_thread(_exec)
         if sort_by_price:
-            products = sorted(products, key=lambda product: product.price)
+            products = sorted(
+                products,
+                key=lambda product: ("TRY" if product.currency.upper() == "TL" else product.currency.upper(), product.price),
+            )
         return [self._convert_product(p) for p in products]
 
     async def batch_search(
@@ -116,4 +122,9 @@ class APISearchService:
         """
         Return supported store providers.
         """
-        return self.SUPPORTED_PROVIDERS
+        return [
+            ProviderInfo(
+                name=cls.identifier(), display_name=cls.display_name or cls.name, base_url=cls.website, status="active"
+            )
+            for cls in default_registry.get_all().values()
+        ]

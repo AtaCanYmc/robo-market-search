@@ -158,7 +158,8 @@ async def agent_search(
         limit=payload.limit,
         sort_by_price=payload.sort_by_price,
         use_cache=payload.use_cache,
-        expand_synonyms=True,
+        expand_synonyms=payload.expand_synonyms,
+        filters=payload.filters,
     )
     return SearchResponse(
         success=True,

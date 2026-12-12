@@ -17,7 +17,7 @@ router = APIRouter(prefix="/search", tags=["Product Search"])
     response_model=SearchResponse,
     responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
     summary="Search Products Across All Turkish Stores",
-    description="Unified search querying Robotistan, Robolink, Robo90, and Direnç.net in parallel.",
+    description="Unified search querying the registered stores.",
 )
 async def search_products(
     payload: SearchRequest,
@@ -32,6 +32,7 @@ async def search_products(
         sort_by_price=payload.sort_by_price,
         use_cache=payload.use_cache,
         expand_synonyms=payload.expand_synonyms,
+        filters=payload.filters,
     )
     return SearchResponse(
         success=True,

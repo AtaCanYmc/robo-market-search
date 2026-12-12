@@ -9,8 +9,8 @@ from robo_market_api.app.dependencies.services import get_search_service
 from robo_market_api.app.models.requests import ProviderSearchRequest
 from robo_market_api.app.models.responses import ErrorResponse, ProviderListResponse, ProviderSearchResponse
 from robo_market_api.app.services.search_service import APISearchService
+from robo_market_search.providers.registry import default_registry
 from robo_market_search.shared.provider_health import ProviderHealth, provider_health
-from robo_market_search.unified.client import STORE_NAMES
 
 router = APIRouter(prefix="/providers", tags=["Store Providers"])
 
@@ -34,7 +34,7 @@ async def list_providers(
 @router.get("/health", summary="Live scraper telemetry")
 def list_provider_health(response: Response) -> list[ProviderHealth]:
     response.headers["Cache-Control"] = "no-store"
-    return [provider_health(store) for store in STORE_NAMES]
+    return [provider_health(store) for store in default_registry.list_stores()]
 
 
 @router.post(

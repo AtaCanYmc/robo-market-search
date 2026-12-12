@@ -9,7 +9,14 @@ from curl_cffi import requests
 
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
-from robo_market_search.shared.models import Product, parse_stock_quantity, stock_status_from_data
+from robo_market_search.shared.models import (
+    Product,
+    ShippingInfo,
+    parse_stock_quantity,
+    stock_status_from_data,
+    vendor_metadata,
+)
+from robo_market_search.shared.parsing import product_rows
 from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.direncnet")
@@ -18,6 +25,9 @@ logger = logging.getLogger("robo_market_search.direncnet")
 @register_store
 class DirencnetClient(BaseStore):
     name: str = "Direncnet"
+    display_name = "Direnç.net"
+    website = "https://www.direnc.net"
+    shipping = ShippingInfo(29.9, 1500)
     capabilities: Set[StoreCapability] = {
         StoreCapability.SEARCH,
         StoreCapability.STOCK_STATUS,
@@ -85,10 +95,10 @@ class DirencnetClient(BaseStore):
                 logger.debug("Direncnet search-json returned status %d", resp.status_code)
                 return []
 
-            data = resp.json().get("data", [])
+            data = resp.json().get("data")
             products: List[Product] = []
 
-            for item in data:
+            for item in product_rows(data, name_fields=("title", "name")):
                 title = item.get("title") or item.get("name") or "Ürün Adı Yok"
                 raw_price = item.get("price_sell_with_vat") or item.get("total_sale_price") or item.get("price_sell")
                 price = self._parse_turkish_price(str(raw_price or "0.0"))
@@ -113,6 +123,7 @@ class DirencnetClient(BaseStore):
                         stock_quantity=quantity,
                         stock_confirmed=quantity is not None,
                         stock_status=stock_status_from_data(item),
+                        **vendor_metadata(item),
                     )
                 )
 
@@ -122,6 +133,7 @@ class DirencnetClient(BaseStore):
             return products
         except Exception as e:
             logger.debug("Direncnet search-json exception: %s", e)
+            mark_search_failure(e)
             return []
 
     def search_component(self, query: str, limit: int = 0) -> List[Product]:
@@ -215,6 +227,7 @@ class DirencnetClient(BaseStore):
                             stock_quantity=quantity,
                             stock_confirmed=quantity is not None,
                             stock_status=stock_status_from_data(item),
+                            **vendor_metadata(item),
                         )
                         all_products.append(prod)
                         seen_urls.add(full_url)

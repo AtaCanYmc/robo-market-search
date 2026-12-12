@@ -74,7 +74,7 @@ Envanter tarayıcı profilinde yerel olarak tutulur ve aynı profilde açılan B
 
 - **Sepeti Optimize Et**, her BOM satırının adetini koruyarak mağazaları yeniden sorgular. Aynı mağaza teklifini kullanan satırlar bildirilen stoğu paylaşır. Tek bir BOM satırı tek bir teklife atanır.
 - **Limitleri Düzenle** ile mağaza başına kargo ücretini ve ücretsiz kargo eşiğini değiştirebilirsiniz. Bir mağazanın ürün ara toplamı eşiğe ulaştığında kargo sıfırlanır. [Varsayılan kargo kuralları](configuration.md#default-thresholds-tl)
-- **Optimizasyon Özeti**, önerilen tek mağaza veya bölünmüş sepet planını gösterir. Bölünmüş sepet hesabı sezgiseldir. Satırlar karşılanamadığında toplam yerine eksik satırlar gösterilir. Mağazanın adet vermediği teklifler satırda işaretlenir. [Sepet REST sözleşmesi](api.md#3-post-apiv1optimize)
+- **Optimizasyon Özeti**, önerilen tek mağaza veya bölünmüş sepet planını gösterir. `details.optimization_status=optimal` dönen çözümler alınan adaylar içinde kanıtlanmış optimumdur; düğüm sınırında bulunan planlar `feasible` olarak işaretlenir. Satırlar karşılanamadığında toplam yerine eksik satırlar gösterilir. Mağazanın adet vermediği teklifler satırda işaretlenir. [Sepet REST sözleşmesi](api.md#3-post-apiv1optimize)
 
 ## Stok dışı parçalar için alternatifler
 

@@ -8,7 +8,8 @@ from curl_cffi import requests
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
 from robo_market_search.shared.constants import ROBOLINK_FALLBACK_TOKEN
-from robo_market_search.shared.models import Product, stock_status_from_data
+from robo_market_search.shared.models import Product, ShippingInfo, stock_status_from_data, vendor_metadata
+from robo_market_search.shared.parsing import product_rows
 from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.robolink")
@@ -17,6 +18,8 @@ logger = logging.getLogger("robo_market_search.robolink")
 @register_store
 class RobolinkClient(BaseStore):
     name: str = "Robolink"
+    website = "https://www.robolinkmarket.com"
+    shipping = ShippingInfo(39.9, 1500)
     capabilities: Set[StoreCapability] = {
         StoreCapability.SEARCH,
         StoreCapability.STOCK_STATUS,
@@ -86,10 +89,10 @@ class RobolinkClient(BaseStore):
             text = response.text
             data = json.loads(text)
 
-            items = data.get("products", [])
+            items = data.get("products")
 
             parsed_products = []
-            for itm in items:
+            for itm in product_rows(items):
                 url_path = itm.get("url", "")
                 full_url = url_path if url_path.startswith("http") else f"{self.base_site_url}/{url_path}"
 
@@ -112,10 +115,11 @@ class RobolinkClient(BaseStore):
                         in_stock=itm.get("inStock", True),
                         stock_confirmed=isinstance(itm.get("inStock"), bool),
                         stock_status=stock_status_from_data(itm),
+                        **vendor_metadata(itm),
                     )
                 )
             return parsed_products
         except Exception as e:
             logger.error("Robolink aramasında hata oluştu: %s", e)
-            mark_search_failure()
+            mark_search_failure(e)
             return []

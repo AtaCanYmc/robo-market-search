@@ -1,7 +1,10 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-from typing import Any, List, Literal, Optional, Tuple
+from typing import Any, List, Literal, Optional, Tuple, TypedDict
+
+from robo_market_search.shared.components import CanonicalComponent, VendorOffer
+from robo_market_search.shared.money import cents
 
 StockStatus = Literal["in_stock", "out_of_stock", "preorder", "unknown"]
 
@@ -40,7 +43,36 @@ class Product:
     stock_confirmed: bool = True
     stock_status: Optional[StockStatus] = None
 
+    mpn: Optional[str] = None
+    sku: Optional[str] = None
+    manufacturer: Optional[str] = None
+    package: Optional[str] = None
+    footprint: Optional[str] = None
+    specifications: dict[str, float] = field(default_factory=dict)
+    component: Optional[CanonicalComponent] = None
+    minimum_order_quantity: int = 1
+    order_multiple: int = 1
+    original_price: Optional[float] = None
+    original_currency: Optional[str] = None
+    exchange_rate: Optional[str] = None
+    exchange_rate_date: Optional[str] = None
+
+    def to_offer(self) -> VendorOffer:
+        return VendorOffer(
+            self.component,
+            self.store,
+            self.url,
+            Decimal(str(self.price)),
+            self.currency,
+            self.stock_status or "unknown",
+            self.stock_quantity,
+            self.minimum_order_quantity,
+            self.order_multiple,
+        )
+
     def __post_init__(self) -> None:
+        if any(type(value) is not int or value < 1 for value in (self.minimum_order_quantity, self.order_multiple)):
+            raise ValueError("MOQ and order multiple must be positive integers")
         if self.stock_status is None:
             if not self.stock_confirmed:
                 self.stock_status = "unknown"
@@ -73,7 +105,7 @@ class ShippingInfo:
     free_shipping_min: float = 0.0
 
     def cost(self, subtotal: float) -> float:
-        return 0.0 if round(subtotal, 2) >= round(self.free_shipping_min, 2) else round(self.flat_rate, 2)
+        return 0.0 if cents(subtotal) >= cents(self.free_shipping_min) else cents(self.flat_rate) / 100
 
 
 @dataclass
@@ -142,6 +174,10 @@ class CartSearchResult:
     cheapest_store: Optional[StoreCartSummary] = None
     best_split: Optional[SplitCombination] = None
     unassigned_line_indices: List[int] = field(default_factory=list)
+    omitted_optional_line_indices: List[int] = field(default_factory=list)
+    optimization_status: Literal["optimal", "feasible", "infeasible", "limit_reached"] = "feasible"
+    explored_nodes: int = 0
+    budget: Optional[float] = None
 
     def best_overall(self) -> Tuple[str, float]:
         """Return (label, total) for the cheapest option overall (single or split)."""
@@ -158,3 +194,41 @@ class CartSearchResult:
             best_label = "bölünmüş sipariş"
 
         return best_label, best_total
+
+
+class VendorMetadata(TypedDict):
+    mpn: Optional[str]
+    sku: Optional[str]
+    manufacturer: Optional[str]
+    package: Optional[str]
+    footprint: Optional[str]
+    minimum_order_quantity: int
+    order_multiple: int
+
+
+def vendor_metadata(data: Mapping[str, object]) -> VendorMetadata:
+    """Read explicit supplier fields without interpreting a local SKU as an MPN."""
+
+    def text(*keys: str) -> Optional[str]:
+        for key in keys:
+            value = data.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+        return None
+
+    def quantity(*keys: str) -> int:
+        value = next((data[key] for key in keys if key in data), 1)
+        parsed = parse_stock_quantity(value)
+        if parsed is None or parsed < 1 or isinstance(value, bool):
+            raise ValueError("Invalid supplier order constraint")
+        return parsed
+
+    return VendorMetadata(
+        mpn=text("mpn", "manufacturerPartNumber"),
+        sku=text("sku", "productCode"),
+        manufacturer=text("manufacturer"),
+        package=text("package"),
+        footprint=text("footprint"),
+        minimum_order_quantity=quantity("minimum_order_quantity", "minimumOrderQuantity", "moq"),
+        order_multiple=quantity("order_multiple", "orderMultiple"),
+    )

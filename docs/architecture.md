@@ -15,13 +15,13 @@ CLI, MCP and Telegram live under the core package but require their correspondin
 
 ## Search lifecycle
 
-`UnifiedSearchClient` explicitly constructs the six built-in clients and dispatches their store calls with `ThreadPoolExecutor`. Cache hits avoid store requests. Circuit breakers skip unavailable stores; completed calls feed the process-local provider-health collector. Results become `Product` objects and are sorted by price.
+`UnifiedSearchClient` discovers registered store classes and lazily constructs their clients, then dispatches store calls with `ThreadPoolExecutor`. A private `StoreRegistry` can isolate a client from global registration. Cache hits avoid store requests. Circuit breakers skip unavailable stores; completed calls feed the process-local provider-health collector. Results become enriched `Product` objects. Prices are ordered within currency groups; raw USD and TRY amounts are not compared as one currency.
 
 All searches routed through `run_provider_search` share a process-local admission pool with two simultaneous searches per store. This covers synchronous/asynchronous unified search, functional provider search and watchlist checks. Different stores have separate pools. A queued call checks the breaker only after admission, so it cannot use a stale pre-wait decision. The slot is returned on success, an empty result or an exception. Executor and admission waits are excluded from provider latency.
 
 This bounds search executions rather than HTTP requests per second. Individual scrapers may make several requests within one search. Separate API workers have independent pools; direct store-class calls and constructor token discovery are outside the common admission boundary.
 
-`search_multiple` iterates queries in order; the stores within each query run concurrently. `SearchService.search_concurrent` supplies query-level concurrency. HTTP retries and TLS profiles belong to individual clients or the shared `HTTPClient`. TLS impersonation reduces fingerprint differences but does not guarantee access through a marketplace WAF.
+`search_multiple` iterates queries in order; the stores within each query run concurrently. `SearchService.search_concurrent` currently also iterates queries sequentially. HTTP retries and TLS profiles belong to individual clients or the shared `HTTPClient`. TLS impersonation reduces fingerprint differences but does not guarantee access through a marketplace WAF.
 
 ## Caches and durable state
 
@@ -38,15 +38,15 @@ Cache TTL defaults to 7200 seconds; Özdisan and Motorobit source TTLs are 3600 
 
 ## Cart and agent behavior
 
-Cart lines retain quantity and input order. Shared offer inventory constrains duplicate lines. Each line is assigned to one offer; shipping applies once per store after quantity-adjusted subtotals. The split optimizer searches local improvements and does not prove a global optimum.
+Cart lines retain quantity and input order. Shared offer inventory constrains duplicate lines. Each line is assigned to one offer; shipping applies once per store after quantity-adjusted subtotals. The split optimizer uses integer-kuruş branch-and-bound over retrieved candidates. It maximizes included optional lines, then minimizes merchandise plus shipping, subject to required lines, stock, MOQ, pack multiples and budget. `optimal` proves the result only for these candidates and constraints; node exhaustion returns `feasible` or `limit_reached`. Core keeps its two dependencies: no MILP runtime is added.
 
 `RoboMarketAgent` defaults to `MockLLMProvider`; a full run can still call stores. REST analysis uses bounded worker threads, and BOM streaming uses SSE. [API worker and stream contracts](api.md#agent-worker-behavior)
 
 ## Extension points
 
-`BaseStore` defines `search` and capability metadata. `@register_store` registers by the exact `BaseStore.name` when its module is imported. Registry lookup is available directly, while `UnifiedSearchClient`, functional `search_provider` and UI/API store lists still use explicit built-in mappings. [Plugin integration checklist](plugin-development.md)
+`BaseStore` defines `search` and capability metadata. `@register_store` registers by the exact `BaseStore.name` when its module is imported. Unified sync/async search, functional `search_provider`, API metadata/health, watchlist validation and web search filters discover this registry. Shipping rules live on each provider class. [Plugin integration checklist](plugin-development.md)
 
-`EventDispatcher` exposes `on_request`, `on_product`, `on_error` and `on_result`. Unified searches aggregate store failures, so use error hooks to observe partial failures. [SDK examples](sdk.md)
+`EventDispatcher` exposes `on_request`, `on_product`, `on_error` and `on_result`. Unified searches aggregate store failures, so use error hooks for raised exceptions and provider-health telemetry for swallowed parser failures. [SDK examples](sdk.md)
 
 ## Exception hierarchy
 
@@ -58,6 +58,8 @@ RoboMarketError
 │   ├── RateLimitError
 │   └── TimeoutError
 └── ParsingError
+    ├── SchemaDriftError
+    └── PartialResponseError
 ```
 
 [Concurrency decision](adr/0001-use-threadpool-and-curl-cffi.md) · [Layering decision](adr/0002-four-layered-architecture.md)

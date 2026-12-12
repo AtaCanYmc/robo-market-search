@@ -2,12 +2,16 @@
 Pydantic Request Schemas.
 """
 
+from datetime import date
+from decimal import Decimal
 from typing import Annotated, Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 from pydantic_core import PydanticCustomError
 
-from robo_market_search.unified.client import SHIPPING_DEFAULTS
+from robo_market_search.shared.components import SearchFilters
+from robo_market_search.shared.currency import ExchangeRates
+from robo_market_search.unified.client import shipping_defaults
 from robo_market_service.component_alternatives import catalog_component
 
 
@@ -15,6 +19,8 @@ class SearchRequest(BaseModel):
     """
     Search request payload for unified or multi-store product queries.
     """
+
+    filters: Optional[SearchFilters] = None
 
     query: str = Field(
         ...,
@@ -79,6 +85,7 @@ CartQuantity = Annotated[int, Field(strict=True, ge=1, le=1_000_000)]
 class CartLineRequest(BaseModel):
     query: CartQuery
     quantity: CartQuantity = 1
+    optional: bool = False
     exact_mpn: bool = Field(default=False, description="Require a verified offer for this catalog order code")
 
     @model_validator(mode="after")
@@ -102,13 +109,27 @@ class OptimizeRequest(BaseModel):
     items: List[Union[CartLineRequest, CartQuery]] = Field(min_length=1, max_length=50)
     quantities: Optional[Dict[CartQuery, CartQuantity]] = None
     shipping_overrides: Dict[str, CartShippingRequest] = Field(default_factory=dict)
+    budget: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    max_nodes: int = Field(default=100_000, ge=1, le=1_000_000, strict=True)
+    exchange_rates: Optional[Dict[str, Decimal]] = None
+    exchange_rate_date: Optional[date] = None
+
+    def rate_snapshot(self) -> Optional[ExchangeRates]:
+        if self.exchange_rates is None:
+            return None
+        if self.exchange_rate_date is None:
+            raise ValueError("Exchange rate date is required")
+        return ExchangeRates(self.exchange_rate_date, self.exchange_rates, source="request")
 
     @model_validator(mode="after")
     def validate_cart_options(self) -> "OptimizeRequest":
+        if (self.exchange_rates is None) != (self.exchange_rate_date is None):
+            raise ValueError("Exchange rates and date must be supplied together")
+        self.rate_snapshot()
         legacy_queries = {item for item in self.items if isinstance(item, str)}
         if self.quantities and self.quantities.keys() - legacy_queries:
             raise PydanticCustomError("cart_quantity_key", "Quantity overrides must match a string item")
-        if self.shipping_overrides.keys() - {store.lower() for store in SHIPPING_DEFAULTS}:
+        if self.shipping_overrides.keys() - {store.lower() for store in shipping_defaults()}:
             raise PydanticCustomError("cart_store_id", "Shipping overrides must use known lowercase store IDs")
         return self
 

@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from enum import Enum, auto
-from typing import List, Set
+from typing import List, Optional, Set
 
-from robo_market_search.shared.models import Product
+from robo_market_search.shared.models import Product, ShippingInfo
 
 
 class StoreCapability(Enum):
@@ -28,6 +28,14 @@ class BaseStore(ABC):
     """
 
     name: str = "BaseStore"
+    website: str = ""
+    display_name: str = ""
+    shipping: Optional[ShippingInfo] = None
+
+    @classmethod
+    def identifier(cls) -> str:
+        return cls.name.strip().lower()
+
     capabilities: Set[StoreCapability] = {StoreCapability.SEARCH, StoreCapability.STOCK_STATUS, StoreCapability.IMAGE_URL}
 
     @abstractmethod

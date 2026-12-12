@@ -10,7 +10,7 @@ The manifest requires Python 3.10 or newer. CI tests 3.10, 3.11 and 3.12. The lo
 
 ## Does the cart always find the cheapest possible purchase?
 
-It compares complete single-store carts and a split plan based on retrieved candidates, quantities, stock and shipping rules. The split solver performs local improvements rather than exhaustive global optimization. Limited search results, unknown inventory and changed store prices can affect the plan. [BOM workflow](bom-workflow.md)
+It compares complete single-store carts and a split plan based on retrieved candidates, quantities, stock and shipping rules. The branch-and-bound solver proves the minimum over retrieved candidates when its status is `optimal`; at the node limit it returns a feasible plan without claiming a proof, or `limit_reached` if no plan was found. Limited search results, unknown inventory and changed store prices can affect the plan. [BOM workflow](bom-workflow.md)
 
 ## Is Redis used for every cache?
 

@@ -5,6 +5,7 @@ Data models for robo_market_service layer.
 from dataclasses import dataclass, field
 from typing import List, Optional
 
+from robo_market_search.shared.components import SearchFilters
 from robo_market_search.shared.models import Product
 
 
@@ -16,6 +17,7 @@ class ServiceSearchRequest:
     expand_synonyms: bool = False
     providers: Optional[List[str]] = None
     use_cache: bool = True
+    filters: Optional[SearchFilters] = None
 
 
 @dataclass

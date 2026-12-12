@@ -7,13 +7,15 @@ A plugin implements `BaseStore`, declares its capabilities and registers its cla
 This fixture store demonstrates the contract without claiming a live marketplace integration. Use a private registry for the example so it does not modify built-in registration.
 
 ```python
-from robo_market_search import Product
+from robo_market_search import Product, ShippingInfo, UnifiedSearchClient
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import StoreRegistry
 
 
 class FixtureStore(BaseStore):
     name = "Fixture"
+    website = "https://example.com"
+    shipping = ShippingInfo(flat_rate=10, free_shipping_min=100)
     capabilities = {StoreCapability.SEARCH, StoreCapability.STOCK_STATUS}
 
     def search(self, query: str, limit: int = 10) -> list[Product]:
@@ -32,6 +34,8 @@ registry = StoreRegistry()
 registry.register(FixtureStore)
 store = registry.get("Fixture")()
 assert store.search("test", limit=1)[0].stock_quantity == 5
+client = UnifiedSearchClient(use_cache=False, registry=registry)
+assert client.search("test")[0].store == "Fixture"
 ```
 
 For an actual provider, place its implementation under `src/robo_market_search/<store>/`, then apply `@register_store` from `robo_market_search.providers.registry`. Use the shared `HTTPClient` where suitable and write parser tests from sanitized HTML/JSON fixtures.
@@ -40,7 +44,7 @@ For an actual provider, place its implementation under `src/robo_market_search/<
 
 | Element | Requirement |
 | :--- | :--- |
-| `name` | Unique display identifier; registry lookup uses the exact string |
+| `name` | Unique ASCII identifier; `get(name)` is exact, `get_by_key(lowercase_id)` is normalized |
 | `search(query, limit)` | Return `List[Product]` with normalized names, URLs, numeric prices and currency |
 | `capabilities` | Declare only implemented `StoreCapability` values |
 | Stock | Preserve unknown counts as `None`; distinguish unconfirmed availability |
@@ -50,20 +54,20 @@ Capabilities include `SEARCH`, `STOCK_STATUS`, `IMAGE_URL`, `CATEGORY` and `CART
 
 ## Full integration checklist
 
-1. Import the registered plugin to expose it through `default_registry`. For unified search, explicitly add the client constructor and its sync/async dispatch calls in `UnifiedSearchClient`; it does not discover arbitrary registry entries.
-2. Add public client exports and keep `__all__` consistent.
-3. Add the lowercase key to `search/api.py` if it must work with `search_provider`.
-4. Update `STORE_NAMES`, `SHIPPING_DEFAULTS`, API provider metadata and explicit store validation/options used by CLI and frontend.
-5. Add source TTL, resilience and stock/parser fixtures where needed. Include empty results, malformed responses, stock counts and terminal errors.
-6. Extend `tests/test_store_contract.py` and run `make check` followed by `make test`.
+1. Import the registered module before serving requests. SDK sync/async dispatch, `search_provider`, API provider/health lists and web search store filters discover the default registry automatically. Existing clients also observe later registrations.
+2. Set `website` to the canonical HTTPS storefront. The watchlist checks URLs against that host. Set `display_name` for localized labels.
+3. Set `shipping: ShippingInfo` to opt into cart planning and the API shipping endpoint. No rule means searchable but excluded from carts. Do not invent an unknown checkout fee.
+4. Return explicit stock evidence and, when available, `mpn`, `manufacturer`, `package`, `footprint`, `specifications`, `minimum_order_quantity` and `order_multiple`. Defaults for the last two are one.
+5. Add sanitized offline fixtures for successful, empty, malformed and partial responses. Raised failures are classified by telemetry; swallowed terminal errors must call `mark_search_failure(error)`. `SchemaDriftError` describes missing/changed containers; `PartialResponseError` preserves good rows while marking the call unhealthy.
+6. Run `make check` then `make test`. A top-level named client export is optional for an external plugin. Legacy `STORE_NAMES` and `SHIPPING_DEFAULTS` are compatibility snapshots; runtime integration uses the registry and `shipping_defaults()`.
 
-A decorator alone does not update every interface or the cart shipping rules. [Built-in provider map](providers.md)
+Registration is process-local and requires importing the module. This does not discover installed entry points or generate new CLI flags. [Built-in providers](providers.md)
 
 <!-- explanatory-diagram:start -->
 
 ## Explanatory diagram
 
-Registration enables registry lookup; unified dispatch, provider mappings and shipping rules still need integration.
+Imported registration drives SDK dispatch, API metadata and web search filters; provider metadata supplies shipping rules.
 
 ![Integrating a store provider](diagrams/plugin-development.svg)
 
@@ -75,7 +79,7 @@ flowchart TD
     N0["Implement BaseStore<br/>search + name + capabilities"]
     N1["Import registered module<br/>@register_store"]
     N0 -->|"REGISTER"| N1
-    N2["Update interface mappings<br/>provider IDs + shipping + UI"]
+    N2["Registry discovery<br/>SDK + REST + UI"]
     N1 -->|"INTEGRATE"| N2
     N3["Offline contract tests<br/>fixtures + test_store_contract.py"]
     N2 -->|"VERIFY"| N3

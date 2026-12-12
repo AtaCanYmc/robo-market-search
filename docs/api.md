@@ -86,7 +86,7 @@ To reoptimize after selecting a component alternative, change only the affected 
 
 Fetch the default rules from `GET /api/v1/optimize/shipping`. Override keys use lowercase store IDs. Shipping is charged once per store, and the order qualifies for free shipping when that store's merchandise subtotal reaches its threshold.
 
-The response includes `total_cost` in TRY, a recommended strategy, and typed `details` with the selected offers, store subtotals and shipping fees. Line prices include quantities. A product with `stock_quantity: null` has no reported inventory count, so a plan using it needs confirmation from the store. When no complete plan is found, `total_cost` and `recommended` are null. `details.unassigned_line_indices` identifies the remaining lines using zero-based input positions. Assignment and cost optimization are heuristic.
+The response includes `total_cost` in TRY, a recommended strategy, and typed `details` with the selected offers, store subtotals and shipping fees. Line prices include quantities. A product with `stock_quantity: null` has no reported inventory count, so a plan using it needs confirmation from the store. When no complete plan is found, `total_cost` and `recommended` are null. `details.unassigned_line_indices` identifies the remaining lines using zero-based input positions. The exact solver reports its proof status and search bound as described below.
 
 The web client produces the [store-grouped CSV](bom-workflow.md#optimize-edilen-sepeti-csv-indirme) using the recommended plan in the JSON response. It keeps the original BOM part name locally for substitutions. The web app also applies the [local inventory](bom-workflow.md#envanterdeki-parçaları-sepetten-düşme) before issuing this request, so API indices refer to the purchase lines it sends. The browser maps those indices back to original BOM rows for display and CSV export.
 
@@ -191,6 +191,34 @@ Omit `supply_v` to require candidates to cover the reference’s full recommende
 | `no_match` | The reference is known and no catalog candidate satisfies the requested constraints. |
 
 Candidate `stock_status` is `in_stock` when a fresh store search finds an exact order-code match with reported stock and sufficient quantity, `unverified` when the search cannot confirm it, or `lookup_failed` when the lookup raises an error. For a one-unit request, a store-reported in-stock flag can be used when the exact count is unavailable. Compare electrical thresholds, load, timing, temperature, and the PCB pad layout before substituting.
+
+## Technical search filters
+
+`POST /api/v1/search` accepts optional `filters`, applied after retrieval and before service caching:
+
+```json
+{"query":"10 kOhm resistor","filters":{"package":"0603","in_stock":true,"specifications":{"resistance_ohm":{"minimum":9900,"maximum":10100}}}}
+```
+
+Other filters are `mpn`, `mpn_mode` (`exact` default, or `fuzzy`) and `currency`. Range names use [SDK SI units](sdk.md#components-offers-and-technical-filters); unknown values fail requested ranges. Responses include `currency`, `mpn`, `manufacturer`, `package`, `footprint`, `specifications`, `component`, `minimum_order_quantity` and `order_multiple`. A raw price is denominated in `currency`; sorting groups currencies rather than comparing unconverted amounts.
+
+## Bounded exact cart contract
+
+Both optimization routes accept optional lines and a TRY budget:
+
+```json
+{
+  "items":[{"query":"ESP32","quantity":2},{"query":"OLED","quantity":1,"optional":true}],
+  "budget":1000,
+  "max_nodes":100000,
+  "exchange_rates":{"USD":"35.00","EUR":"38.00"},
+  "exchange_rate_date":"2026-12-11"
+}
+```
+
+These example rates are invented. Omit both rate fields for TRY-only planning, or provide an explicit dated snapshot; they must be supplied together. Rate values must be finite and positive, with uppercase codes. SDK callers can explicitly obtain a [TCMB snapshot](sdk.md#budget-moq-and-exchange-rates). The API does not fetch rates during cart requests. Conversion provenance is retained in each selected product. A supplied snapshot missing a retrieved offer currency returns HTTP 422.
+
+`details.optimization_status` is `optimal`, `feasible`, `infeasible` or `limit_reached`. Only `optimal` proves the best objective over retrieved offers. The objective fills every required line, maximizes optional line count, then minimizes merchandise plus shipping. `details.omitted_optional_line_indices` identifies skipped optional inputs; `unassigned_line_indices` refers to required inputs. `explored_nodes` counts the global solver's visited nodes. Default `max_nodes` is 100,000; REST accepts 1–1,000,000. MOQ and pack multiples apply across duplicate references to one store URL. Requested quantities are never rounded up. A proof does not cover products outside the retrieval limit or later checkout changes.
 
 <!-- explanatory-diagram:start -->
 

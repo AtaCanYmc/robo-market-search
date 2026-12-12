@@ -182,6 +182,9 @@ React/Vite arayüzü tekli ve toplu arama, sepet, ajan, envanter, teklif takibi 
 
 ## BOM ve satın alma
 
+Sepet çözücüsü adet, stok, MOQ, paket katı, kargo ve isteğe bağlı satırlarla bütçeyi birlikte değerlendirir. `optimal` sonucu alınan adaylar içinde kanıtlanmış en iyi plandır; düğüm sınırında bulunan plan `feasible` döner. [SDK: filtreler, bütçe ve kur dönüşümü](docs/sdk.md#components-offers-and-technical-filters) · [REST sözleşmesi](docs/api.md#bounded-exact-cart-contract)
+
+
 Web arayüzünde CSV, TSV ve KiCad BOM XML dosyalarını içe aktarın; elinizdeki envanteri düşüp eksik adetler için satın alma planı oluşturun. Önerilen planı ürün bağlantıları, adetler ve kargo toplamlarıyla mağaza bazında CSV olarak indirebilirsiniz.
 
 BOM sürümleri, envanter, teslimatlar ve iadeler tarayıcı profilinde tutulur. Teklif takibi, fiyat/stok geçmişi ve bildirimler API sunucusundaki SQLite dosyasında saklanır; kontroller sunucu çalıştığı sürece devam eder. Alternatif parça kataloğu seçili 74HC595 ve 74HC14 varyantlarıyla sınırlıdır.

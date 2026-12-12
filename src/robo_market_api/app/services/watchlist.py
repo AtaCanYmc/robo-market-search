@@ -16,19 +16,8 @@ from robo_market_api.app.models.watchlist import WatchNotification, WatchObserva
 from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_search.providers.registry import default_registry
 from robo_market_search.shared.provider_health import run_provider_search
-from robo_market_search.unified.client import STORE_NAMES
 
 logger = logging.getLogger(__name__)
-
-STORE_HOSTS = {
-    "robotistan": "robotistan.com",
-    "robolink": "robolinkmarket.com",
-    "robo90": "robo90.com",
-    "direncnet": "direnc.net",
-    "ozdisan": "ozdisan.com",
-    "motorobit": "motorobit.com",
-}
-STORES = {store.lower(): store for store in STORE_NAMES}
 
 DELIVERY_MAX_ATTEMPTS = 5
 DELIVERY_LEASE_SECONDS = 120
@@ -76,11 +65,13 @@ CREATE TABLE IF NOT EXISTS watch_deliveries (
 
 def offer_url(store: str, url: str) -> str:
     """Normalize URL identity without fetching it."""
+    cls = default_registry.get_by_key(store)
+    expected_host = (urlsplit(cls.website).hostname or "").removeprefix("www.")
     parts = urlsplit(url)
     host = (parts.hostname or "").removeprefix("www.")
     if (
         parts.scheme not in {"http", "https"}
-        or host != STORE_HOSTS[store]
+        or host != expected_host
         or parts.username is not None
         or parts.port is not None
         or not parts.path.strip("/")
@@ -313,8 +304,9 @@ class Watchlist:
             stock = None
             try:
                 store = offer["store"]
-                provider = default_registry.get(STORES[store])()
-                for product in run_provider_search(STORES[store], partial(provider.search, offer["query"], limit=20)):
+                cls = default_registry.get_by_key(store)
+                provider = default_registry.get(cls.name)()
+                for product in run_provider_search(cls.name, partial(provider.search, offer["query"], limit=20)):
                     try:
                         matches = offer_url(store, product.url) == offer["url"]
                     except ValueError:

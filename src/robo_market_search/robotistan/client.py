@@ -8,7 +8,8 @@ from curl_cffi import requests
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
 from robo_market_search.shared.constants import ROBOTISTAN_FALLBACK_TOKEN
-from robo_market_search.shared.models import Product, stock_status_from_data
+from robo_market_search.shared.models import Product, ShippingInfo, stock_status_from_data, vendor_metadata
+from robo_market_search.shared.parsing import product_rows
 from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.robotistan")
@@ -17,6 +18,8 @@ logger = logging.getLogger("robo_market_search.robotistan")
 @register_store
 class RobotistanClient(BaseStore):
     name: str = "Robotistan"
+    website = "https://www.robotistan.com"
+    shipping = ShippingInfo(34.9, 1500)
     capabilities: Set[StoreCapability] = {
         StoreCapability.SEARCH,
         StoreCapability.STOCK_STATUS,
@@ -102,9 +105,9 @@ class RobotistanClient(BaseStore):
             data = response.json()
 
             if "search" in data and len(data["search"]) > 0 and len(data["search"][0]) > 0:
-                raw_products = data["search"][0][0].get("products", [])
+                raw_products = data["search"][0][0].get("products")
                 parsed_products = []
-                for item in raw_products:
+                for item in product_rows(raw_products):
                     url_path = item.get("url", "")
                     full_url = (
                         url_path
@@ -131,13 +134,18 @@ class RobotistanClient(BaseStore):
                             in_stock=item.get("inStock", True),
                             stock_confirmed=isinstance(item.get("inStock"), bool),
                             stock_status=stock_status_from_data(item),
+                            **vendor_metadata(item),
                         )
                     )
                 return parsed_products[:limit]
             else:
+                if "search" not in data:
+                    from robo_market_search.shared.exceptions import SchemaDriftError
+
+                    raise SchemaDriftError("Search container missing")
                 return []
 
         except Exception as e:
             logger.error("Robotistan aramasında hata oluştu: %s", e)
-            mark_search_failure()
+            mark_search_failure(e)
             return []

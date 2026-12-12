@@ -7,18 +7,18 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 import concurrent.futures
+from functools import partial
 import logging
 from math import isfinite
+from threading import Lock
 import time
 from typing import Callable, Dict, List, Mapping, Optional, Tuple
 
-from robo_market_search.direncnet.client import DirencnetClient
-from robo_market_search.motorobit.client import MotorobitClient
-from robo_market_search.ozdisan.client import OzdisanClient
-from robo_market_search.robo90.client import Robo90Client
-from robo_market_search.robolink.client import RobolinkClient
-from robo_market_search.robotistan.client import RobotistanClient
+from robo_market_search.providers.base import BaseStore
+from robo_market_search.providers.registry import StoreRegistry, default_registry
 from robo_market_search.shared.cache import make_cache
+from robo_market_search.shared.components import SearchFilters, filter_products
+from robo_market_search.shared.currency import ExchangeRates
 from robo_market_search.shared.events import (
     ErrorCallback,
     EventDispatcher,
@@ -36,6 +36,8 @@ from robo_market_search.shared.models import (
     SplitStoreGroup,
     StoreCartSummary,
 )
+from robo_market_search.shared.money import cents
+from robo_market_search.shared.optimizer import solve_cart
 from robo_market_search.shared.provider_health import run_provider_search
 
 logger = logging.getLogger("robo_market_search.unified")
@@ -43,14 +45,12 @@ logger = logging.getLogger("robo_market_search.unified")
 
 STORE_NAMES = ["Robolink", "Robotistan", "Robo90", "Direncnet", "Ozdisan", "Motorobit"]
 
-SHIPPING_DEFAULTS: Dict[str, ShippingInfo] = {
-    "Robolink": ShippingInfo(flat_rate=39.90, free_shipping_min=1500.0),
-    "Robotistan": ShippingInfo(flat_rate=34.90, free_shipping_min=1500.0),
-    "Robo90": ShippingInfo(flat_rate=39.90, free_shipping_min=1500.0),
-    "Direncnet": ShippingInfo(flat_rate=29.90, free_shipping_min=1500.0),
-    "Ozdisan": ShippingInfo(flat_rate=50.00, free_shipping_min=2000.0),
-    "Motorobit": ShippingInfo(flat_rate=39.90, free_shipping_min=1500.0),
-}
+
+def shipping_defaults(registry: Optional[StoreRegistry] = None) -> Dict[str, ShippingInfo]:
+    return {name: cls.shipping for name, cls in (registry or default_registry).get_all().items() if cls.shipping is not None}
+
+
+SHIPPING_DEFAULTS = shipping_defaults()
 
 
 class UnifiedSearchClient:
@@ -59,16 +59,41 @@ class UnifiedSearchClient:
     Sözleşmeli BaseStore mimarisi ve Event Dispatcher altyapısını destekler.
     """
 
-    def __init__(self, use_cache: bool = True, cache_ttl_seconds: int = 7200) -> None:
-        self.robolink = RobolinkClient()
-        self.robotistan = RobotistanClient()
-        self.robo90 = Robo90Client()
-        self.direncnet = DirencnetClient()
-        self.ozdisan = OzdisanClient()
-        self.motorobit = MotorobitClient()
+    def __init__(
+        self, use_cache: bool = True, cache_ttl_seconds: int = 7200, *, registry: Optional[StoreRegistry] = None
+    ) -> None:
+        self.registry = registry or default_registry
+        self._classes: dict[str, type] = {}
+        self._client_lock = Lock()
         self.use_cache = use_cache
         self.cache = make_cache(default_ttl_seconds=cache_ttl_seconds) if use_cache else None
         self.events = EventDispatcher()
+
+    def _iter_clients(self) -> Dict[str, BaseStore]:
+        with getattr(self, "_client_lock", Lock()):
+            return self._discover_clients()
+
+    def _discover_clients(self) -> Dict[str, BaseStore]:
+        registry = getattr(self, "registry", default_registry)
+        clients: Dict[str, BaseStore] = {}
+        for name, cls in registry.get_all().items():
+            key = cls.identifier()
+            instance = getattr(self, key, None)
+            classes = getattr(self, "_classes", {})
+            if instance is None or (name in classes and classes[name] is not cls):
+                instance = cls()
+                setattr(self, key, instance)
+                classes[name] = cls
+            clients[name] = instance
+        return clients
+
+    def _cache_context(self) -> dict[str, object]:
+        return {
+            "providers": [
+                (name, cls.__module__ + "." + cls.__qualname__)
+                for name, cls in getattr(self, "registry", default_registry).get_all().items()
+            ]
+        }
 
     # Convenience Hook Registrations
     def on_request(self, callback: RequestCallback) -> RequestCallback:
@@ -83,14 +108,17 @@ class UnifiedSearchClient:
     def on_result(self, callback: ResultCallback) -> ResultCallback:
         return self.events.on_result(callback)
 
-    async def search_async(self, query: str, limit_per_store: int = 10) -> List[Product]:
+    async def search_async(
+        self, query: str, limit_per_store: int = 10, *, use_cache: bool = True, filters: Optional[SearchFilters] = None
+    ) -> List[Product]:
         """
-        Asenkron (asyncio) arama metodu. 4 marketi asyncio.gather ile eşzamanlı tarar.
+        Kayıtlı mağazaları asyncio.gather ile eşzamanlı tarar.
         """
-        if self.use_cache and self.cache:
-            cached = self.cache.get(query, limit_per_store)
+        if use_cache and self.use_cache and self.cache:
+            cached = self.cache.get(query, limit_per_store, context=self._cache_context())
             if cached is not None:
                 logger.info("Cache HIT for query=%r limit=%d", query, limit_per_store)
+                cached = filter_products(cached, filters)
                 self.events.emit_result(query, cached)
                 return cached
 
@@ -112,12 +140,7 @@ class UnifiedSearchClient:
                 return []
 
         tasks = [
-            _fetch("Robolink", lambda: self.robolink.search(query, limit_per_store)),
-            _fetch("Robotistan", lambda: self.robotistan.search(query, limit_per_store)),
-            _fetch("Robo90", lambda: self.robo90.search(query, limit_per_store)),
-            _fetch("Direncnet", lambda: self.direncnet.search(query, limit_per_store)),
-            _fetch("Ozdisan", lambda: self.ozdisan.search(query, limit_per_store)),
-            _fetch("Motorobit", lambda: self.motorobit.search(query, limit_per_store)),
+            _fetch(name, partial(instance.search, query, limit_per_store)) for name, instance in self._iter_clients().items()
         ]
 
         store_results_list = await asyncio.gather(*tasks)
@@ -126,22 +149,26 @@ class UnifiedSearchClient:
         for store_results in store_results_list:
             results.extend(store_results)
 
-        results.sort(key=lambda x: x.price)
+        results.sort(key=lambda x: ("TRY" if x.currency.upper() == "TL" else x.currency.upper(), x.price))
 
-        if self.use_cache and self.cache and results:
-            self.cache.set(query, limit_per_store, results)
+        if use_cache and self.use_cache and self.cache and results:
+            self.cache.set(query, limit_per_store, results, context=self._cache_context())
 
+        results = filter_products(results, filters)
         self.events.emit_result(query, results)
         return results
 
-    def search(self, query: str, limit_per_store: int = 10, *, use_cache: bool = True) -> List[Product]:
+    def search(
+        self, query: str, limit_per_store: int = 10, *, use_cache: bool = True, filters: Optional[SearchFilters] = None
+    ) -> List[Product]:
         """
         Senkron arama metodu (Thread pool + Cache).
         """
         if use_cache and self.use_cache and self.cache:
-            cached = self.cache.get(query, limit_per_store)
+            cached = self.cache.get(query, limit_per_store, context=self._cache_context())
             if cached is not None:
                 logger.info("Cache HIT for query=%r limit=%d", query, limit_per_store)
+                cached = filter_products(cached, filters)
                 self.events.emit_result(query, cached)
                 return cached
 
@@ -157,16 +184,11 @@ class UnifiedSearchClient:
                 self.events.emit_product(p)
             return prods
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
+        clients = self._iter_clients()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(clients))) as executor:
             future_to_store = {
-                executor.submit(_run_store, "Robolink", lambda: self.robolink.search(query, limit_per_store)): "Robolink",
-                executor.submit(
-                    _run_store, "Robotistan", lambda: self.robotistan.search(query, limit_per_store)
-                ): "Robotistan",
-                executor.submit(_run_store, "Robo90", lambda: self.robo90.search(query, limit_per_store)): "Robo90",
-                executor.submit(_run_store, "Direncnet", lambda: self.direncnet.search(query, limit_per_store)): "Direncnet",
-                executor.submit(_run_store, "Ozdisan", lambda: self.ozdisan.search(query, limit_per_store)): "Ozdisan",
-                executor.submit(_run_store, "Motorobit", lambda: self.motorobit.search(query, limit_per_store)): "Motorobit",
+                executor.submit(_run_store, name, partial(instance.search, query, limit_per_store)): name
+                for name, instance in clients.items()
             }
 
             for future in concurrent.futures.as_completed(future_to_store):
@@ -178,11 +200,12 @@ class UnifiedSearchClient:
                     logger.error("%s aramasında sorun oluştu: %s", store_name, exc)
                     self.events.emit_error(store_name, exc)
 
-        results.sort(key=lambda x: x.price)
+        results.sort(key=lambda x: ("TRY" if x.currency.upper() == "TL" else x.currency.upper(), x.price))
 
         if use_cache and self.use_cache and self.cache and results:
-            self.cache.set(query, limit_per_store, results)
+            self.cache.set(query, limit_per_store, results, context=self._cache_context())
 
+        results = filter_products(results, filters)
         self.events.emit_result(query, results)
         return results
 
@@ -195,14 +218,25 @@ class UnifiedSearchClient:
         quantities: Optional[List[int]] = None,
         offer_filters: Optional[Mapping[int, Callable[[Product], bool]]] = None,
         use_cache: bool = True,
+        budget: Optional[float] = None,
+        optional_lines: Optional[List[bool]] = None,
+        exchange_rates: Optional[ExchangeRates] = None,
+        max_nodes: int = 100_000,
     ) -> CartSearchResult:
         """Build purchase plans using one quantity and one offer per input line."""
+        if len(queries) > 50:
+            raise ValueError("Cart supports at most 50 lines")
         if quantities is None:
             quantities = [1] * len(queries)
         if len(quantities) != len(queries) or any(type(qty) is not int or qty < 1 for qty in quantities):
             raise ValueError("Each cart line must have a positive integer quantity")
 
-        shipping = {**SHIPPING_DEFAULTS, **(shipping_overrides or {})}
+        optional_lines = optional_lines if optional_lines is not None else [False] * len(queries)
+        if len(optional_lines) != len(queries) or any(type(value) is not bool for value in optional_lines):
+            raise ValueError("Each line needs a boolean optional flag")
+        if budget is not None:
+            cents(budget)
+        shipping = {**shipping_defaults(getattr(self, "registry", None)), **(shipping_overrides or {})}
         offers_by_query: Dict[str, List[Product]] = {}
         stock: Dict[Tuple[str, str], int] = {}
         for query in dict.fromkeys(queries):
@@ -210,8 +244,10 @@ class UnifiedSearchClient:
                 products = self.search(query, limit_per_store)
             else:
                 products = self.search(query, limit_per_store, use_cache=False)
+            if exchange_rates is not None:
+                products = [exchange_rates.to_try(product) for product in products]
             for product in products:
-                if product.store not in SHIPPING_DEFAULTS:
+                if product.store not in shipping:
                     continue
                 observed = product.stock_quantity if product.in_stock else 0
                 if observed is not None:
@@ -221,7 +257,7 @@ class UnifiedSearchClient:
                 (
                     product
                     for product in products
-                    if product.store in SHIPPING_DEFAULTS
+                    if product.store in shipping
                     and product.in_stock
                     and product.stock_confirmed
                     and product.url
@@ -247,25 +283,38 @@ class UnifiedSearchClient:
             [product for product in candidates if stock.get((product.store, product.url), quantity) >= quantity]
             for candidates, quantity in zip(offers, quantities)
         ]
-        summaries = [
-            self._summarize_store(store, queries, quantities, offers, stock, shipping[store]) for store in STORE_NAMES
-        ]
+        summaries = [self._summarize_store(store, queries, quantities, offers, stock, shipping[store]) for store in shipping]
         cheapest = min(
-            (summary for summary in summaries if summary.has_all_items),
+            (
+                summary
+                for summary in summaries
+                if summary.has_all_items and (budget is None or cents(summary.total_with_shipping) <= cents(budget))
+            ),
             key=lambda summary: summary.total_with_shipping,
             default=None,
         )
-        picked = self._pick_cart_offers(offers, quantities, stock, retry_partial=True)
-        unassigned = [index for index in range(len(queries)) if index not in picked]
-        best_split = None
-        if queries and not unassigned:
-            best_split = self._optimize_split(queries, quantities, offers, stock, shipping, picked)
+        solution = solve_cart(offers, quantities, stock, shipping, optional=optional_lines, budget=budget, max_nodes=max_nodes)
+        picked = solution.picked
+        if picked is None and cheapest is not None:
+            picked = {item.line_index: item.product for item in cheapest.items if item.product is not None}
+        diagnostic = self._pick_cart_offers(offers, quantities, stock, retry_partial=True) if picked is None else picked
+        unassigned = [i for i in range(len(queries)) if not optional_lines[i] and i not in diagnostic]
+        if picked is None and not unassigned:
+            unassigned = [i for i in range(len(queries)) if not optional_lines[i]]
         return CartSearchResult(
             queries=queries,
             store_summaries=summaries,
             cheapest_store=cheapest,
-            best_split=best_split,
+            best_split=self._build_split(queries, quantities, picked, shipping) if picked is not None and queries else None,
             unassigned_line_indices=unassigned if cheapest is None else [],
+            omitted_optional_line_indices=[
+                i for i in range(len(queries)) if optional_lines[i] and (picked is None or i not in picked)
+            ],
+            optimization_status=("optimal" if picked is not None else "infeasible")
+            if solution.optimal
+            else ("feasible" if picked is not None else "limit_reached"),
+            explored_nodes=solution.nodes,
+            budget=budget,
         )
 
     @staticmethod
@@ -324,7 +373,7 @@ class UnifiedSearchClient:
 
     @staticmethod
     def _line_price(product: Product, quantity: int) -> float:
-        return round(round(product.price, 2) * quantity, 2)
+        return cents(product.price) * quantity / 100
 
     def _summarize_store(
         self,
@@ -336,7 +385,21 @@ class UnifiedSearchClient:
         shipping: ShippingInfo,
     ) -> StoreCartSummary:
         store_offers = [[product for product in line if product.store == store] for line in offers]
-        picked = self._pick_cart_offers(store_offers, quantities, stock, retry_partial=True)
+        solution = solve_cart(store_offers, quantities, stock, {store: shipping}, optional=[False] * len(queries))
+        picked = (
+            solution.picked
+            if solution.picked is not None
+            else self._pick_cart_offers(store_offers, quantities, stock, retry_partial=True)
+        )
+        counts: Counter[Tuple[str, str]] = Counter()
+        for index, offer in picked.items():
+            counts[offer.store, offer.url] += quantities[index]
+        picked = {
+            index: product
+            for index, product in picked.items()
+            if counts[product.store, product.url] >= product.minimum_order_quantity
+            and counts[product.store, product.url] % product.order_multiple == 0
+        }
         items = []
         for index, (query, quantity) in enumerate(zip(queries, quantities)):
             product = picked.get(index)
@@ -407,12 +470,12 @@ class UnifiedSearchClient:
         best = self._build_split(queries, quantities, picked, shipping)
         while True:
             assignment = [picked[index].store for index in range(len(queries))]
-            store_lines = [[index for index, store in enumerate(assignment) if store == source] for source in STORE_NAMES]
+            store_lines = [[index for index, store in enumerate(assignment) if store == source] for source in shipping]
             improved = False
             for lines in (*store_lines, *([index] for index in range(len(queries)))):
                 if not lines:
                     continue
-                for destination in STORE_NAMES:
+                for destination in shipping:
                     if destination == assignment[lines[0]]:
                         continue
                     candidate = list(assignment)

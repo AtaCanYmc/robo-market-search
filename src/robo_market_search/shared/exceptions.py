@@ -53,3 +53,11 @@ class ParsingError(RoboMarketError):
     """Raised when response HTML or JSON parsing fails."""
 
     pass
+
+
+class SchemaDriftError(ParsingError):
+    """Expected product containers or embedded schema are missing or malformed."""
+
+
+class PartialResponseError(ParsingError):
+    """Some response rows could not be parsed; valid rows remain available."""

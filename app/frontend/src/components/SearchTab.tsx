@@ -23,6 +23,7 @@ import { WatchButton } from './WatchButton';
 import { AlternativeButton } from './AlternativeButton';
 import { Product } from '../types';
 import { api } from '../services/api';
+import { priceCurrency, compareOfferPrices, lowestComparablePrice } from '../search/prices';
 import { useTheme } from '../context/ThemeContext';
 
 const STORES_LIST = [
@@ -36,6 +37,20 @@ const STORES_LIST = [
 
 export const SearchTab: React.FC = () => {
   const { t } = useTheme();
+  const [stores, setStores] = useState(STORES_LIST);
+  useEffect(() => {
+    let active = true;
+    api.getProviders().then(({ providers }) => {
+      if (!active) return;
+      const discovered = providers.map((provider) => ({
+        id: provider.name, name: provider.display_name,
+        dotColor: STORES_LIST.find((store) => store.id === provider.name)?.dotColor ?? 'bg-slate-500',
+      }));
+      setStores(discovered);
+      setSelectedStores(discovered.map((store) => store.id));
+    }).catch(() => { /* Keep the built-in list while metadata is unavailable. */ });
+    return () => { active = false; };
+  }, []);
   const stockLabel = (product: Product) => {
     if (product.stock_status === 'preorder') return t('stockPreorder');
     if (product.stock_status === 'unknown' || product.stock_confirmed === false) return t('stockUnknown');
@@ -131,7 +146,7 @@ export const SearchTab: React.FC = () => {
   };
 
   const selectAllStores = () => {
-    setSelectedStores(STORES_LIST.map((s) => s.id));
+    setSelectedStores(stores.map((s) => s.id));
   };
 
   const clearStores = () => {
@@ -162,9 +177,9 @@ export const SearchTab: React.FC = () => {
     });
 
     if (sortBy === 'price_asc') {
-      list.sort((a, b) => a.price - b.price);
+      list.sort(compareOfferPrices);
     } else if (sortBy === 'price_desc') {
-      list.sort((a, b) => b.price - a.price);
+      list.sort((a, b) => compareOfferPrices(a, b, true));
     } else if (sortBy === 'name_asc') {
       list.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
     }
@@ -174,18 +189,17 @@ export const SearchTab: React.FC = () => {
 
   // Best Price calculation
   const bestPrice = useMemo(() => {
-    const inStock = filteredProducts.filter((p) => p.in_stock && p.price > 0);
-    if (inStock.length === 0) return null;
-    return Math.min(...inStock.map((p) => p.price));
+    return lowestComparablePrice(filteredProducts);
   }, [filteredProducts]);
 
   // Export helpers
   const exportAsCSV = () => {
-    const headers = ['Ürün Adı', 'Mağaza', 'Fiyat (TL)', 'Stok Durumu', 'Ürün Linki'];
+    const headers = ['Ürün Adı', 'Mağaza', 'Fiyat', 'Para Birimi', 'Stok Durumu', 'Ürün Linki'];
     const rows = filteredProducts.map((p) => [
       `"${(p.title || '').replace(/"/g, '""')}"`,
       `"${p.store}"`,
       p.price.toFixed(2),
+      priceCurrency(p),
       stockLabel(p),
       `"${p.url}"`,
     ]);
@@ -216,11 +230,11 @@ export const SearchTab: React.FC = () => {
     const lines = [
       `# Arama Sonuçları: ${query}`,
       '',
-      '| Parça Adı | Mağaza | Fiyat (TL) | Stok Durumu | Link |',
+      '| Parça Adı | Mağaza | Fiyat | Stok Durumu | Link |',
       '| :--- | :--- | :--- | :--- | :--- |',
       ...filteredProducts.map(
         (p) =>
-          `| ${(p.title || '').replace(/\|/g, '-')} | ${p.store} | ${p.price.toFixed(2)} TL | ${
+          `| ${(p.title || '').replace(/\|/g, '-')} | ${p.store} | ${p.price.toFixed(2)} ${priceCurrency(p)} | ${
             stockLabel(p)
           } | [İncele](${p.url}) |`
       ),
@@ -237,7 +251,7 @@ export const SearchTab: React.FC = () => {
 
   const copyToClipboard = () => {
     const text = filteredProducts
-      .map((p) => `${p.title} - ${p.price.toFixed(2)} TL [${p.store}] -> ${p.url}`)
+      .map((p) => `${p.title} - ${p.price.toFixed(2)} ${priceCurrency(p)} [${p.store}] -> ${p.url}`)
       .join('\n');
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -327,7 +341,7 @@ export const SearchTab: React.FC = () => {
                 {t('vendors')}
               </span>
               <span className="text-[11px] text-slate-400">
-                ({selectedStores.length}/{STORES_LIST.length})
+                ({selectedStores.length}/{stores.length})
               </span>
             </div>
 
@@ -352,7 +366,7 @@ export const SearchTab: React.FC = () => {
 
           {/* Store Toggle Chips */}
           <div className="flex items-center gap-2 flex-wrap">
-            {STORES_LIST.map((s) => {
+            {stores.map((s) => {
               const checked = selectedStores.includes(s.id);
               const count = storeCounts[s.id] ?? 0;
               return (
@@ -449,7 +463,7 @@ export const SearchTab: React.FC = () => {
               {bestPrice !== null && (
                 <div className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-medium border border-emerald-500/20">
                   <TrendingDown className="w-3.5 h-3.5" />
-                  <span>En Düşük: {bestPrice.toFixed(2)} TL</span>
+                  <span>En Düşük: {bestPrice.toFixed(2)} {priceCurrency(filteredProducts.find((p) => p.in_stock && p.price > 0) || {})}</span>
                 </div>
               )}
             </div>
@@ -561,7 +575,7 @@ export const SearchTab: React.FC = () => {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {filteredProducts.map((product, idx) => {
                     const storeNorm = (product.store || '').toLowerCase();
-                    const storeObj = STORES_LIST.find((s) => s.id === storeNorm);
+                    const storeObj = stores.find((s) => s.id === storeNorm);
                     const isLowest = Boolean(bestPrice !== null && product.in_stock && product.price > 0 && product.price === bestPrice);
 
                     return (
@@ -603,7 +617,7 @@ export const SearchTab: React.FC = () => {
                           )}
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                          {product.formatted_price || `${product.price.toFixed(2)} TL`}
+                          {product.formatted_price || `${product.price.toFixed(2)} ${priceCurrency(product)}`}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           {!product.in_stock && <AlternativeButton part={product.title || product.sku || ''} />}{' '}

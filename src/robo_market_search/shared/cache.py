@@ -4,6 +4,7 @@ SQLite and memory-backed TTL caching layer for Robo Market Search.
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from hashlib import sha256
 import json
 import os
@@ -12,6 +13,7 @@ import sqlite3
 import time
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
+from robo_market_search.shared.components import CanonicalComponent
 from robo_market_search.shared.models import Product
 
 if TYPE_CHECKING:
@@ -22,43 +24,19 @@ SOURCE_TTLS: Dict[str, int] = {"Ozdisan": 3600, "Motorobit": 3600}
 
 
 def _dump(products: List[Product]) -> str:
-    return json.dumps(
-        [
-            {
-                "name": p.name,
-                "price": p.price,
-                "currency": p.currency,
-                "url": p.url,
-                "store": p.store,
-                "image_url": p.image_url,
-                "in_stock": p.in_stock,
-                "stock_quantity": p.stock_quantity,
-                "stock_confirmed": p.stock_confirmed,
-                "stock_status": p.stock_status,
-            }
-            for p in products
-        ],
-        ensure_ascii=False,
-    )
+    return json.dumps([asdict(product) for product in products], ensure_ascii=False)
 
 
 def _load(raw: Any) -> Optional[List[Product]]:
     try:
-        return [
-            Product(
-                name=i["name"],
-                price=float(i["price"]),
-                currency=i.get("currency", "TL"),
-                url=i["url"],
-                store=i["store"],
-                image_url=i.get("image_url", ""),
-                in_stock=i.get("in_stock", True),
-                stock_quantity=i.get("stock_quantity"),
-                stock_confirmed=i.get("stock_confirmed", False),
-                stock_status=i.get("stock_status"),
-            )
-            for i in json.loads(raw)
-        ]
+        products = []
+        for value in json.loads(raw):
+            value.setdefault("stock_confirmed", False)
+            component = value.get("component")
+            if component is not None:
+                value["component"] = CanonicalComponent(**component)
+            products.append(Product(**value))
+        return products
     except Exception:
         return None
 

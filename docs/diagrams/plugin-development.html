@@ -21,11 +21,11 @@ svg { width: 100%; min-width: 960px; display: block; }
 <body><main>
 <a href="../plugin-development.md">Read the guide</a>
 <h1>Integrating a store provider</h1>
-<p>Registration enables registry lookup; unified dispatch, provider mappings and shipping rules still need integration.</p>
+<p>Imported registration drives SDK dispatch, API metadata and web search filters; provider metadata supplies shipping rules.</p>
 <div class="diagram-container">
 <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="plugin-development-title plugin-development-desc">
 <title id="plugin-development-title">Integrating a store provider</title>
-<desc id="plugin-development-desc">The diagram follows Implement BaseStore, then Import registered module, then Update interface mappings, then Offline contract tests.</desc>
+<desc id="plugin-development-desc">The diagram follows Implement BaseStore, then Import registered module, then Registry discovery, then Offline contract tests.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a1a1aa"/></marker></defs>
 <rect width="960" height="600" fill="#050507"/>
 <line x1="480" y1="136" x2="480" y2="192" stroke="#a1a1aa" stroke-width="1" marker-end="url(#arrow)"/>
@@ -44,8 +44,8 @@ svg { width: 100%; min-width: 960px; display: block; }
 <text x="296" y="217" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Import registered module</text>
 <text x="296" y="237" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">@register_store</text>
 <rect x="280" y="312" width="400" height="64" rx="6" fill="#0C0D12" stroke="#a1a1aa"/>
-<text x="296" y="337" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Update interface mappings</text>
-<text x="296" y="357" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">provider IDs + shipping + UI</text>
+<text x="296" y="337" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Registry discovery</text>
+<text x="296" y="357" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">SDK + REST + UI</text>
 <rect x="280" y="432" width="400" height="64" rx="20" fill="#0C0D12" stroke="#a1a1aa"/>
 <text x="296" y="457" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Offline contract tests</text>
 <text x="296" y="477" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">fixtures + test_store_contract.py</text>

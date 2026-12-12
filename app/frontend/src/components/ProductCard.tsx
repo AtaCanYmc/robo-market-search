@@ -21,7 +21,7 @@ const STORE_CONFIG: Record<string, { name: string; domain: string; dotColor: str
   motorobit: { name: 'Motorobit', domain: 'https://www.motorobit.com', dotColor: 'bg-amber-500' },
 };
 
-function normalizeImageUrl(url: string | undefined, store: string): string | null {
+function normalizeImageUrl(url: string | undefined, store: string, productUrl: string): string | null {
   if (!url || !url.trim()) return null;
   const trimmed = url.trim();
 
@@ -36,7 +36,8 @@ function normalizeImageUrl(url: string | undefined, store: string): string | nul
   if (trimmed.startsWith('/')) {
     const s = (store || '').toLowerCase();
     const config = STORE_CONFIG[s];
-    return config?.domain ? `${config.domain}${trimmed}` : trimmed;
+    if (config?.domain) return `${config.domain}${trimmed}`;
+    try { return new URL(trimmed, productUrl).href; } catch { return null; }
   }
 
   return trimmed;
@@ -58,7 +59,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, isBestPrice =
   const isUnknown = product.stock_status === 'unknown' || product.stock_confirmed === false;
   const isPreorder = product.stock_status === 'preorder';
   const rawImage = product.image_url;
-  const imageUrl = normalizeImageUrl(rawImage, product.store);
+  const imageUrl = normalizeImageUrl(rawImage, product.store, product.url);
   const titleClean = (product.title || '').split('||')[0].trim();
 
   const handleAddToCart = () => {
@@ -138,7 +139,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, isBestPrice =
             {t('thUnitPrice')}
           </div>
           <div className="text-base font-bold font-mono text-slate-900 dark:text-slate-100 truncate">
-            {product.formatted_price || `${product.price.toFixed(2)} TL`}
+            {product.formatted_price || `${product.price.toFixed(2)} ${product.currency || "TL"}`}
           </div>
         </div>
 

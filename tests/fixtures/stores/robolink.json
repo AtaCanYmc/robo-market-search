@@ -1,0 +1,15 @@
+{
+  "products": [
+    {
+      "name": "LM358N DIP-8",
+      "mpn": "LM358N",
+      "price": 12.5,
+      "currency": "TL",
+      "url": "/lm358n",
+      "inStock": true,
+      "stock": 10,
+      "minimumOrderQuantity": 5,
+      "orderMultiple": 5
+    }
+  ]
+}

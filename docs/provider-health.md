@@ -1,6 +1,6 @@
 # Store health dashboard
 
-Open **Mağaza Sağlığı** in the web or desktop sidebar. While the panel is open, it refreshes from `GET /api/v1/providers/health` every five seconds. The API returns the six stores even before any searches have run.
+Open **Mağaza Sağlığı** in the web or desktop sidebar. While the panel is open, it refreshes from `GET /api/v1/providers/health` every five seconds. The API returns registered stores even before any searches have run.
 
 Each store reports its circuit state and metrics from the last 100 search events observed by the API process. Unified searches, direct provider searches, and watchlist checks feed the same collector. Cache hits and market calls outside these entry points are excluded. The dashboard does not initiate marketplace traffic.
 
@@ -10,6 +10,7 @@ Each store reports its circuit state and metrics from the last 100 search events
 | `successes`, `failures`, `skipped` | Completed calls that returned normally, calls with a known terminal scraper error, and calls skipped by the circuit breaker. A valid response with no matches counts as a success. |
 | `success_rate` | Successes divided by attempted calls, on a 0–1 scale. Skipped calls are excluded. |
 | `average_latency_ms` | Mean elapsed time of attempted calls, including failures and excluding executor wait, per-store admission wait and skipped calls. |
+| `last_error_kind` | `network`, `parsing`, `schema_drift`, `partial_response`, `unknown`, or null. Partial results remain usable but count as failures. |
 | `last_outcome`, `last_attempt_at` | Latest event and latest completed attempt time in Unix seconds. |
 
 Each process admits at most two common-entry searches per store. Queued searches are not attempts until they receive a slot; guarded calls then check the current breaker state. This keeps queueing time out of scraper latency. Different stores do not share slots.

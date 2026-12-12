@@ -197,11 +197,13 @@ def test_sync_async_and_direct_provider_searches_share_the_same_limit(monkeypatc
             with lock:
                 active -= 1
 
+    fetch_fixture = search
+
     class DirectStore:
         name = "Robolink"
-        search_component = staticmethod(search)
+        search = staticmethod(fetch_fixture)
 
-    monkeypatch.setitem(api._CLIENT_MAP, "robolink", DirectStore)
+    monkeypatch.setattr(api.default_registry, "get_by_key", lambda key: DirectStore)
 
     def client():
         # Construct local fixtures without fetching store bootstrap tokens.

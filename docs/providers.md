@@ -35,6 +35,12 @@ Store clients use `curl_cffi` for TLS impersonation and parse HTML or JSON using
 
 Common search entry points share two concurrent search slots per store and per process. Queued guarded calls check their circuit breaker after admission. Direct client-class calls and constructor token discovery do not use that gate. Unified clients also emit request/product/error/result hooks. [Health telemetry](provider-health.md), [SDK](sdk.md), [plugin development](plugin-development.md).
 
+## Parser regression contracts
+
+All six parsers have sanitized HTML/JSON fixtures under [tests/fixtures/stores](../tests/fixtures/stores/README.md), replayed by [test_scraper_fixtures.py](../tests/test_scraper_fixtures.py). They are offline contract examples, not proof of current marketplace markup. JSON container validation distinguishes valid empty results from schema drift. Malformed rows are skipped while valid rows remain available and health telemetry records `partial_response`. Embedded Robo90/Motorobit schema markers that no longer match the expected structure record `schema_drift`. Unknown markup without such evidence is not automatically a confirmed failure.
+
+Provider `website`, `display_name` and `shipping` metadata feed runtime SDK/API discovery and web search store selection. [Plugin contract](plugin-development.md)
+
 <!-- explanatory-diagram:start -->
 
 ## Explanatory diagram

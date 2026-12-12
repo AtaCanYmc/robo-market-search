@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from robo_market_search.shared.components import CanonicalComponent
 from robo_market_search.shared.models import CartSearchResult, StockStatus
 
 
@@ -26,7 +27,7 @@ class ProductModel(BaseModel):
     title: str = Field(
         ..., description="Product title / name", json_schema_extra={"example": "ESP32 WiFi + Bluetooth Geliştirme Kartı"}
     )
-    price: float = Field(..., description="Product price in TRY", json_schema_extra={"example": 145.50})
+    price: float = Field(..., description="Unit price in the currency field", json_schema_extra={"example": 145.50})
     formatted_price: Optional[str] = Field(
         default=None, description="Formatted price string", json_schema_extra={"example": "145,50 TL"}
     )
@@ -46,6 +47,15 @@ class ProductModel(BaseModel):
     stock_status: StockStatus = "unknown"
     stock_confirmed: bool = False
     stock_quantity: Optional[int] = None
+    currency: str = "TL"
+    mpn: Optional[str] = None
+    manufacturer: Optional[str] = None
+    package: Optional[str] = None
+    footprint: Optional[str] = None
+    specifications: Dict[str, float] = Field(default_factory=dict)
+    component: Optional[CanonicalComponent] = None
+    minimum_order_quantity: int = 1
+    order_multiple: int = 1
 
 
 class SearchResponse(BaseModel):

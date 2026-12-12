@@ -2,13 +2,21 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import logging
 import re
-from typing import List, Optional, Set
+from typing import Any, List, Optional, Set
 
 from curl_cffi import requests
 
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
-from robo_market_search.shared.models import Product, StockStatus, parse_stock_quantity, stock_status_from_data
+from robo_market_search.shared.models import (
+    Product,
+    ShippingInfo,
+    StockStatus,
+    parse_stock_quantity,
+    stock_status_from_data,
+    vendor_metadata,
+)
+from robo_market_search.shared.parsing import product_rows
 from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.ozdisan")
@@ -17,6 +25,9 @@ logger = logging.getLogger("robo_market_search.ozdisan")
 @register_store
 class OzdisanClient(BaseStore):
     name: str = "Ozdisan"
+    display_name = "Özdisan"
+    website = "https://www.ozdisan.com"
+    shipping = ShippingInfo(50, 2000)
     capabilities: Set[StoreCapability] = {
         StoreCapability.SEARCH,
         StoreCapability.STOCK_STATUS,
@@ -107,10 +118,10 @@ class OzdisanClient(BaseStore):
             )
             resp.raise_for_status()
             data = resp.json()
-            variants = data.get("variants", [])[:limit]
+            variants = list(product_rows(data.get("variants"), name_fields=("sku",)))[:limit]
 
             # ponytail: concurrency via standard ThreadPoolExecutor up to min(limit, 5) workers
-            items_to_fetch = []
+            items_to_fetch: List[dict[str, Any]] = []
             for v in variants:
                 sku = v.get("sku", "")
                 description = v.get("description", "")
@@ -131,6 +142,7 @@ class OzdisanClient(BaseStore):
                         "name": name,
                         "url": url,
                         "image_url": image_url,
+                        "metadata": vendor_metadata(v),
                     }
                 )
 
@@ -145,6 +157,7 @@ class OzdisanClient(BaseStore):
                         store="Ozdisan",
                         in_stock=False,
                         stock_confirmed=False,
+                        **item["metadata"],
                     )
                     for item in items_to_fetch
                 ]
@@ -167,11 +180,12 @@ class OzdisanClient(BaseStore):
                         stock_quantity=quantity,
                         stock_confirmed=stock_confirmed,
                         stock_status=stock_status,
+                        **item["metadata"],
                     )
                 )
             return results
 
         except Exception as e:
             logger.error("Ozdisan aramasında hata oluştu: %s", e)
-            mark_search_failure()
+            mark_search_failure(e)
             return []

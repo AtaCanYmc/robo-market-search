@@ -2,6 +2,12 @@ export interface Product {
   title: string;
   price: number;
   formatted_price?: string;
+  currency?: string;
+  package?: string;
+  footprint?: string;
+  specifications?: Record<string, number>;
+  minimum_order_quantity?: number;
+  order_multiple?: number;
   url: string;
   image_url?: string;
   store: string;
@@ -49,6 +55,7 @@ export interface CartLine {
   query: string;
   quantity: number;
   exact_mpn?: boolean;
+  optional?: boolean;
 }
 
 export interface ShippingRule {
@@ -59,6 +66,10 @@ export interface ShippingRule {
 export interface OptimizeRequest {
   items: CartLine[];
   shipping_overrides: Record<string, ShippingRule>;
+  budget?: number;
+  max_nodes?: number;
+  exchange_rates?: Record<string, string>;
+  exchange_rate_date?: string;
 }
 
 interface CartProduct {
@@ -101,6 +112,9 @@ export interface OptimizationResponse {
     cheapest_store: CartStoreSummary | null;
     best_split: { groups: CartStoreGroup[]; grand_total: number } | null;
     unassigned_line_indices: number[];
+    omitted_optional_line_indices?: number[];
+    optimization_status?: "optimal" | "feasible" | "infeasible" | "limit_reached";
+    explored_nodes?: number;
   };
 }
 
@@ -181,4 +195,5 @@ export interface ProviderHealth {
   average_latency_ms: number | null;
   last_outcome: 'success' | 'failure' | 'skipped' | null;
   last_attempt_at: number | null;
+  last_error_kind?: "network" | "parsing" | "schema_drift" | "partial_response" | "unknown" | null;
 }

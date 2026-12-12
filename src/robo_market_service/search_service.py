@@ -6,12 +6,14 @@ fuzzy matching, deduplication, and ranking.
 
 from __future__ import annotations
 
+from dataclasses import asdict
 import difflib
 import logging
 import time
 from typing import Any, Dict, List, Optional, Set
 
 from robo_market_search.search.api import search, search_provider
+from robo_market_search.shared.components import filter_products
 from robo_market_search.shared.models import CartSearchResult, Product
 from robo_market_search.unified.client import UnifiedSearchClient
 from robo_market_service.cache import ServiceCache
@@ -73,7 +75,7 @@ class SearchService:
             similarity_penalty = (1.0 - ratio) * 200.0
             return p.price + stock_penalty + similarity_penalty
 
-        return sorted(products, key=score)
+        return sorted(products, key=lambda p: ("TRY" if p.currency.upper() == "TL" else p.currency.upper(), score(p)))
 
     def search_single(self, request: ServiceSearchRequest) -> ServiceSearchResult:
         """
@@ -87,6 +89,8 @@ class SearchService:
         providers = sorted({p.strip().lower() for p in request.providers or []})
         context: Dict[str, Any] = {
             "namespace": "service",
+            "registry": self.unified_client._cache_context(),
+            "filters": asdict(request.filters) if request.filters else None,
             "providers": providers,
             "use_synonyms": request.use_synonyms,
             "expand_synonyms": request.expand_synonyms,
@@ -124,7 +128,7 @@ class SearchService:
             all_products.extend(products_for_q)
 
         deduped = self._deduplicate_products(all_products)
-        ranked = self._rank_products(norm_q, deduped)
+        ranked = filter_products(self._rank_products(norm_q, deduped), request.filters)
 
         if self.use_cache and request.use_cache and self.cache and ranked:
             self.cache.set(norm_q, request.limit_per_store, ranked, context=context)

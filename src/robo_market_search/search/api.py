@@ -3,26 +3,12 @@ Core functional search interface for robo_market_search.
 Zero AI dependencies - direct search helper functions.
 """
 
-from typing import Dict, List, cast
+from typing import Dict, List
 
-from robo_market_search.direncnet.client import DirencnetClient
-from robo_market_search.motorobit.client import MotorobitClient
-from robo_market_search.ozdisan.client import OzdisanClient
-from robo_market_search.robo90.client import Robo90Client
-from robo_market_search.robolink.client import RobolinkClient
-from robo_market_search.robotistan.client import RobotistanClient
+from robo_market_search.providers.registry import default_registry
 from robo_market_search.shared.models import Product
 from robo_market_search.shared.provider_health import run_provider_search
 from robo_market_search.unified.client import UnifiedSearchClient
-
-_CLIENT_MAP = {
-    "robolink": RobolinkClient,
-    "robotistan": RobotistanClient,
-    "robo90": Robo90Client,
-    "direncnet": DirencnetClient,
-    "ozdisan": OzdisanClient,
-    "motorobit": MotorobitClient,
-}
 
 
 def search(query: str, limit: int = 10, use_cache: bool = True) -> List[Product]:
@@ -72,23 +58,13 @@ def search_provider(provider: str, query: str, limit: int = 10) -> List[Product]
     Returns:
         List of matching Product objects.
     """
-    key = provider.lower().strip()
-    if key not in _CLIENT_MAP:
-        raise ValueError(f"Unknown provider '{provider}'. Supported providers: {list(_CLIENT_MAP.keys())}")
-    client_cls = _CLIENT_MAP[key]
-    client = client_cls()
-
-    def fetch() -> List[Product]:
-        if key == "robotistan":
-            return cast("List[Product]", client.search_component(query, limit, 1))
-        elif key == "robo90":
-            return cast("List[Product]", client.search_component(query, 1, 1)[:limit])
-        elif key == "motorobit":
-            return cast("List[Product]", client.search_component(query, 1)[:limit])
-        else:
-            return cast("List[Product]", client.search_component(query, limit))
-
-    return run_provider_search(client.name, fetch)
+    try:
+        cls = default_registry.get_by_key(provider)
+    except KeyError:
+        raise ValueError(
+            f"Unknown provider '{provider}'. Supported providers: {[store.identifier() for store in default_registry.get_all().values()]}"
+        ) from None
+    return run_provider_search(cls.name, lambda: cls().search(query, limit))
 
 
 __all__ = ["search", "search_multiple", "search_provider"]
