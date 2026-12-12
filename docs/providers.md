@@ -33,7 +33,7 @@ Store clients use `curl_cffi` for TLS impersonation and parse HTML or JSON using
 
 `Product.stock_quantity=None` means an exact count was not reported. It is distinct from zero. `stock_confirmed` and `in_stock` must be considered when using offers for purchasing. Prices and stock can change after a search.
 
-Unified clients use per-store circuit breakers and emit request/product/error/result hooks. [Health telemetry](provider-health.md), [SDK](sdk.md), [plugin development](plugin-development.md).
+Common search entry points share two concurrent search slots per store and per process. Queued guarded calls check their circuit breaker after admission. Direct client-class calls and constructor token discovery do not use that gate. Unified clients also emit request/product/error/result hooks. [Health telemetry](provider-health.md), [SDK](sdk.md), [plugin development](plugin-development.md).
 
 <!-- explanatory-diagram:start -->
 

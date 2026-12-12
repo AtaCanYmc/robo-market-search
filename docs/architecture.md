@@ -17,6 +17,10 @@ CLI, MCP and Telegram live under the core package but require their correspondin
 
 `UnifiedSearchClient` explicitly constructs the six built-in clients and dispatches their store calls with `ThreadPoolExecutor`. Cache hits avoid store requests. Circuit breakers skip unavailable stores; completed calls feed the process-local provider-health collector. Results become `Product` objects and are sorted by price.
 
+All searches routed through `run_provider_search` share a process-local admission pool with two simultaneous searches per store. This covers synchronous/asynchronous unified search, functional provider search and watchlist checks. Different stores have separate pools. A queued call checks the breaker only after admission, so it cannot use a stale pre-wait decision. The slot is returned on success, an empty result or an exception. Executor and admission waits are excluded from provider latency.
+
+This bounds search executions rather than HTTP requests per second. Individual scrapers may make several requests within one search. Separate API workers have independent pools; direct store-class calls and constructor token discovery are outside the common admission boundary.
+
 `search_multiple` iterates queries in order; the stores within each query run concurrently. `SearchService.search_concurrent` supplies query-level concurrency. HTTP retries and TLS profiles belong to individual clients or the shared `HTTPClient`. TLS impersonation reduces fingerprint differences but does not guarantee access through a marketplace WAF.
 
 ## Caches and durable state

@@ -42,12 +42,18 @@ Foundational domain models, scraping stability, and mathematical optimization:
 - [ ] **[P1] Parametrik arama**. *Search*: Parametric search filters across component specifications (e.g., package, ratings).
 - [ ] **[P1] Provider registry refactor**. *Core*: Extend dynamic registry discovery to explicit unified-client, API, functional-provider and UI mappings. BaseStore registration already exists.
 - [ ] **[P1] Provider hata durumları**. *Core*: Extend the existing `RoboMarketError` hierarchy and provider telemetry to cover additional DOM drift and partial-response cases.
-- [ ] **[P1] Bounded concurrency**. *Core*: Per-store bounded concurrency semaphores to prevent store rate limiting and anti-bot bans.
+- [x] **[P1] Bounded concurrency**. *Core*: SDK senkron/asenkron aramaları, `search_provider` ve takip worker’ı aynı süreç içindeki mağaza başına iki arama slotunu paylaşır. Bekleyen işler slot aldıktan sonra devre kesiciyi kontrol eder; hata ve boş sonuçta slot serbest bırakılır. Kuyruk süresi mağaza gecikmesine katılmaz. [Regresyon testleri](../tests/test_provider_concurrency.py)
 - [ ] **[P1] Scraper regression fixtures**. *Testing*: Offline HTML snapshot fixtures for comprehensive scraper regression test suites.
 - [ ] **[P1] Kesin sepet optimizasyonu**. *Optimizer*: Exact mathematical optimization (Mixed-Integer Linear Programming) replacing pure heuristics for global minimum cost.
 - [ ] **[P1] Stok adedi ve MOQ**. *Optimizer*: Extend existing stock-count constraints with Minimum Order Quantities (MOQ).
 - [ ] **[P1] Bütçe kısıtlamaları**. *Optimizer*: Budget-constrained optimization prioritizing essential components and suggesting cost-effective tradeoffs.
 - [ ] **[P1] Çoklu para birimi doğruluğu**. *Domain*: Real-time exchange rate normalization (USD/EUR/TRY) for international and foreign-indexed pricing.
+
+##### İlk P1 dilimi: mağaza başına eşzamanlılık
+
+Tamamlanma sınırı arama yürütmesidir: bir süreçte aynı mağaza için en fazla iki `run_provider_search` çağrısı çalışır. Mağazalar ayrı slot havuzları kullanır; bekleyen işler sonraki boş slotu alır. Bu bir saniye başına istek kotası değildir. Ayrı API worker’ları kendi havuzlarına sahiptir; doğrudan mağaza sınıfı çağrıları ve istemci kurucularının token hazırlığı bu ortak giriş noktasının dışındadır.
+
+[Çevrimdışı testler](../tests/test_provider_concurrency.py), aynı mağazaya altı eşzamanlı çağrıda sınırı, farklı mağazaların bağımsızlığını, SDK/API girişlerinin ortak havuz kullanımını, hata sonrası slot iadesini, bekleme sonrası devre kontrolünü, tek half-open denemesini ve ölçümlerden kuyruk süresinin çıkarılmasını doğrular. Diğer P1 maddeleri açık kalır.
 
 #### P2. Market Intelligence, Workspace & Agent Intelligence
 Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:

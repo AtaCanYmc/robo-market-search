@@ -1,10 +1,10 @@
-"""Bounded, process-local telemetry for live provider searches."""
+"""Per-store search admission and bounded, process-local telemetry."""
 
 from collections import deque
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 import time
 from typing import Literal
 
@@ -12,9 +12,11 @@ from robo_market_search.shared.breaker import get_breaker
 from robo_market_search.shared.models import Product
 
 WINDOW_SIZE = 100
+MAX_CONCURRENT_SEARCHES_PER_STORE = 2
 Outcome = Literal["success", "failure", "skipped"]
 _failed_search: ContextVar[bool] = ContextVar("failed_provider_search", default=False)
 _samples: dict[str, deque[tuple[Outcome, float, float]]] = {}
+_store_slots: dict[str, BoundedSemaphore] = {}
 _lock = Lock()
 
 
@@ -36,28 +38,38 @@ def mark_search_failure() -> None:
     _failed_search.set(True)
 
 
+def _store_slot(store: str) -> BoundedSemaphore:
+    key = store.strip().casefold()
+    with _lock:
+        if key not in _store_slots:
+            _store_slots[key] = BoundedSemaphore(MAX_CONCURRENT_SEARCHES_PER_STORE)
+        return _store_slots[key]
+
+
 def run_provider_search(store: str, search: Callable[[], list[Product]], *, guarded: bool = False) -> list[Product]:
-    breaker = get_breaker(store)
-    if guarded and not breaker.allow():
-        _record(store, "skipped", 0.0)
-        return []
-    token = _failed_search.set(False)
-    started = time.perf_counter()
-    outcome: Outcome = "failure"
-    try:
-        products = search()
-        if not _failed_search.get():
-            outcome = "success"
-        return products
-    finally:
-        _failed_search.reset(token)
-        elapsed = (time.perf_counter() - started) * 1000
-        if guarded:
-            if outcome == "success":
-                breaker.record_success()
-            else:
-                breaker.record_failure()
-        _record(store, outcome, elapsed)
+    """Admit at most two searches per store, then check the breaker before fetching."""
+    with _store_slot(store):
+        breaker = get_breaker(store)
+        if guarded and not breaker.allow():
+            _record(store, "skipped", 0.0)
+            return []
+        token = _failed_search.set(False)
+        started = time.perf_counter()
+        outcome: Outcome = "failure"
+        try:
+            products = search()
+            if not _failed_search.get():
+                outcome = "success"
+            return products
+        finally:
+            _failed_search.reset(token)
+            elapsed = (time.perf_counter() - started) * 1000
+            if guarded:
+                if outcome == "success":
+                    breaker.record_success()
+                else:
+                    breaker.record_failure()
+            _record(store, outcome, elapsed)
 
 
 def _record(store: str, outcome: Outcome, elapsed: float) -> None:
