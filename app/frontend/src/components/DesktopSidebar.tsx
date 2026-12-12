@@ -55,6 +55,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     { id: 'batch', label: t('navBatch'), icon: Layers, shortcut: '⌘2' },
     { id: 'optimizer', label: t('navOptimizer'), icon: ShoppingBag, shortcut: '⌘3' },
     { id: 'agent', label: t('navAgent'), icon: Terminal, shortcut: '⌘4' },
+    { id: 'provider-health', label: t('navProviderHealth'), icon: Activity, shortcut: '' },
     { id: 'watchlist', label: t('navWatchlist'), icon: Bell, shortcut: '⌘5' },
   ];
 
@@ -120,7 +121,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
                 type="button"
-                title={`${item.label} (${item.shortcut})`}
+                aria-label={item.label}
+                aria-current={isActive ? "page" : undefined}
+                title={item.shortcut ? `${item.label} (${item.shortcut})` : item.label}
                 className={`relative w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 group cursor-pointer ${
                   isActive
                     ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold border border-blue-200/80 dark:border-blue-800/60 shadow-xs'
@@ -138,9 +141,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 {!collapsed && (
                   <>
                     <span className="flex-1 text-left truncate">{item.label}</span>
-                    <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700/60">
+                    {item.shortcut && <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700/60">
                       {item.shortcut}
-                    </kbd>
+                    </kbd>}
                   </>
                 )}
               </button>

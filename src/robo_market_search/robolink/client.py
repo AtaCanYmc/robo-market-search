@@ -9,6 +9,7 @@ from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
 from robo_market_search.shared.constants import ROBOLINK_FALLBACK_TOKEN
 from robo_market_search.shared.models import Product
+from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.robolink")
 
@@ -115,4 +116,5 @@ class RobolinkClient(BaseStore):
             return parsed_products
         except Exception as e:
             logger.error("Robolink aramasında hata oluştu: %s", e)
+            mark_search_failure()
             return []

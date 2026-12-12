@@ -10,6 +10,7 @@ from curl_cffi import requests
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
 from robo_market_search.shared.models import Product, parse_stock_quantity
+from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.direncnet")
 
@@ -156,16 +157,19 @@ class DirencnetClient(BaseStore):
 
             try:
                 response = session.get(self.base_search_url, params=params, headers=self.headers, timeout=8)
-                if response.status_code == 200:
-                    response_text = response.text
-                elif _is_cf_blocked(response.status_code, response.text):
+                if _is_cf_blocked(response.status_code, response.text):
                     logger.warning("Direncnet Cloudflare WAF / JS Challenge algılandı.")
-                    break
+                elif response.status_code == 200:
+                    response_text = response.text
             except Exception as e:
                 logger.debug("Direncnet /arama sayfa %d çekilirken hata: %s", page, e)
+                if not all_products:
+                    mark_search_failure()
                 break
 
             if not response_text:
+                if not all_products:
+                    mark_search_failure()
                 break
 
             page_found = 0

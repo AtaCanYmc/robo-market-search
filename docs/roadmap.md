@@ -108,8 +108,8 @@ Foundational domain models, scraping stability, and mathematical optimization:
 Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:
 - [x] **[P2] Fiyat ve stok geçmişi**. Kaydedilen teklifler için SQLite geçmişi ve web tablosu.
 - [x] **[P2] Uygulama içi fiyat ve stok bildirimleri**. Hedef fiyat geçişi ve yeniden stoklanma bildirimleri.
-- [ ] **[P2] Harici bildirim kanalları**. Webhook ve Telegram teslimatı.
-- [ ] **[P2] Provider health dashboard** — *Core*: Real-time telemetry dashboard on scraper health, latency, and success rates.
+- [x] **[P2] Harici bildirim kanalları**. [Webhook ve Telegram teslimatı](configuration.md#saved-offers-and-notifications).
+- [x] **[P2] Provider health dashboard** — *Core*: [Store telemetry](provider-health.md) for scraper outcomes, latency, and circuit status.
 - [x] **[P2] BOM kaydetme ve versiyonlama**. Yerel proje kayıtları, sürümleri sepette yeniden açma ve satır bazında karşılaştırma. [BOM rehberi](bom-workflow.md#bom-projelerini-kaydetme-ve-sürümleri-karşılaştırma)
 - [x] **[P2] Elektronik envanteri**. Yerel parça ve adet kayıtları, tekrarlı BOM satırlarında ortak stok paylaştırma ve yalnızca eksik adetleri sepete gönderme. [Envanter rehberi](bom-workflow.md#envanterdeki-parçaları-sepetten-düşme)
 - [x] **[P2] Teslimatı envantere işleme**. Mağaza siparişini kaydetme, satır bazında kısmi teslimat, bakiye kontrolü ve tekrar işlemeyi önleme. [Teslimat rehberi](bom-workflow.md#teslim-alınan-siparişi-envantere-ekleme)
@@ -157,7 +157,7 @@ Cross-platform SDKs, global marketplace integration, and multi-objective solvers
   - Real-time token streaming from LLM providers (OpenAI, Anthropic, Gemini, Groq, Ollama).
 - **Price Alerting**:
   - Available in the web watchlist and REST API. [Watchlist contract](api.md#saved-offers-and-notifications)
-  - Planned delivery through webhooks and Telegram.
+  - Optional signed webhook and Telegram delivery configured by the API operator.
 
 #### v2.0.0: Advanced Component Graph & Enterprise Features
 - **Component Equivalence Graph**:

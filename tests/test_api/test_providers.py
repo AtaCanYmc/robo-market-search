@@ -53,3 +53,21 @@ def test_search_specific_provider_valid(mock_search_provider):
     assert data["provider"] == "robotistan"
     assert data["count"] == 1
     assert data["products"][0]["title"] == "ESP32 Board"
+
+
+def test_health_reports_live_calls_without_active_probes(monkeypatch):
+    from robo_market_search.shared import provider_health
+    from robo_market_search.shared.provider_health import run_provider_search
+
+    monkeypatch.setattr(provider_health, "_samples", {})
+    response = client.get("/api/v1/providers/health")
+    assert response.headers["cache-control"] == "no-store"
+    assert len(response.json()) == 6
+    assert all(row["success_rate"] is None for row in response.json())
+
+    assert run_provider_search("Robotistan", list) == []
+    records = client.get("/api/v1/providers/health").json()
+    robotistan = next(row for row in records if row["provider"] == "robotistan")
+    assert robotistan["successes"] == 1
+    assert robotistan["success_rate"] == 1
+    assert robotistan["last_attempt_at"] is not None

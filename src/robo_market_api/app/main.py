@@ -16,6 +16,7 @@ from robo_market_api.app.core.config import settings
 from robo_market_api.app.core.errors import register_exception_handlers
 from robo_market_api.app.core.logging import setup_logging
 from robo_market_api.app.middleware.logging import RequestLoggingMiddleware
+from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_api.app.services.watchlist import Watchlist
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,7 @@ logger = logging.getLogger(__name__)
 async def poll_watchlist(watchlist: Watchlist) -> None:
     while True:
         try:
+            await asyncio.to_thread(watchlist.deliver_due)
             await asyncio.to_thread(watchlist.check_due)
         except sqlite3.Error:
             logger.exception("Could not process the watchlist")
@@ -33,7 +35,12 @@ async def poll_watchlist(watchlist: Watchlist) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        watchlist = Watchlist(settings.ROBO_WATCH_DB_PATH, settings.ROBO_WATCH_INTERVAL_SECONDS)
+        delivery = WatchDelivery.from_settings(settings)
+    except ValueError as exc:
+        logger.error("Watch notification delivery disabled: %s", exc)
+        delivery = None
+    try:
+        watchlist = Watchlist(settings.ROBO_WATCH_DB_PATH, settings.ROBO_WATCH_INTERVAL_SECONDS, delivery)
     except (OSError, sqlite3.Error):
         logger.exception("Could not initialize the watchlist database")
         app.state.watchlist = None

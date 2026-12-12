@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Search,
   Bell,
+  Activity,
   Layers,
   ShoppingBag,
   Terminal,
@@ -41,6 +42,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
     batch: { title: t('navBatch'), icon: Layers },
     optimizer: { title: t('navOptimizer'), icon: ShoppingBag },
     agent: { title: t('navAgent'), icon: Terminal },
+    'provider-health': { title: t('navProviderHealth'), icon: Activity },
     watchlist: { title: t('navWatchlist'), icon: Bell },
   };
 

@@ -167,3 +167,15 @@ export interface AlternativesResponse {
     offers: { store: string; title: string; url: string; price: number; stock_quantity: number | null }[];
   }[];
 }
+
+export interface ProviderHealth {
+  provider: string;
+  circuit: 'closed' | 'open' | 'half_open';
+  successes: number;
+  failures: number;
+  skipped: number;
+  success_rate: number | null;
+  average_latency_ms: number | null;
+  last_outcome: 'success' | 'failure' | 'skipped' | null;
+  last_attempt_at: number | null;
+}
