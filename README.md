@@ -158,6 +158,8 @@ robo-agent run "ESP32 ile sıcaklık takip cihazı" --provider mock
 
 Mock sağlayıcı harici LLM çağrısı yapmaz; tam ajan çalışması yine mağazaları arayabilir. Kendi anahtarınızı kullanmak için [CLI ve BYOK ayarlarına](docs/configuration.md#agent-cli-credentials) bakın.
 
+Ajanın kesilen planlamasını `--checkpoint proje.checkpoint.json --resume` ile sürdürebilirsiniz. İlk çalışmada yalnızca `--checkpoint` verin. [SDK/CLI checkpoint rehberi](src/robo_market_agent/README.md#kesilen-çalışmadan-devam-etme)
+
 ### Web ve masaüstü
 
 React/Vite arayüzü tekli ve toplu arama, sepet, ajan, envanter, teklif takibi ve mağaza sağlığı ekranlarını içerir. Tauri masaüstü paketleri aynı arayüzü kullanır. [Çalıştırma ve derleme](app/README.md)
@@ -187,9 +189,11 @@ Sepet çözücüsü adet, stok, MOQ, paket katı, kargo ve isteğe bağlı satı
 
 Web arayüzünde CSV, TSV ve KiCad BOM XML dosyalarını içe aktarın; elinizdeki envanteri düşüp eksik adetler için satın alma planı oluşturun. Önerilen planı ürün bağlantıları, adetler ve kargo toplamlarıyla mağaza bazında CSV olarak indirebilirsiniz.
 
-BOM sürümleri, envanter, teslimatlar ve iadeler tarayıcı profilinde tutulur. Teklif takibi, fiyat/stok geçmişi ve bildirimler API sunucusundaki SQLite dosyasında saklanır; kontroller sunucu çalıştığı sürece devam eder. Alternatif parça kataloğu seçili 74HC595 ve 74HC14 varyantlarıyla sınırlıdır.
+BOM sürümleri, envanter, teslimatlar ve iadeler tarayıcı profilinde tutulur. Teklif takibi, fiyat/stok geçmişi ve bildirimler API sunucusundaki SQLite dosyasında saklanır; kontroller sunucu çalıştığı sürece devam eder. Alternatif parça kataloğu seçili 74HC595, 74HC14, 74HC00 ve 74HC04 varyantlarıyla sınırlıdır.
 
 [BOM’dan satın alma listesine](docs/bom-workflow.md) · [bom-sourcing ve bomTR entegrasyonları](docs/integrations.md)
+
+Açık devre bağlantıları için AI içermeyen DC kural kontrolü, PDF/OCR veri sayfası çıkarımı ve ortogonal şema görsellerinden incelemeli bağlantı önerileri SDK ile REST üzerinden kullanılabilir. [Mühendislik sözleşmeleri](docs/sdk.md#deterministic-circuit-checks)
 
 ## Mimari
 

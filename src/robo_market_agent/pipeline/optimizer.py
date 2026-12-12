@@ -25,10 +25,10 @@ class ShoppingOptimizerStep(BasePipelineStep[List[ComponentSearchResult], Optimi
         super().__init__(llm_provider)
         self.search_service = search_service
 
-    def execute(self, input_data: List[ComponentSearchResult]) -> OptimizationResult:
+    def execute(self, input_data: List[ComponentSearchResult], *, use_cache: bool = True) -> OptimizationResult:
         queries = [item.component.name for item in input_data]
         cart_res = self.search_service.cart_search(
-            queries, limit_per_store=5, quantities=[item.component.quantity for item in input_data]
+            queries, limit_per_store=5, quantities=[item.component.quantity for item in input_data], use_cache=use_cache
         )
 
         # Check if single store option covers all items

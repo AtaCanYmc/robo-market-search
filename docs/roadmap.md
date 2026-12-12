@@ -70,11 +70,15 @@ Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:
 - [x] **[P2] Envanter hareket geçmişi**. Teslimat, iade ve manuel stok değişikliklerinin parça bazında tarih, referans ve adet dökümü, parça ve tarih filtreli CSV. [Hareket geçmişi rehberi](bom-workflow.md#envanter-hareket-geçmişini-inceleme)
 - [x] **[P2] BOM aktarımı ve sepet dışa aktarımı**. CSV, TSV ve KiCad BOM XML içe aktarımı, sütun eşleme ve önerilen sepetin mağaza bazında CSV çıktısı. [BOM rehberi](bom-workflow.md)
 - [x] **[P2] Agent SSE streaming**. *Agent*: BOM stage progress and provider output via [SSE](api.md#stream-a-bom).
-- [ ] **[P2] Agent checkpoint**. *Agent*: Resumable execution checkpoints for complex multi-step hardware research pipelines.
-- [ ] **[P2] Datasheet intelligence**. *Agent*: Automated extraction of electrical ratings, pinouts, and application circuits from vendor datasheets.
-- [ ] **[P2] Deterministik uyumluluk motoru**. *Agent*: Rule-based validation engine for voltage levels, logic compatibility, and pinouts.
+- [x] **[P2] Agent checkpoint**. SDK/CLI’de sürümlü, atomik ve kilitli yerel planlama kaydı. Tamamlanan gereksinim, BOM ve uyumluluk adımlarından devam eder; mağaza araması ve sepet hesabı önbellek atlanarak tekrarlanır. Farklı proje/model/prompt/şema ve bozuk kayıtlar reddedilir. [Kullanım ve sınırlar](../src/robo_market_agent/README.md#kesilen-çalışmadan-devam-etme) · [Kesinti ve kayıt regresyonları](../tests/test_agent_checkpoints.py)
+- [x] **[P2] Datasheet intelligence**. Metin ve PDF katmanı, taranmış sayfa OCR’ı, sayfa/satır/token kanıtı ve sınırlı ortogonal şema tel çıkarımı. Bağlantı önerileri açık kullanıcı incelemesiyle devreye aktarılır; belirsiz etiket, noktasız kesişim, eksik elektrik verisi ve desteklenmeyen görseller otomatik onaylanmaz. [SDK ve sınırlar](sdk.md#pdf-ocr-and-schematic-images) · [PDF/OCR testleri](../tests/test_document_inputs.py) · [Şema testleri](../tests/test_schematic_extraction.py)
+- [x] **[P2] Deterministik uyumluluk motoru**. Açık DC bağlantıları için besleme, pin yönü, lojik HIGH/LOW, giriş gerilim zarfı ve toplam çıkış akımı kuralları. Eksik veri unknown, hata incompatible döner; SDK ajanı kural hatasını LLM sonucuyla bastıramaz. [Testler](../tests/test_circuit_rules.py) · [REST](api.md#deterministic-engineering-endpoints)
 - [x] **[P2] Veri sayfası temelli sınırlı alternatif kataloğu**. Belirli 74HC595 ve 74HC14 varyantlarını karşılaştırma ve seçilen alternatifi sepete uygulama.
-- [ ] **[P2] Bileşen alternatif kapsamını genişletme**. Daha fazla bileşen ailesi ve işlevsel alternatifler.
+- [x] **[P2] Bileşen alternatif kapsamını genişletme**. 74HC00 NAND ve 74HC04 inverter için TI/Nexperia SOIC-14 ve TSSOP-14 varyantları, ambalaj alias’ları ve mevcut doğrulanmış teklif/sepet akışına entegrasyon. Aile/paket/HC-HCT ayrımı korunur. [Kaynaklar](../src/robo_market_service/README.md#mühendislik-verisi-ve-kaynaklar)
+
+##### P2 geliştirme durumu
+
+Checkpoint dilimi SDK ve CLI için tamamlandı. JSON/SSE sunucu işlerini kalıcı olarak sürdürme bu sözleşmeye dahil değildir. Kural motoru ve katalog genişletmesi tamamlandı. PDF/OCR ve ortogonal görsel bağlantı çıkarımı da tanımlı sınırlarıyla tamamlandı. Bu kapanış; genel sembol tanıma, eğik/el çizimi şemalar, OCR hatalarının otomatik düzeltilmesi veya koşullu elektrik tablolarının otomatik garanti verisine dönüştürülmesi anlamına gelmez. [Metin çıkarımı testleri](../tests/test_datasheet_extraction.py) · [API/katalog entegrasyonu](../tests/test_engineering_api.py)
 
 #### P3. Global Ecosystem, Extended Platforms & Advanced Solvers
 Cross-platform SDKs, global marketplace integration, and multi-objective solvers:

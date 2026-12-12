@@ -140,22 +140,26 @@ class SearchService:
             total_found=len(ranked),
         )
 
-    def search_concurrent(self, queries: List[str], limit_per_store: int = 5) -> Dict[str, ServiceSearchResult]:
+    def search_concurrent(
+        self, queries: List[str], limit_per_store: int = 5, *, use_cache: bool = True
+    ) -> Dict[str, ServiceSearchResult]:
         """
         Search multiple component queries concurrently.
         """
         results: Dict[str, ServiceSearchResult] = {}
         for q in queries:
-            req = ServiceSearchRequest(query=q, limit_per_store=limit_per_store)
+            req = ServiceSearchRequest(query=q, limit_per_store=limit_per_store, use_cache=use_cache)
             results[q] = self.search_single(req)
         return results
 
     search_multiple = search_concurrent
 
     def cart_search(
-        self, queries: List[str], limit_per_store: int = 5, *, quantities: Optional[List[int]] = None
+        self, queries: List[str], limit_per_store: int = 5, *, quantities: Optional[List[int]] = None, use_cache: bool = True
     ) -> CartSearchResult:
         """
         Calculate overall store options and split combinations using UnifiedSearchClient.
         """
-        return self.unified_client.cart_search(queries, limit_per_store=limit_per_store, quantities=quantities)
+        return self.unified_client.cart_search(
+            queries, limit_per_store=limit_per_store, quantities=quantities, use_cache=use_cache
+        )

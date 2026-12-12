@@ -130,6 +130,136 @@ Every required line must be filled. Within the TRY budget, the solver first maxi
 
 `ExchangeRates(as_of, try_per_unit, source)` accepts explicit positive Decimal rates. `fetch_tcmb()` reads [TCMB's daily XML bulletin](https://www.tcmb.gov.tr/kurlar/today.xml), using `ForexSelling / Unit`, and rejects snapshots older than seven days or dated in the future. Core never fetches rates implicitly. Converted offers retain `original_price`, `original_currency`, `exchange_rate` and `exchange_rate_date`; TRY unit prices round half-up to kuruş before quantity multiplication. Missing rates fail the conversion. Without a snapshot, foreign-currency offers remain searchable but are excluded from TRY carts.
 
+## Agent planning checkpoints
+
+`RoboMarketAgent.run(description, checkpoint_path=Path("project.checkpoint.json"))` creates an opt-in local planning checkpoint. Use the same arguments with `resume=True` after interruption. Completed requirements, BOM and compatibility stages are reused; search, normalization, cart optimization and reporting run again with marketplace caches bypassed. An interrupted LLM stage restarts rather than resuming its token stream.
+
+`CheckpointError` reports a missing, corrupt, incompatible, existing-new-run or locked checkpoint. Project text and provider/model options must match. No checkpoint is created by default. [SDK/CLI examples and storage contract](../src/robo_market_agent/README.md#kesilen-çalışmadan-devam-etme)
+
+## Deterministic circuit checks
+
+The AI-free `robo_market_service.circuit` module checks an explicitly supplied DC signal graph. References are project-local identifiers, and MPNs must resolve in the reviewed catalog.
+
+```python
+from robo_market_service.circuit import CircuitPart, CircuitSpec, SignalConnection, evaluate_circuit
+
+circuit = CircuitSpec(
+    parts=[CircuitPart("U1", "SN74HC00D", supply_v=12), CircuitPart("U2", "74HC00D", supply_v=5)],
+    connections=[SignalConnection("U1", 3, "U2", 1)],
+)
+report = evaluate_circuit(circuit)
+print(report.status)  # incompatible: U1 supply is outside the reviewed range
+```
+
+`LogicLevels` describes caller-supplied guaranteed limits at `at_supply_v`: `vil_max_v`, `vih_min_v`, `vol_max_v`, `voh_min_v`, `input_min_v`, `input_max_v`, `output_min_v`, `output_max_v`, `max_output_ma`. Missing limits or unknown parts yield `unknown`; they never receive a passing default. These values must describe the actual load, temperature and operating point. The engine checks their consistency, not their authenticity. It does not interpolate a datasheet table or infer a threshold from a part family name.
+
+`SignalConnection.current_ma` is an upper load bound. Fanout loads are summed per output pin. Power pins used as signal pins, invalid directions, multiple active drivers, supply violations and incompatible voltage bounds produce errors. `compatible` means the provided DC checks passed; timing, grounding, transients, thermal behavior, high-impedance enable states and PCB design are outside this model. Use at most 100 unique part references and 500 unique signal connections.
+
+`RoboMarketAgent.run(description, circuit=circuit)` attaches a `compatibility_report.deterministic` result. A rule failure or unknown result cannot be overridden by an LLM pass. Without a supplied circuit this field is null and the existing BOM assessment remains LLM-based. Checkpoint identities include the supplied circuit so changed wiring cannot reuse an earlier assessment.
+
+![Independent evidence and circuit paths](diagrams/engineering.svg)
+
+<details>
+<summary>Engineering flow as Mermaid</summary>
+
+```mermaid
+flowchart TD
+    P[PDF / raster / text] --> E[Native text or local OCR + field extraction]
+    C[Reviewed catalog] --> E
+    E --> F[Hash + page / line / token evidence]
+    I[Schematic image] --> W[Orthogonal wire proposals]
+    W --> V[Explicit selected-net review]
+    C --> V
+    V --> R[DC checks + report]
+```
+
+</details>
+
+[Standalone engineering diagram](diagrams/engineering.html)
+
+## Datasheet text extraction
+
+```python
+from pathlib import Path
+from robo_market_service.datasheets import extract_datasheet
+
+# Offline parser example from this checkout, using synthetic test text:
+text = Path("tests/fixtures/datasheets/hc00-text.txt").read_text()
+facts = extract_datasheet(text, "SN74HC00D", "https://www.ti.com/lit/ds/symlink/sn74hc00.pdf")
+print(facts.status, facts.min_supply_v, facts.pinout, facts.evidence)
+```
+
+The input must name an exact catalog MPN and its matching manufacturer URL. The URL is provenance metadata and is never fetched. Supply limits are read only from a recognized recommended-conditions section; absolute-maximum rows are excluded. Recognized pin-function rows and application figure/section references retain their original one-based line numbers. The response includes the UTF-8 text SHA-256, evidence and missing/conflicting fields. Returned facts are checked against the reviewed catalog and never modify it.
+
+`complete` covers the three supported outputs: supply range, pin map and application reference. It does not certify the entire document or a usable application circuit. Unsupported layouts return `partial`; disagreement returns `conflict`. Text is limited to 200,000 characters; lines longer than 1,000 characters are skipped. PDF and image input are available through the additional document APIs below. Unreviewed parts and automatic import of conditional electrical tables remain outside this slice. A supplied URL does not authenticate the supplied text.
+
+## PDF, OCR and schematic images
+
+Install the optional Python tools and a local Tesseract engine. The `documents` extra is also included in `[all]`; the base SDK dependencies stay unchanged.
+
+```sh
+pip install "robo-market-search[documents]"
+# macOS:
+brew install tesseract
+# Debian/Ubuntu:
+# sudo apt-get install tesseract-ocr tesseract-ocr-eng
+```
+
+```python
+from pathlib import Path
+from robo_market_service.datasheets import extract_pdf_datasheet
+from robo_market_service.schematics import PinAnchor, extract_schematic, circuit_from_review
+from robo_market_service.circuit import CircuitPart, evaluate_circuit
+
+# Runnable offline fixtures from this checkout:
+result = extract_pdf_datasheet(
+    Path("tests/fixtures/documents/native.pdf").read_bytes(),
+    "SN74HC00D", "https://www.ti.com/lit/ds/symlink/sn74hc00.pdf",
+)
+print(result.document.source_sha256, result.page_evidence, result.review_required)
+
+proposal = extract_schematic(
+    Path("tests/fixtures/documents/wire.png").read_bytes(),
+    anchors=[PinAnchor("U1", 3, 80, 200), PinAnchor("U2", 1, 560, 200)],
+    use_ocr=False,
+)
+# Inspect the source image and proposal before explicitly accepting net index 0:
+circuit = circuit_from_review(proposal, [
+    CircuitPart("U1", "SN74HC00D", 5), CircuitPart("U2", "74HC00D", 5),
+], accepted_nets=[0])
+print(evaluate_circuit(circuit).status)  # unknown: no guaranteed logic/load limits supplied
+```
+
+### PDF and OCR contract
+
+`read_pdf(bytes, pages=None, ocr="auto")` in `robo_market_service.documents` reads selectable text first. Auto mode OCRs a page containing fewer than 20 alphanumeric characters. Use `always` for image-heavy pages with a misleading text footer, or `never` to disable OCR. Tesseract uses the installed English model. The original PDF hash, original one-based page numbers, native/OCR/empty method, token rectangles and 0–100 confidence values are retained. Every OCR result requires review, even when its extracted fields agree with the catalog. Part-number O/0 mistakes are not silently repaired.
+
+`extract_pdf_datasheet` maps existing text-field evidence back to page and local line numbers. Its text hash describes the joined extracted text; `document.source_sha256` describes the original PDF bytes. Unsupported text still returns the document, with null facts and a warning. Source URLs remain metadata and are not downloaded.
+
+PDFium runs in an isolated Python subprocess because it is not thread-safe. Each subprocess has a 30-second limit. OCR subprocesses have a maximum of 20 seconds per image; a PDF OCR job has a 90-second deadline. A process admits at most two PDF jobs and two OCR jobs. Missing optional tools or occupied worker slots produce explicit errors. Normal completion and handled failures clean up temporary input files; there is no upload database.
+
+| Bound | Contract |
+| --- | --- |
+| Upload | At most 8 MiB of PDF, single-frame PNG or JPEG |
+| PDF size | At most 200 total pages; process up to 20 unique selected pages per call |
+| Default selection | First 20 pages; omitted pages are reported and require review |
+| Raster | 144 DPI for PDF rendering; at most four million pixels per page/image and 40 million rendered pixels per PDF call |
+| Text/OCR | At most 200,000 combined text characters and 5,000 OCR tokens per image |
+
+Encrypted, malformed or excessive PDFs are rejected. Passwords, remote input URLs and server filesystem paths are not accepted by the REST inputs. This is document extraction, not arbitrary PDF form or script execution.
+
+### Image-to-net proposals
+
+`extract_schematic` traces straight horizontal/vertical dark wires on a light background. A T junction connects; a four-way crossing joins only when a dark junction dot is detected. An undotted crossing keeps horizontal and vertical nets separate and adds a warning. Gaps and diagonal paths are not bridged.
+
+For automatic pin observations, use legible `U1.3`, `U1:3`, `R1.1`, `Q1.2` or `J1.1` tags above their wires. OCR confidence below 60 is ignored. Duplicate labels or equally close independent nets remain unresolved. Arbitrary component symbols and separate reference/pin labels are not recognized as device identities. Supply explicit `PinAnchor(ref, pin, x, y)` values when tags are absent or ambiguous. Anchor snapping is limited to 8 pixels; OCR tag snapping to 32 pixels. All coordinates refer to original image pixels.
+
+`symbol_masks=[ImageRegion(left, top, width, height)]` removes component bodies from wire tracing so a rectangle is not treated as a conductive path. Include symbol bodies and non-wire graphic regions that could connect pins. OCR text boxes are masked automatically. No symbol masks produces a warning; this is never a fully automatic schematic verifier. Limits are 200 pin observations, 100 masks, 1,000 wire segments and 2,000 ambiguous crossings. Dense, oblique, handwritten or low-resolution diagrams can remain partial or be rejected for cropping.
+
+`extract_pdf_schematic(pdf_bytes, page, ...)` runs the same analysis on a rendered PDF page and preserves the PDF hash, page number and 144-DPI coordinate basis. `render_pdf_page` returns that page as PNG bytes for inspection. A proposal always has `review_required` status when nets exist, or `partial` otherwise; neither means an electrical pass.
+
+`circuit_from_review` requires explicit zero-based accepted net indices and a caller-supplied mapping from references to exact catalog parts. Each accepted signal net must have exactly one catalog output and at least one input. Unknown parts, power pins and multiple drivers are rejected. Voltage/current guarantees are never inferred from pixels. The returned connections have unknown load current; supply the reviewed limits and load bounds before running a complete DC check. Stateless REST review does not authenticate the supplied proposal as an untampered image result.
+
 <!-- explanatory-diagram:start -->
 
 ## Explanatory diagram

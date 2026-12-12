@@ -20,9 +20,9 @@ class ComponentSearcherStep(BasePipelineStep[BOM, List[ComponentSearchResult]]):
         super().__init__(llm_provider)
         self.search_service = search_service
 
-    def execute(self, input_data: BOM) -> List[ComponentSearchResult]:
+    def execute(self, input_data: BOM, *, use_cache: bool = True) -> List[ComponentSearchResult]:
         queries = [comp.name for comp in input_data.components]
-        service_results = self.search_service.search_concurrent(queries, limit_per_store=5)
+        service_results = self.search_service.search_concurrent(queries, limit_per_store=5, use_cache=use_cache)
 
         results: List[ComponentSearchResult] = []
         for comp in input_data.components:

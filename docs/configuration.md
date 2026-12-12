@@ -39,6 +39,18 @@ REST agent analysis and BOM generation use `SearchService(use_cache=False)` so L
 
 REST cart calculations and watchlist checks obtain fresh store results. For an SDK call requiring fresh results, set `use_cache=False` on the client or supported call.
 
+## Optional document tools
+
+`[documents]` installs Pillow and pypdfium2; `[all]` includes them too. The base package and `[api]` do not require these libraries. Install a local `tesseract` executable with English language data for OCR. It is discovered on `PATH`; the REST API cannot select an arbitrary executable or input filesystem path. No OCR/API key is required. Missing optional tools return HTTP 503 on document routes while other routes remain available.
+
+PDF parsing/rendering uses a subprocess per job, with two admitted PDF jobs per API process. OCR admits two local subprocesses independently and sets `OMP_THREAD_LIMIT=1`. Fixed byte, pixel, page, text and time limits are listed in the [document SDK contract](sdk.md#pdf-ocr-and-schematic-images). Inputs use private temporary directories and are removed on normal completion or handled failure. No upload store or remote document fetch is configured. The PyInstaller sidecar dispatches PDF worker subprocesses through a private startup flag and collects the optional PDF/Pillow libraries at build time; Tesseract remains an external runtime tool.
+
+## Local agent checkpoints
+
+`RoboMarketAgent.run(..., checkpoint_path=...)` and CLI `--checkpoint PATH` explicitly select a local JSON path. There is no checkpoint environment setting. Completed planning outputs are plaintext and may contain project details. Provider credentials and raw endpoint settings are excluded; identity settings are hashed. POSIX-created checkpoint files use mode `0600`; Windows uses the directory's ACL. Atomic replacement retains the previous completed stage if writing fails.
+
+A sibling `.lock` file supplies process exclusion and may remain after completion. Do not remove it while a run is active. Both files can be deleted after the run ends. The example suffixes `*.checkpoint.json` and `*.checkpoint.json.lock` are ignored by Git. REST JSON/SSE has no local checkpoint path option. [Resume contract](../src/robo_market_agent/README.md#kesilen-çalışmadan-devam-etme)
+
 ## Saved offers and notifications
 
 | Variable | Default | Purpose |

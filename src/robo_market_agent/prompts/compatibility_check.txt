@@ -10,3 +10,5 @@ Identify issues such as:
 4. Impossible combinations or missing connectors/cables.
 
 Respond ONLY with a JSON object conforming to the CompatibilityReport schema.
+
+The deterministic field is reserved for the rule engine. Return null for it; do not claim that a netlist or electrical limits were verified by deterministic rules.

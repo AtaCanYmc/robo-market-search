@@ -16,6 +16,7 @@ from rich.table import Table
 import typer
 
 from robo_market_agent import RoboMarketAgent
+from robo_market_agent.checkpoints import CheckpointError
 from robo_market_agent.providers import (
     AnthropicProvider,
     DeepSeekProvider,
@@ -210,10 +211,14 @@ def run(
         None, "--model", "-m", help="Model adı (Örn: gpt-4o, deepseek-chat, llama-3.3-70b-versatile)"
     ),
     no_cache: bool = typer.Option(False, "--no-cache", help="Arama önbelleğini (cache) devre dışı bırakır"),
+    checkpoint: Optional[Path] = typer.Option(None, "--checkpoint", help="Planlama adımlarını bu yerel dosyaya kaydet"),
+    resume: bool = typer.Option(False, "--resume", help="--checkpoint dosyasındaki tamamlanmış planlamadan devam et"),
 ):
     """
     Donanım projenizi analiz eder, Malzeme Listesini (BOM) çıkartır, uyumluluğu denetler ve en ucuz sepet kombinasyonunu hesaplar.
     """
+    if resume and checkpoint is None:
+        raise typer.BadParameter("--resume için --checkpoint PATH gerekir")
     config = _load_config()
     default_prov = config.get("default_provider")
     if not provider:
@@ -239,7 +244,11 @@ def run(
     agent = RoboMarketAgent(llm_provider=llm_provider, search_service=search_service)
 
     with console.status("[bold green]Proje analiz ediliyor, BOM oluşturuluyor ve mağazalar taranıyor...[/bold green]"):
-        report = agent.run(prompt)
+        try:
+            report = agent.run(prompt, checkpoint_path=checkpoint, resume=resume)
+        except CheckpointError as exc:
+            console.print(f"[red]Checkpoint hatası:[/red] {exc}")
+            raise typer.Exit(code=1) from exc
 
     # 1. Proje Gereksinimleri
     console.print("\n[bold yellow]📌 1. Proje Gereksinimleri[/bold yellow]")

@@ -1,0 +1,24 @@
+SN74HC00D
+6.1 Absolute Maximum Ratings
+VCC Supply voltage 0 0 7 V
+6.3 Recommended Operating Conditions
+MIN NOM MAX UNIT
+VCC Supply voltage 2 5 6 V
+6.4 Thermal Information
+Table 5-1. Pin Functions
+1A 1 2 Input
+1B 2 3 Input
+1Y 3 4 Output
+2A 4 6 Input
+2B 5 8 Input
+2Y 6 9 Output
+GND 7 10 Ground
+3Y 8 12 Output
+3A 9 13 Input
+3B 10 14 Input
+4Y 11 16 Output
+4A 12 18 Input
+4B 13 19 Input
+VCC 14 20 Supply
+9.2 Typical Application
+Figure 9-1. Typical Application Diagram

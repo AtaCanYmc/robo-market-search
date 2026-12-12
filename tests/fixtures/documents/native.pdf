@@ -1,0 +1,79 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [4 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 683 >>
+stream
+BT /F1 12 Tf 36 760 Td 18 TL
+(SN74HC00D) Tj
+T*
+(6.1 Absolute Maximum Ratings) Tj
+T*
+(VCC Supply voltage 0 0 7 V) Tj
+T*
+(6.3 Recommended Operating Conditions) Tj
+T*
+(MIN NOM MAX UNIT) Tj
+T*
+(VCC Supply voltage 2 5 6 V) Tj
+T*
+(6.4 Thermal Information) Tj
+T*
+(Table 5-1. Pin Functions) Tj
+T*
+(1A 1 2 Input) Tj
+T*
+(1B 2 3 Input) Tj
+T*
+(1Y 3 4 Output) Tj
+T*
+(2A 4 6 Input) Tj
+T*
+(2B 5 8 Input) Tj
+T*
+(2Y 6 9 Output) Tj
+T*
+(GND 7 10 Ground) Tj
+T*
+(3Y 8 12 Output) Tj
+T*
+(3A 9 13 Input) Tj
+T*
+(3B 10 14 Input) Tj
+T*
+(4Y 11 16 Output) Tj
+T*
+(4A 12 18 Input) Tj
+T*
+(4B 13 19 Input) Tj
+T*
+(VCC 14 20 Supply) Tj
+T*
+(9.2 Typical Application) Tj
+T*
+(Figure 9-1. Typical Application Diagram) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000000311 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+1045
+%%EOF

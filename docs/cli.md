@@ -139,6 +139,10 @@ robo-agent "IoT Meteoroloji İstasyonu" --provider mock
 - `-u, --base-url TEXT`: Özel veya OpenAI uyumlu Base URL (`https://openrouter.ai/api/v1`, `http://localhost:11434/v1`, vb.).
 - `-m, --model TEXT`: Model adı (`gpt-4o`, `deepseek-chat`, `claude-3-5-sonnet-latest`, `llama-3.3-70b-versatile`).
 - `--no-cache`: Arama servis önbelleğini devre dışı bırakarak taze sorgu atar.
+- `--checkpoint PATH`: Tamamlanan gereksinim, BOM ve uyumluluk adımlarını yeni yerel dosyaya kaydeder.
+- `--resume`: `--checkpoint PATH` ile aynı proje ve sağlayıcı/model seçeneklerinden devam eder. Var olan dosyayı yeni çalışmayla ezmek yerine farklı bir yol seçin.
+
+Checkpoint çalışmaları mağaza araması ve sepet hesabında önbelleği atlar; fiyat ve stok checkpoint’ten yüklenmez. [Dosya saklama, kilit ve hata davranışı](../src/robo_market_agent/README.md#kesilen-çalışmadan-devam-etme).
 
 ---
 

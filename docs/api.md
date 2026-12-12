@@ -180,7 +180,7 @@ When the operator enables delivery for a watchlist, the same event is queued for
 }
 ```
 
-Omit `supply_v` to require candidates to cover the reference’s full recommended supply range. `required_quantity` defaults to 1. The response contains `reference`, an array of `candidates` with their datasheet URLs and normalized pin functions, and `uncertainties` covering design checks that depend on the actual circuit. The catalog includes selected 74HC595 and 74HC14 order codes.
+Omit `supply_v` to require candidates to cover the reference’s full recommended supply range. `required_quantity` defaults to 1. The response contains `reference`, an array of `candidates` with their datasheet URLs and normalized pin functions, and `uncertainties` covering design checks that depend on the actual circuit. The catalog includes selected 74HC595, 74HC14, 74HC00 and 74HC04 order codes.
 
 | Status | Meaning |
 | --- | --- |
@@ -219,6 +219,43 @@ Both optimization routes accept optional lines and a TRY budget:
 These example rates are invented. Omit both rate fields for TRY-only planning, or provide an explicit dated snapshot; they must be supplied together. Rate values must be finite and positive, with uppercase codes. SDK callers can explicitly obtain a [TCMB snapshot](sdk.md#budget-moq-and-exchange-rates). The API does not fetch rates during cart requests. Conversion provenance is retained in each selected product. A supplied snapshot missing a retrieved offer currency returns HTTP 422.
 
 `details.optimization_status` is `optimal`, `feasible`, `infeasible` or `limit_reached`. Only `optimal` proves the best objective over retrieved offers. The objective fills every required line, maximizes optional line count, then minimizes merchandise plus shipping. `details.omitted_optional_line_indices` identifies skipped optional inputs; `unassigned_line_indices` refers to required inputs. `explored_nodes` counts the global solver's visited nodes. Default `max_nodes` is 100,000; REST accepts 1–1,000,000. MOQ and pack multiples apply across duplicate references to one store URL. Requested quantities are never rounded up. A proof does not cover products outside the retrieval limit or later checkout changes.
+
+## Deterministic engineering endpoints
+
+These endpoints require neither an LLM key nor marketplace traffic.
+
+| Method and path | Input | Output |
+| --- | --- | --- |
+| `POST /api/v1/compatibility/check` | `parts` with `ref`, exact `mpn`, actual `supply_v`, optional `levels`; explicit `connections` | `status`, rule findings with codes and source links, `checked_connections` |
+| `POST /api/v1/datasheets/extract` | exact catalog `mpn`, matching manufacturer `source_url`, extracted `text` | Parsed supply/pin facts, application references, line evidence, content hash and missing/conflicting fields |
+
+```json
+{
+  "parts":[{"ref":"U1","mpn":"SN74HC00D","supply_v":12},{"ref":"U2","mpn":"74HC00D","supply_v":5}],
+  "connections":[{"source":"U1","source_pin":3,"target":"U2","target_pin":1,"current_ma":1}]
+}
+```
+
+The circuit example returns `incompatible` for U1's supply. Missing guaranteed limits yield warnings and an `unknown` result, not a pass. `levels` uses the [SDK voltage/current fields](sdk.md#deterministic-circuit-checks), with `at_supply_v` required. Input references must be unique and connections must resolve to them. The limits are 100 parts and 500 connections. Invalid shapes, nonfinite values, reversed bounds and unknown node references return HTTP 422; unknown catalog parts are valid input producing `unknown`.
+
+The text extractor accepts at most 200,000 characters and checks recognized table rows against the reviewed catalog. Status is `complete`, `partial` or `conflict`. Each evidence entry carries `field`, `line`, `text`; applications carry `title`, `line`. `source_url` is never requested by the server. For PDF bytes and images, use the document endpoints below. [Extractor scope and runnable example](sdk.md#datasheet-text-extraction)
+
+A circuit endpoint result applies only to the supplied DC connections and stated limits. The REST agent JSON/SSE routes do not accept a netlist in this slice; SDK callers pass `circuit=` to `RoboMarketAgent.run`. LLM-only compatibility output has `deterministic: null`.
+
+## PDF and image document endpoints
+
+Install `[api,documents]` and local Tesseract for OCR. Binary requests contain `content_base64`, the plain base64 encoding of file bytes, with no data-URL prefix. Decoded content is limited to 8 MiB. These routes accept neither server paths nor input download URLs.
+
+| Endpoint | Additional request fields | Result |
+| --- | --- | --- |
+| `POST /api/v1/datasheets/extract/pdf` | `mpn`, matching `source_url`, optional `pages` and `ocr` (`auto`, `always`, `never`) | PDF document/page metadata, optional parsed facts, page/line evidence and review flag |
+| `POST /api/v1/documents/ocr` | None; input is PNG/JPEG | Text, token rectangles/confidence and `review_required: true` |
+| `POST /api/v1/schematics/extract` | `media_type` (`image/png`, `image/jpeg`, `application/pdf`), `page` for PDF, optional `anchors`, `symbol_masks`, `use_ocr` | Reviewable nets, supporting segments and pins, unresolved pins and warnings |
+| `POST /api/v1/schematics/review` | Previous `extraction`, explicit `parts`, explicit zero-based `accepted_nets` | A typed circuit plus its independent DC rule report |
+
+An anchor is `{"ref":"U1","pin":3,"x":80,"y":200}`. A symbol mask is `{"left":250,"top":150,"width":140,"height":100}`. Use original image pixel coordinates; PDF extraction uses the returned page dimensions at 144 DPI. Without usable tag labels, supply anchors explicitly. The review call accepts signal nets with exactly one known driver; it never infers operating voltages, electrical guarantees or load currents.
+
+Validation/resource errors return HTTP 422. Missing document dependencies, missing Tesseract or occupied worker slots return HTTP 503. Worker diagnostics and local temporary paths are not returned. PDF/OCR/page and geometric limits are defined in the [SDK contract](sdk.md#pdf-ocr-and-schematic-images). OCR and image proposals require human review before circuit import; a successful extraction response is not an electrical compatibility result.
 
 <!-- explanatory-diagram:start -->
 

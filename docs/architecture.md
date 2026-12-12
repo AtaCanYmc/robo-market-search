@@ -32,6 +32,7 @@ This bounds search executions rather than HTTP requests per second. Individual s
 | Provider health | Last 100 events per store in each API process; resets on restart |
 | Watchlist | Server SQLite configured by `ROBO_WATCH_DB_PATH`; Compose uses a named volume |
 | BOM projects, inventory, deliveries | Browser profile storage; separate from server watchlist state |
+| Optional agent checkpoint | Explicit SDK/CLI path; requirements, BOM and compatibility only, with an OS file lock |
 | Agent CLI credentials | Plain JSON under `~/.config/robo-market-agent/` after explicit `config set` |
 
 Cache TTL defaults to 7200 seconds; Özdisan and Motorobit source TTLs are 3600 seconds. [Configuration](configuration.md)
@@ -40,7 +41,15 @@ Cache TTL defaults to 7200 seconds; Özdisan and Motorobit source TTLs are 3600 
 
 Cart lines retain quantity and input order. Shared offer inventory constrains duplicate lines. Each line is assigned to one offer; shipping applies once per store after quantity-adjusted subtotals. The split optimizer uses integer-kuruş branch-and-bound over retrieved candidates. It maximizes included optional lines, then minimizes merchandise plus shipping, subject to required lines, stock, MOQ, pack multiples and budget. `optimal` proves the result only for these candidates and constraints; node exhaustion returns `feasible` or `limit_reached`. Core keeps its two dependencies: no MILP runtime is added.
 
+SDK/CLI planning checkpoints persist completed first-three-stage outputs under an atomic, versioned JSON contract. Input/prompt/schema fingerprints reject incompatible resumes. Price, stock, cart assignments and reports are not restored: checkpoint runs bypass marketplace caches. REST does not expose filesystem checkpoints. [Checkpoint contract](../src/robo_market_agent/README.md#kesilen-çalışmadan-devam-etme)
+
 `RoboMarketAgent` defaults to `MockLLMProvider`; a full run can still call stores. REST analysis uses bounded worker threads, and BOM streaming uses SSE. [API worker and stream contracts](api.md#agent-worker-behavior)
+
+## Deterministic engineering data
+
+`robo_market_service.circuit` checks explicit DC nets and supplied operating-point limits against the reviewed part pin/supply catalog. It returns compatible, incompatible or unknown; missing data is not filled by the LLM. `robo_market_service.datasheets` extracts recognized manufacturer-text table rows with hashes and line evidence, without fetching URLs or changing the catalog. These modules remain AI-free. PDF/OCR and image geometry use optional `documents` dependencies; the base SDK retains its two dependencies.
+
+The API exposes separate offline engineering routes. SDK agent callers can supply a circuit to merge the rule result into their compatibility report; checkpoints include that input in their identity. PDFium jobs run in bounded subprocesses; Tesseract OCR preserves page/token evidence. Orthogonal wire tracing emits reviewable net proposals, and an explicit review call converts selected signal nets into circuit inputs. No image result is treated as electrical proof. [Engineering contracts](sdk.md#deterministic-circuit-checks)
 
 ## Extension points
 

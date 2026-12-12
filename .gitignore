@@ -169,3 +169,7 @@ anti-slop/
 # Brag launch video outputs & intermediates
 brag-output/
 brag-output-*/
+
+# Opt-in local agent planning checkpoints
+*.checkpoint.json
+*.checkpoint.json.lock

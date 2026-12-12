@@ -8,6 +8,8 @@ from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
+from robo_market_service.circuit import CircuitReport
+
 
 class IssueSeverity(str, Enum):
     INFO = "info"
@@ -56,6 +58,7 @@ class CompatibilityIssue(BaseModel):
 class CompatibilityReport(BaseModel):
     """Overall compatibility report."""
 
+    deterministic: Optional[CircuitReport] = None
     is_compatible: bool = Field(description="True if no blocking error issues remain")
     issues: List[CompatibilityIssue] = Field(default_factory=list, description="List of warnings/errors")
     recommendations: List[str] = Field(default_factory=list, description="General design recommendations")
