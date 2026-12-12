@@ -242,3 +242,94 @@ def test_rest_provider_defaults_do_not_inherit_openai_settings(monkeypatch):
         assert provider.model_name == model
         assert provider.api_key == ""
         assert create_llm_provider(provider_name=name, model_name="user-model").model_name == "user-model"
+
+
+def test_json_agent_leaves_api_responsive_during_provider_setup(monkeypatch):
+    import threading
+
+    import anyio
+    from httpx import ASGITransport, AsyncClient
+
+    from robo_market_api.app.services import agent_service
+
+    real_factory = agent_service.create_llm_provider
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow_factory(**options):
+        started.set()
+        if not release.wait(5):
+            raise TimeoutError("Provider setup was not released")
+        return real_factory(**options)
+
+    async def exercise():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as async_client:
+            results = []
+
+            async def request():
+                response = await async_client.post(
+                    "/api/v1/agent/bom", json={"prompt": "ESP32 irrigation controller", "provider": "mock"}
+                )
+                results.append(response)
+
+            async with anyio.create_task_group() as group:
+                group.start_soon(request)
+                try:
+                    with anyio.fail_after(2):
+                        while not started.is_set():
+                            await anyio.sleep(0.01)
+                        health = await async_client.get("/health")
+                    assert health.status_code == 200
+                    assert not results
+                finally:
+                    release.set()
+
+            assert results[0].status_code == 200
+            assert results[0].json()["data"]["bom"]
+
+    monkeypatch.setattr(agent_service, "create_llm_provider", slow_factory)
+    anyio.run(exercise)
+
+
+def test_json_agent_bounds_parallel_worker_execution(monkeypatch):
+    import threading
+
+    import anyio
+
+    from robo_market_api.app.services import agent_service
+
+    entered = []
+    lock = threading.Lock()
+    release = threading.Event()
+
+    def run(prompt, **options):
+        with lock:
+            entered.append(prompt)
+        if not release.wait(5):
+            raise TimeoutError("Worker was not released")
+        return prompt
+
+    async def exercise():
+        completed = []
+
+        async def request(prompt):
+            completed.append(await agent_service._run_agent_in_worker(prompt))
+
+        limit = agent_service.AGENT_WORKER_LIMIT
+        async with anyio.create_task_group() as group:
+            for index in range(limit + 2):
+                group.start_soon(request, str(index))
+            try:
+                with anyio.fail_after(2):
+                    while len(entered) < limit:
+                        await anyio.sleep(0.01)
+                    await anyio.wait_all_tasks_blocked()
+                assert len(entered) == limit
+                assert completed == []
+            finally:
+                release.set()
+
+        assert sorted(completed) == [str(index) for index in range(limit + 2)]
+
+    monkeypatch.setattr(agent_service, "_run_agent", run)
+    anyio.run(exercise)

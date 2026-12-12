@@ -4,13 +4,19 @@ API Agent Service wrapping robo_market_agent capabilities with Bring Your Own AP
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Any, Dict, Optional
+
+from anyio import CapacityLimiter, to_thread
+from anyio.lowlevel import RunVar
 
 from robo_market_api.app.core.errors import APIException
 from robo_market_api.app.core.logging import logger
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+
+    from robo_market_agent.models.agent_models import FinalAgentReport
 
 try:
     from robo_market_agent import RoboMarketAgent
@@ -96,6 +102,23 @@ def create_llm_provider(
         )
 
 
+_agent_workers: RunVar[CapacityLimiter] = RunVar("agent_workers")
+AGENT_WORKER_LIMIT = 4
+
+
+def _run_agent(prompt: str, **provider_options: Any) -> FinalAgentReport:
+    llm_provider = create_llm_provider(**provider_options)
+    return RoboMarketAgent(llm_provider=llm_provider).run(prompt)
+
+
+async def _run_agent_in_worker(prompt: str, **provider_options: Any) -> FinalAgentReport:
+    limiter = _agent_workers.get(None)
+    if limiter is None:
+        limiter = CapacityLimiter(AGENT_WORKER_LIMIT)
+        _agent_workers.set(limiter)
+    return await to_thread.run_sync(partial(_run_agent, prompt, **provider_options), limiter=limiter)
+
+
 class APIAgentService:
     """
     Service layer for AI Agent endpoints supporting Bring Your Own API Key (BYOK)
@@ -125,7 +148,8 @@ class APIAgentService:
             )
 
         try:
-            llm_provider = create_llm_provider(
+            res = await _run_agent_in_worker(
+                prompt,
                 provider_name=provider,
                 api_key=api_key,
                 model_name=model_name,
@@ -134,10 +158,6 @@ class APIAgentService:
                 organization=organization,
                 extra_headers=extra_headers,
             )
-            agent_instance = RoboMarketAgent(llm_provider=llm_provider)
-
-            # Execute agent analysis pipeline
-            res = agent_instance.run(prompt)
             return {
                 "provider": provider or "openai",
                 "byok_active": bool(api_key),
@@ -185,7 +205,8 @@ class APIAgentService:
             )
 
         try:
-            llm_provider = create_llm_provider(
+            res = await _run_agent_in_worker(
+                prompt,
                 provider_name=provider,
                 api_key=api_key,
                 model_name=model_name,
@@ -194,9 +215,6 @@ class APIAgentService:
                 organization=organization,
                 extra_headers=extra_headers,
             )
-            agent_instance = RoboMarketAgent(llm_provider=llm_provider)
-
-            res = agent_instance.run(prompt)
             bom_data = res.bom.model_dump() if hasattr(res.bom, "model_dump") else []
             return {
                 "provider": provider or "openai",
