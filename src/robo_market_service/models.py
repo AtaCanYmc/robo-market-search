@@ -15,6 +15,7 @@ class ServiceSearchRequest:
     use_synonyms: bool = True
     expand_synonyms: bool = False
     providers: Optional[List[str]] = None
+    use_cache: bool = True
 
 
 @dataclass

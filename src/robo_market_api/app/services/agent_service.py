@@ -12,6 +12,7 @@ from anyio.lowlevel import RunVar
 
 from robo_market_api.app.core.errors import APIException
 from robo_market_api.app.core.logging import logger
+from robo_market_service import SearchService
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -58,6 +59,18 @@ def create_llm_provider(
     agent_key = settings.ROBO_AGENT_KEY if provider == configured_provider else None
     agent_model = settings.ROBO_AGENT_MODEL if provider == configured_provider else None
     agent_url = settings.ROBO_AGENT_BASE_URL if provider == configured_provider else None
+    if (
+        base_url
+        and provider != "mock"
+        and base_url
+        not in {
+            settings.OPENAI_BASE_URL,
+            settings.ROBO_AGENT_BASE_URL,
+            "https://api.openai.com/v1",
+            "https://api.deepseek.com",
+        }
+    ):
+        raise APIException(status_code=400, message="Use a server-configured provider endpoint", error_code="AGENT_BASE_URL")
     effective_api_key = api_key or agent_key or ""
     effective_model = model_name or agent_model
 
@@ -83,7 +96,7 @@ def create_llm_provider(
         return AnthropicProvider(api_key=effective_api_key, model_name=effective_model or "claude-sonnet-5")
     elif provider == "ollama":
         return OllamaProvider(
-            host=base_url or agent_url or effective_api_key or "http://localhost:11434",
+            host=base_url or agent_url or "http://localhost:11434",
             model_name=effective_model or "llama3.1",
         )
     elif provider == "mock":
@@ -108,7 +121,7 @@ AGENT_WORKER_LIMIT = 4
 
 def _run_agent(prompt: str, **provider_options: Any) -> FinalAgentReport:
     llm_provider = create_llm_provider(**provider_options)
-    return RoboMarketAgent(llm_provider=llm_provider).run(prompt)
+    return RoboMarketAgent(llm_provider=llm_provider, search_service=SearchService(use_cache=False)).run(prompt)
 
 
 async def _run_agent_in_worker(prompt: str, **provider_options: Any) -> FinalAgentReport:
@@ -173,12 +186,14 @@ class APIAgentService:
                 else str(res.optimization_result),
                 "report_summary": res.summary_markdown,
             }
+        except APIException:
+            raise
         except Exception as exc:
-            logger.error(f"Agent analysis failed: {exc}")
+            logger.error("Agent analysis failed (%s)", type(exc).__name__)
             # If execution failed due to provider auth or key missing
             raise APIException(
                 status_code=400 if "API key" in str(exc) or "auth" in str(exc).lower() else 500,
-                message=f"Agent analysis failed: {exc!s}. Please check your LLM API Key.",
+                message="Agent analysis failed. Please check your LLM provider configuration.",
                 error_code="AGENT_EXECUTION_ERROR",
             )
 
@@ -222,11 +237,13 @@ class APIAgentService:
                 "bom": bom_data,
                 "budget": budget,
             }
+        except APIException:
+            raise
         except Exception as exc:
-            logger.error(f"BOM generation failed: {exc}")
+            logger.error("BOM generation failed (%s)", type(exc).__name__)
             raise APIException(
                 status_code=500,
-                message=f"BOM generation failed: {exc!s}. Please check your LLM API Key.",
+                message="BOM generation failed. Please check your LLM provider configuration.",
                 error_code="AGENT_EXECUTION_ERROR",
             )
 
@@ -258,7 +275,7 @@ class APIAgentService:
                 llm = create_llm_provider(
                     provider_name=provider, api_key=api_key, model_name=model_name, base_url=base_url, temperature=temperature
                 )
-                agent = RoboMarketAgent(llm_provider=llm)
+                agent = RoboMarketAgent(llm_provider=llm, search_service=SearchService(use_cache=False))
                 requirements = yield from self._stream_step("requirements", agent.step_understander.stream(prompt))
                 bom = yield from self._stream_step("bom", agent.step_bom.stream(requirements))
                 compatibility = yield from self._stream_step("compatibility", agent.step_compatibility.stream(bom))

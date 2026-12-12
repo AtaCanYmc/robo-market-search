@@ -20,7 +20,8 @@ def offline_agent_search(monkeypatch):
         return [Product(query, 42, "TL", f"https://store.example/{query}", "Robotistan", stock_quantity=100)]
 
     def make_agent(**kwargs):
-        return RoboMarketAgent(search_service=SearchService(use_cache=False), **kwargs)
+        kwargs.setdefault("search_service", SearchService(use_cache=False))
+        return RoboMarketAgent(**kwargs)
 
     monkeypatch.setattr(UnifiedSearchClient, "search", search)
     monkeypatch.setattr("robo_market_api.app.services.agent_service.RoboMarketAgent", make_agent)

@@ -74,7 +74,10 @@ Quantities must be positive integers with one value per line. Duplicate lines re
 | `image_url` | `str` | Defaults to an empty string |
 | `in_stock` | `bool` | Defaults to `True`; interpret alongside confirmation |
 | `stock_quantity` | `Optional[int]` | Exact reported count or `None` |
-| `stock_confirmed` | `bool` | Whether availability was confirmed; defaults to `True` |
+| `stock_confirmed` | `bool` | Whether availability was confirmed; normalized from the explicit status when present |
+| `stock_status` | `Optional[StockStatus]` input | Normalized on construction to `in_stock`, `out_of_stock`, `preorder` or `unknown` |
+
+Only confirmed `in_stock` offers enter a cart. A preorder remains unavailable for immediate purchasing even when a provider also reports a positive quantity. Missing provider stock evidence becomes `unknown`, with `in_stock=False`. Explicit legacy `Product` constructors keep their boolean defaults; built-in parsers supply confirmation metadata.
 
 REST search products use `title` in place of SDK `name`. [REST API](api.md)
 

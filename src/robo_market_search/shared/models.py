@@ -1,6 +1,30 @@
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-from typing import List, Optional, Tuple
+from typing import Any, List, Literal, Optional, Tuple
+
+StockStatus = Literal["in_stock", "out_of_stock", "preorder", "unknown"]
+
+
+def stock_status_from_data(data: Mapping[str, Any]) -> Optional[StockStatus]:
+    """Read explicit availability metadata without inferring it from a product title."""
+    if data.get("preOrder") is True or data.get("isPreOrder") is True:
+        return "preorder"
+    if data.get("outOfStock") is True:
+        return "out_of_stock"
+    raw = data.get("stockStatus") or data.get("availability")
+    if not isinstance(raw, str):
+        return None
+    value = raw.rsplit("/", 1)[-1].lower().replace("_", "").replace("-", "").replace(" ", "")
+    statuses: dict[str, StockStatus] = {
+        "instock": "in_stock",
+        "outofstock": "out_of_stock",
+        "soldout": "out_of_stock",
+        "preorder": "preorder",
+        "backorder": "preorder",
+        "unknown": "unknown",
+    }
+    return statuses.get(value, "unknown")
 
 
 @dataclass
@@ -14,6 +38,22 @@ class Product:
     in_stock: bool = True
     stock_quantity: Optional[int] = None
     stock_confirmed: bool = True
+    stock_status: Optional[StockStatus] = None
+
+    def __post_init__(self) -> None:
+        if self.stock_status is None:
+            if not self.stock_confirmed:
+                self.stock_status = "unknown"
+            elif not self.in_stock or self.stock_quantity == 0:
+                self.stock_status = "out_of_stock"
+            else:
+                self.stock_status = "in_stock"
+        if self.stock_status not in {"in_stock", "out_of_stock", "preorder", "unknown"}:
+            raise ValueError("Unknown stock status")
+        if self.stock_status == "in_stock" and self.stock_quantity == 0:
+            self.stock_status = "out_of_stock"
+        self.in_stock = self.stock_status == "in_stock"
+        self.stock_confirmed = self.stock_status != "unknown"
 
 
 def parse_stock_quantity(value: object) -> Optional[int]:

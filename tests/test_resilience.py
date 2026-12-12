@@ -6,7 +6,7 @@ import types
 
 from robo_market_search.shared import http as http_mod
 from robo_market_search.shared.breaker import CircuitBreaker
-from robo_market_search.shared.cache import RedisSearchCache, SearchCache, make_cache
+from robo_market_search.shared.cache import RedisSearchCache, SearchCache, make_cache, search_cache_key
 from robo_market_search.shared.models import Product
 
 
@@ -82,10 +82,10 @@ def test_redis_cache_roundtrip_and_ttl():
     cache = RedisSearchCache(client=r, default_ttl_seconds=100, source_ttls={"Fast": 5})
     assert cache.get("esp32", 5) is None
     cache.set("ESP32 ", 5, [prod("Fast"), prod("Slow")])
-    assert r.ttls["robo:esp32:5"] == 5
+    assert r.ttls[search_cache_key("esp32", 5)] == 5
     got = cache.get("esp32", 5)
     assert [p.store for p in got] == ["Fast", "Slow"]
-    assert json.loads(r.data["robo:esp32:5"])[0]["name"] == "ESP32"
+    assert json.loads(r.data[search_cache_key("esp32", 5)])[0]["name"] == "ESP32"
 
 
 def test_make_cache_picks_redis_from_env(monkeypatch, tmp_path):

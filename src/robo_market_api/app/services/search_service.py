@@ -49,7 +49,10 @@ class APISearchService:
             url=product.url or "",
             image_url=getattr(product, "image_url", None) or getattr(product, "image", None),
             store=store_str,
-            in_stock=getattr(product, "in_stock", True),
+            in_stock=product.in_stock,
+            stock_status=product.stock_status or "unknown",
+            stock_confirmed=product.stock_confirmed,
+            stock_quantity=product.stock_quantity,
             sku=getattr(product, "sku", None),
         )
 
@@ -70,11 +73,14 @@ class APISearchService:
                 query=query,
                 limit_per_store=limit or 10,
                 expand_synonyms=expand_synonyms,
+                use_cache=use_cache,
             )
             res = self.core_service.search_single(req)
             return res.products
 
         products = await asyncio.to_thread(_exec)
+        if sort_by_price:
+            products = sorted(products, key=lambda product: product.price)
         return [self._convert_product(p) for p in products]
 
     async def batch_search(

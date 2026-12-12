@@ -29,6 +29,8 @@ Registry names are case-sensitive display identifiers. `search_provider` normali
 
 Store clients use `curl_cffi` for TLS impersonation and parse HTML or JSON using store-specific logic. Shared HTTP handling covers retries and mapped errors; some clients also have their own request paths. Do not assume every scraper has identical pagination or stock fields.
 
+`Product.stock_status` distinguishes `in_stock`, `out_of_stock`, `preorder` and `unknown`. Explicit `stockStatus`/`availability` strings, Schema.org availability URLs and boolean preorder metadata are normalized when present. Unrecognized explicit status text stays `unknown`; product titles are not interpreted as stock evidence. A store that does not expose this metadata cannot have preorder inferred reliably.
+
 `Product.stock_quantity=None` means an exact count was not reported. It is distinct from zero. `stock_confirmed` and `in_stock` must be considered when using offers for purchasing. Prices and stock can change after a search.
 
 Unified clients use per-store circuit breakers and emit request/product/error/result hooks. [Health telemetry](provider-health.md), [SDK](sdk.md), [plugin development](plugin-development.md).

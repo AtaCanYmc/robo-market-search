@@ -240,6 +240,8 @@ def test_direncnet_html_dom_fallback(monkeypatch):
     assert p.price == 349.34
     assert p.currency == "TL"
     assert p.store == "Direncnet"
-    assert p.in_stock is True
+    assert p.in_stock is False
+    assert p.stock_status == "unknown"
+    assert p.stock_confirmed is False
     assert p.url == "https://www.direnc.net/esp32-s3-board"
     assert p.image_url == "https://www.direnc.net/esp32s3.jpg"

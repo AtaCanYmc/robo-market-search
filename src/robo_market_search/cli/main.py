@@ -60,7 +60,11 @@ def _format_price(price: Optional[float], currency: str = "TL") -> str:
     return f"{curr_symbol}{price:,.2f}"
 
 
-def _format_stock(in_stock: Optional[bool]) -> str:
+def _format_stock(in_stock: Optional[bool], stock_status: Optional[str] = None) -> str:
+    if stock_status == "preorder":
+        return "[yellow]Ön sipariş[/yellow]"
+    if stock_status == "unknown":
+        return "[dim]Belirsiz[/dim]"
     if in_stock is True:
         return "[bold green]✓ Stokta[/bold green]"
     elif in_stock is False:
@@ -118,6 +122,9 @@ def _render_results_table(
                 "store": getattr(p, "store", ""),
                 "url": getattr(p, "url", ""),
                 "in_stock": getattr(p, "in_stock", False),
+                "stock_status": getattr(p, "stock_status", None),
+                "stock_confirmed": getattr(p, "stock_confirmed", False),
+                "stock_quantity": getattr(p, "stock_quantity", None),
             }
             for p in results
         ]
@@ -130,7 +137,9 @@ def _render_results_table(
         console.print("| Ürün Adı | Mağaza | Fiyat | Stok | Link |")
         console.print("| :--- | :---: | ---: | :---: | :--- |")
         for p in results:
-            stok_txt = "Stokta" if p.in_stock else "Tükendi"
+            stok_txt = {"preorder": "Ön sipariş", "unknown": "Stok doğrulanmadı"}.get(
+                getattr(p, "stock_status", None) or "", "Stokta" if p.in_stock else "Tükendi"
+            )
             fiyat_txt = f"{p.price:.2f} TL" if p.price else "-"
             console.print(f"| {p.name} | {p.store} | {fiyat_txt} | {stok_txt} | [İncele]({p.url}) |")
         return
@@ -170,7 +179,7 @@ def _render_results_table(
         else:
             out_of_stock_count += 1
 
-        stok_badge = _format_stock(in_stock)
+        stok_badge = _format_stock(in_stock, getattr(item, "stock_status", None))
         raw_price = getattr(item, "price", None)
         fiyat_text = _format_price(raw_price, getattr(item, "currency", "TL"))
 

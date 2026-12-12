@@ -8,15 +8,30 @@ The code contains six store clients, optional unified Redis caching, SQLite serv
 
 ## Backlog
 
-#### P0. Critical Correctness, Security & Core Stability
-Urgent architectural and data integrity items required for production correctness:
-- [x] **[P0] Sepet miktar doğruluğu**. Satır adedi ürün, kargo ve bölünmüş sepet hesaplarına girer. Tekrarlı BOM satırları korunur.
-- [x] **[P0] Sepette stok filtresi**. Stok dışı teklifler elenir ve bildirilen adet satırlar arasında paylaşılır.
-- [ ] **[P0] Stok kapsamını genişletme**. Sağlayıcıların ön sipariş ve belirsiz stok durumlarını daha ayrıntılı modelleme.
-- [ ] **[P0] BYOK güvenliğini genişletme**. *Security*: Extend coverage for credential isolation and sanitization across provider failures, logs and caches. Endpoint allowlisting and request-scoped provider options already exist.
-- [x] **[P0] Optimizasyon API sözleşmesi**. `/api/v1/optimize` satır bazında parça ve adet alır, yapısal mağaza ve kargo dökümü döndürür. [REST sözleşmesi](api.md#3-post-apiv1optimize)
-- [ ] **[P0] Cache key düzeltmesi**. *Core*: Include all active query parameters, store filters, and currency/stock flags in cache key hashing to prevent collisions and stale hits.
-- [x] **[P0] Async agent execution**. *API*: JSON analysis and BOM pipelines run in bounded worker threads. [Worker behavior](api.md#agent-worker-behavior)
+### P0. Doğruluk, BYOK ve önbellek sınırları
+
+Aşağıdaki kapsam kod ve çevrimdışı regresyon testleriyle tamamlandı. Kanıtlar: [P0 regresyonları](../tests/test_p0_regressions.py), [sepet testleri](../tests/test_cart_optimization.py), [ajan API testleri](../tests/test_api/test_agent.py).
+
+- [x] **Sepet miktar doğruluğu**. SDK, REST ve ajan BOM adetlerini ürün ve kargo hesabına taşır. Tekrarlı satırların adetleri korunur; aynı teklifin bildirilen stoğu ortak kullanılır. Ajan raporu birim fiyatı ve adetle çarpılmış satır tutarını ayırır.
+- [x] **Sepette stok filtresi**. Stok dışı, ön sipariş ve doğrulanmamış teklifler satın alma planına alınmaz. Tam plan bulunamazsa ajan eski eşleşmelerden stoksuz veya kargosuz bir öneri üretmez; eksikleri bildirir.
+- [x] **Stok kapsamını genişletme**. `stock_status`, `in_stock`, `out_of_stock`, `preorder` veya `unknown` olur. Sağlayıcı yanıtındaki açık durum metadatası ve Schema.org availability değerleri kullanılır; tanınmayan durumlar belirsiz kalır. API, önbellek ve arayüz bu ayrımı korur.
+- [x] **REST BYOK güvenliği**. İstek anahtarları, sunucu varsayılanları ve iç içe bağlantı alanları istek kapsamındaki log maskelemesine girer. Doğrulama hataları ham girdiyi; JSON ve SSE sağlayıcı hataları ham istisnayı döndürmez. Paralel isteklerde redaksiyon bağlamları ayrılır ve iş bitiminde temizlenir. REST ajan aramaları disk önbelleği kullanmaz. Gerçek sağlayıcılara yönlendirilen özel URL'ler sunucuda yapılandırılmış olmalıdır; Ollama anahtarı host olarak yorumlanmaz.
+- [x] **Optimizasyon API sözleşmesi**. Satır bazında parça ve pozitif adet alır; mağaza, kargo ve atanamayan satır dökümü döndürür. Tam plan yoksa REST toplamı ve öneri null olur. [REST sözleşmesi](api.md#3-post-apiv1optimize)
+- [x] **Önbellek anahtarı doğruluğu**. SQLite ve Redis, `robo:v2` ad alanında kanonik SHA-256 anahtarı kullanır. Servis anahtarı normalize sorgu, limit, mağaza kümesi, eşanlamlı seçenekleri ve açılmış sorguları ayırır. `use_cache=false` okumayı ve yazmayı atlar; fiyat sıralaması önbellekten sonra uygulanır. Eski anahtarlar yeniden kullanılmaz.
+- [x] **Asenkron ajan çalışması**. JSON analiz ve BOM işleri süreç başına dört worker ile sınırlıdır. Ek çağrılar sıraya girerken API sağlık isteğine yanıt verebilir. SSE yaşam döngüsü ve istemci kapanışında akış temizliği ayrıca test edilir.
+
+#### Kabul koşulları
+
+| Sınır | Doğrulanan davranış |
+| :--- | :--- |
+| Stok belirsizliği | Eksik metadata stok var kabul edilmez; explicit preorder, pozitif adet bulunsa bile sepete girmez. |
+| Ajan adetleri | Aynı parça için 2 ve 3 adetlik satırlar ayrı hesaplanır; toplam ihtiyaç stoğu aşınca satın alma önerisi kaldırılır. |
+| BYOK hataları | Sahte test anahtarı JSON/SSE yanıtında, doğrulama detayında ve standart log çıktısında görünmez. |
+| İstek izolasyonu | Eşzamanlı iki farklı anahtar kendi bağlamında maskelenir; istek sonrasında bağlam boşalır. |
+| Önbellek izolasyonu | Aynı sorguda farklı mağaza, limit veya eşanlamlı ayarı önceki isteğin sonuçlarını kullanmaz. |
+| API seçenekleri | `use_cache=false` servise taşınır; sıralama önbellekteki listeyi değiştirmez. |
+
+Bu kapanış REST istekleri, yerleşik sağlayıcıların ayrıştırdığı stok alanları ve mevcut arama seçenekleriyle sınırlıdır. CLI'nin açıkça kaydettiği düz metin kimlik bilgileri için [saklama davranışı](configuration.md#agent-cli-credentials) geçerlidir. Yeni mağaza alanları veya yeni sorgu filtreleri eklendiğinde ilgili stok eşlemesi, cache kapsamı ve testler de genişletilmelidir. Sepet çözümü adaylara dayalı sezgisel aramadır; küresel optimum çalışması P1'de kalır.
 
 #### P1. Domain Model, Search Quality & Advanced Optimization
 Foundational domain models, scraping stability, and mathematical optimization:

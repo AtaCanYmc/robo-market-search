@@ -8,7 +8,7 @@ from curl_cffi import requests
 
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
-from robo_market_search.shared.models import Product, parse_stock_quantity
+from robo_market_search.shared.models import Product, StockStatus, parse_stock_quantity, stock_status_from_data
 from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.ozdisan")
@@ -49,13 +49,13 @@ class OzdisanClient(BaseStore):
         slug = category.get("slug")
         return str(slug) if slug else ""
 
-    def _fetch_product_details(self, product_url: str) -> tuple[float, str, bool, Optional[int], bool]:
+    def _fetch_product_details(self, product_url: str) -> tuple[float, str, bool, Optional[int], bool, Optional[StockStatus]]:
         """Fetch individual product page to extract real-time price, currency and stock."""
         try:
             resp = requests.get(product_url, headers=self.headers, impersonate="safari15_5", timeout=5)
             match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', resp.text, re.DOTALL)
             if not match:
-                return 0.0, "TL", False, None, False
+                return 0.0, "TL", False, None, False, None
 
             page_data = json.loads(match.group(1))
             props = page_data.get("props", {}).get("pageProps", {})
@@ -81,10 +81,17 @@ class OzdisanClient(BaseStore):
                         currency = prices[0].get("currency", "TL")
 
             in_stock = out_of_stock is not True and (quantity > 0 if quantity is not None else out_of_stock is False)
-            return price, currency, in_stock, quantity, isinstance(out_of_stock, bool) or quantity is not None
+            return (
+                price,
+                currency,
+                in_stock,
+                quantity,
+                isinstance(out_of_stock, bool) or quantity is not None,
+                stock_status_from_data({**props, **avail}),
+            )
         except Exception as e:
             logger.debug("Ozdisan product detail fetch failed for %s: %s", product_url, e)
-            return 0.0, "TL", False, None, False
+            return 0.0, "TL", False, None, False, None
 
     def search_component(self, query: str, limit: int = 10, fetch_details: bool = True) -> List[Product]:
         """
@@ -147,7 +154,7 @@ class OzdisanClient(BaseStore):
                 details = list(executor.map(lambda item: self._fetch_product_details(item["url"]), items_to_fetch))
 
             results = []
-            for item, (price, currency, in_stock, quantity, stock_confirmed) in zip(items_to_fetch, details):
+            for item, (price, currency, in_stock, quantity, stock_confirmed, stock_status) in zip(items_to_fetch, details):
                 results.append(
                     Product(
                         name=item["name"],
@@ -159,6 +166,7 @@ class OzdisanClient(BaseStore):
                         in_stock=in_stock,
                         stock_quantity=quantity,
                         stock_confirmed=stock_confirmed,
+                        stock_status=stock_status,
                     )
                 )
             return results

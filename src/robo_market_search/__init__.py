@@ -24,6 +24,7 @@ from .shared.models import (
     SplitAssignment,
     SplitCombination,
     SplitStoreGroup,
+    StockStatus,
     StoreCartSummary,
 )
 from .unified.client import UnifiedSearchClient
@@ -56,6 +57,7 @@ __all__ = [
     "SplitAssignment",
     "SplitCombination",
     "SplitStoreGroup",
+    "StockStatus",
     "StoreCartSummary",
     "StoreUnavailableError",
     "TimeoutError",

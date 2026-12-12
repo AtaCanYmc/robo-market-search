@@ -4,14 +4,18 @@ SQLite and memory-backed TTL caching layer for Robo Market Search.
 
 from __future__ import annotations
 
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import sqlite3
 import time
-from typing import Any, Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
 from robo_market_search.shared.models import Product
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 # Seconds. Stores that change prices often get a shorter TTL. Others use the cache default.
 SOURCE_TTLS: Dict[str, int] = {"Ozdisan": 3600, "Motorobit": 3600}
@@ -30,6 +34,7 @@ def _dump(products: List[Product]) -> str:
                 "in_stock": p.in_stock,
                 "stock_quantity": p.stock_quantity,
                 "stock_confirmed": p.stock_confirmed,
+                "stock_status": p.stock_status,
             }
             for p in products
         ],
@@ -50,6 +55,7 @@ def _load(raw: Any) -> Optional[List[Product]]:
                 in_stock=i.get("in_stock", True),
                 stock_quantity=i.get("stock_quantity"),
                 stock_confirmed=i.get("stock_confirmed", False),
+                stock_status=i.get("stock_status"),
             )
             for i in json.loads(raw)
         ]
@@ -59,6 +65,13 @@ def _load(raw: Any) -> Optional[List[Product]]:
 
 def _ttl_for(products: List[Product], default: int, source_ttls: Dict[str, int]) -> int:
     return min([source_ttls.get(p.store, default) for p in products] or [default])
+
+
+def search_cache_key(query: str, limit: int, context: Optional[Mapping[str, Any]] = None) -> str:
+    """Hash only search identity; versioning keeps older result semantics isolated."""
+    payload = {"query": query.strip().lower(), "limit": limit, "context": dict(context or {})}
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    return "robo:v2:" + sha256(canonical.encode("utf-8")).hexdigest()
 
 
 class SearchCache:
@@ -115,15 +128,14 @@ class SearchCache:
         return _ttl_for(products, self.default_ttl_seconds, self.source_ttls)
 
     @staticmethod
-    def _make_key(query: str, limit_per_store: int) -> str:
-        clean_query = query.strip().lower()
-        return f"{clean_query}:{limit_per_store}"
+    def _make_key(query: str, limit_per_store: int, context: Optional[Mapping[str, Any]] = None) -> str:
+        return search_cache_key(query, limit_per_store, context)
 
-    def get(self, query: str, limit_per_store: int) -> Optional[List[Product]]:
+    def get(self, query: str, limit_per_store: int, *, context: Optional[Mapping[str, Any]] = None) -> Optional[List[Product]]:
         """
         Önbellekten sonuç getir. Süresi dolmuşsa None döner.
         """
-        key = self._make_key(query, limit_per_store)
+        key = self._make_key(query, limit_per_store, context)
         now = time.time()
 
         with sqlite3.connect(self.db_path) as conn:
@@ -151,11 +163,13 @@ class SearchCache:
         limit_per_store: int,
         products: List[Product],
         ttl_seconds: Optional[int] = None,
+        *,
+        context: Optional[Mapping[str, Any]] = None,
     ) -> None:
         """
         Sonuçları önbelleğe kaydet.
         """
-        key = self._make_key(query, limit_per_store)
+        key = self._make_key(query, limit_per_store, context)
         ttl = ttl_seconds if ttl_seconds is not None else self.ttl_for(products)
         now = time.time()
         expires_at = now + ttl
@@ -206,16 +220,24 @@ class RedisSearchCache:
         return _ttl_for(products, self.default_ttl_seconds, self.source_ttls)
 
     @staticmethod
-    def _make_key(query: str, limit_per_store: int) -> str:
-        return f"robo:{query.strip().lower()}:{limit_per_store}"
+    def _make_key(query: str, limit_per_store: int, context: Optional[Mapping[str, Any]] = None) -> str:
+        return search_cache_key(query, limit_per_store, context)
 
-    def get(self, query: str, limit_per_store: int) -> Optional[List[Product]]:
-        raw = self._r.get(self._make_key(query, limit_per_store))
+    def get(self, query: str, limit_per_store: int, *, context: Optional[Mapping[str, Any]] = None) -> Optional[List[Product]]:
+        raw = self._r.get(self._make_key(query, limit_per_store, context))
         return None if raw is None else _load(raw)
 
-    def set(self, query: str, limit_per_store: int, products: List[Product], ttl_seconds: Optional[int] = None) -> None:
+    def set(
+        self,
+        query: str,
+        limit_per_store: int,
+        products: List[Product],
+        ttl_seconds: Optional[int] = None,
+        *,
+        context: Optional[Mapping[str, Any]] = None,
+    ) -> None:
         ttl = ttl_seconds if ttl_seconds is not None else self.ttl_for(products)
-        self._r.setex(self._make_key(query, limit_per_store), ttl, _dump(products))
+        self._r.setex(self._make_key(query, limit_per_store, context), ttl, _dump(products))
 
 
 def make_cache(db_path: Optional[str] = None, default_ttl_seconds: int = 7200) -> Union[SearchCache, RedisSearchCache]:

@@ -113,6 +113,8 @@ export interface Translations {
   thUnitPrice: string;
   thAction: string;
   inStock: string;
+  stockUnknown: string;
+  stockPreorder: string;
   outOfStock: string;
   source: string;
   noImage: string;
@@ -415,6 +417,8 @@ export const translations: Record<Language, Translations> = {
     thUnitPrice: "Birim Fiyat",
     thAction: "İşlem",
     inStock: "Stokta Var",
+    stockUnknown: "Stok doğrulanmadı",
+    stockPreorder: "Ön sipariş",
     outOfStock: "Stokta Yok",
     source: "Mağazaya Git",
     noImage: "Görsel Yok",
@@ -715,6 +719,8 @@ export const translations: Record<Language, Translations> = {
     thUnitPrice: "Unit Price",
     thAction: "Action",
     inStock: "In Stock",
+    stockUnknown: "Stock unconfirmed",
+    stockPreorder: "Preorder",
     outOfStock: "Out of Stock",
     source: "View Store",
     noImage: "No Image",

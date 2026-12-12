@@ -27,7 +27,9 @@ class ShoppingOptimizerStep(BasePipelineStep[List[ComponentSearchResult], Optimi
 
     def execute(self, input_data: List[ComponentSearchResult]) -> OptimizationResult:
         queries = [item.component.name for item in input_data]
-        cart_res = self.search_service.cart_search(queries, limit_per_store=5)
+        cart_res = self.search_service.cart_search(
+            queries, limit_per_store=5, quantities=[item.component.quantity for item in input_data]
+        )
 
         # Check if single store option covers all items
         best_single = cart_res.cheapest_store
@@ -43,11 +45,7 @@ class ShoppingOptimizerStep(BasePipelineStep[List[ComponentSearchResult], Optimi
             for cart_item in best_single.items:
                 if cart_item.product:
                     comp_name = cart_item.query
-                    qty = 1
-                    for item_sr in input_data:
-                        if item_sr.component.name == comp_name:
-                            qty = item_sr.component.quantity
-                            break
+                    qty = cart_item.quantity
                     single_items.append(
                         ShoppingCartItem(
                             component_name=comp_name,
@@ -83,19 +81,15 @@ class ShoppingOptimizerStep(BasePipelineStep[List[ComponentSearchResult], Optimi
                 split_items: List[ShoppingCartItem] = []
                 for assign in grp.items:
                     comp_name = assign.query
-                    qty = 1
-                    for item_sr in input_data:
-                        if item_sr.component.name == comp_name:
-                            qty = item_sr.component.quantity
-                            break
+                    qty = assign.quantity
                     split_items.append(
                         ShoppingCartItem(
                             component_name=comp_name,
                             quantity=qty,
                             product_name=assign.product.name,
                             store=assign.store,
-                            unit_price=assign.price,
-                            total_price=assign.price * qty,
+                            unit_price=assign.product.price,
+                            total_price=assign.price,
                             url=assign.product.url,
                         )
                     )
@@ -118,41 +112,11 @@ class ShoppingOptimizerStep(BasePipelineStep[List[ComponentSearchResult], Optimi
                 recommendation_notes="Optimized across multiple stores for lowest total cost including shipping fees.",
             )
 
-        # Fallback greedy match per item
-        fallback_items: List[ShoppingCartItem] = []
-        missing: List[str] = []
-        grand = 0.0
-        for item_sr in input_data:
-            if item_sr.matches:
-                best = item_sr.matches[0]
-                qty = item_sr.component.quantity
-                fallback_items.append(
-                    ShoppingCartItem(
-                        component_name=item_sr.component.name,
-                        quantity=qty,
-                        product_name=best.name,
-                        store=best.store,
-                        unit_price=best.price,
-                        total_price=best.price * qty,
-                        url=best.url,
-                    )
-                )
-                grand += best.price * qty
-            else:
-                missing.append(item_sr.component.name)
-
-        sg = StoreGroup(
-            store="Mixed",
-            items=fallback_items,
-            subtotal=grand,
-            shipping_cost=0.0,
-            total=grand,
-        )
         return OptimizationResult(
-            strategy="Best Effort Mixed",
-            store_groups=[sg],
-            grand_total=grand,
+            strategy="Incomplete cart",
+            store_groups=[],
+            grand_total=0.0,
             total_shipping=0.0,
-            missing_components=missing,
-            recommendation_notes="Selected lowest price match per component.",
+            missing_components=[queries[index] for index in cart_res.unassigned_line_indices] or queries,
+            recommendation_notes="No complete stock-verified purchase plan was found; no purchase is recommended.",
         )
