@@ -1,3 +1,4 @@
+import { serializeCsv } from './csv.ts';
 import type { Language } from '../i18n';
 import type { CartLine, CartStoreGroup, OptimizationResponse } from '../types';
 
@@ -39,12 +40,6 @@ export function recommendedGroups(result: OptimizationResponse): CartStoreGroup[
   }];
 }
 
-function csvCell(value: string | number): string {
-  if (typeof value === 'number') return String(value);
-  const safe = /^(?:[\t\r\n]|[\s\uFEFF]*[=+@-])/.test(value) ? "'" + value : value;
-  return '"' + safe.replace(/"/g, '""') + '"';
-}
-
 export function buildCartCsv(
   result: OptimizationResponse,
   lines: readonly ExportLine[],
@@ -75,5 +70,5 @@ export function buildCartCsv(
   }
   rows.push([text.grandTotal, '', '', '', '', '', '', '', '', '', '', result.total_cost.toFixed(2)]);
 
-  return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  return serializeCsv(rows);
 }

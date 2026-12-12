@@ -66,7 +66,7 @@ Projeler bu tarayıcı profilinin yerel depolamasında tutulur. Farklı tarayıc
 
 Aynı parçanın tekrarlı satırları eldeki stoğu BOM sırasına göre paylaşır. Örneğin iki satırda 2 ve 3 adet isteniyor, envanterde 4 adet bulunuyorsa birinci satır tümüyle karşılanır ve ikinci satırdan yalnızca 1 adet satın alınır. Ad eşlemesi harf büyüklüğünü ve fazla boşlukları dikkate almaz. Parça kodu, paket son eki ve noktalama farklılıkları ayrı kalır.
 
-Alternatif seçmek BOM satırının tamamındaki parça kodunu değiştirir. Envanter, seçilen üretici koduna göre yeniden uygulanır. Yeniden optimizasyon ve CSV indirme kayıtlı envanterden tüketim düşmez. Fiziksel stok değiştiğinde adedi elle güncelleyin.
+Alternatif seçmek BOM satırının tamamındaki parça kodunu değiştirir. Envanter, seçilen üretici koduna göre yeniden uygulanır. Yeniden optimizasyon ve CSV indirme kayıtlı envanterden tüketim düşmez. Satın alınan kalemleri teslimatta envantere ekleyebilir, diğer fiziksel stok değişikliklerini elle kaydedebilirsiniz.
 
 Envanter tarayıcı profilinde yerel olarak tutulur ve aynı profilde açılan BOM projelerine uygulanır. Proje sürümleri BOM satırlarını saklar. Bir sürüm yeniden açıldığında o anki envanter kullanılır.
 
@@ -109,6 +109,45 @@ Genel Toplam,,,,,,,,,,,119.90
 ```
 
 Ödeme tutarını okumak için **Genel Toplam** satırındaki **Kargo Dahil Toplam (TL)** alanını kullanın. Mağaza özeti ile ürün satırlarının ara toplamları aynı ürün bedellerini içerir. Dosyayı tablo yazılımına aktarırken UTF-8 kodlamasını ve virgül ayracını seçin. Başlıklar ve satır türleri arayüz diline göre Türkçe veya İngilizce olur. [Dışa aktarma testleri](development.md#frontend-bom-ve-sepet-csv-testleri)
+
+## Teslim alınan siparişi envantere ekleme
+
+1. **Sepeti Optimize Et** ile satın alma planını oluşturun. Mağazada siparişi verdikten sonra önerilen sepetin ilgili mağaza bölümüne **Mağaza sipariş numarası** girip **Siparişi kaydet** düğmesine tıklayın. Uygulama o mağazadan satın alınacak satırları ve adetleri kaydeder.
+2. **Sipariş teslimatları** bölümünde gelen parçanın sipariş satırını bulun. Her satır sipariş edilen, teslim alınan ve kalan adedi gösterir. **İrsaliye veya paket numarası** ile o satırda **Gelen adet** değerini girip **Teslim aldım** düğmesine tıklayın. Yalnızca onaylanan adet stoğa eklenir.
+3. Kalan adet beklemede kalır. Bir sonraki paket geldiğinde kendi referansıyla aynı satıra yeni teslimat girebilirsiniz. Örneğin 5 adet siparişin önce 2 adedi gelirse envantere 2 eklenir ve 3 bekler. Sonraki paketle 3 adet daha onaylandığında satır tamamlanır. Sipariş, tüm satırları tamamlandığında teslim alınmış olarak gösterilir.
+
+Aynı mağaza ve sipariş numarası için ilk sipariş kaydı korunur. Aynı irsaliye veya paket numarası bir sipariş satırına bir kez işlenir. Bir paket birden fazla sipariş satırını içeriyorsa aynı referansı bu satırların her birinde kullanabilirsiniz. Gelen adet pozitif tam sayı olmalı ve satırda bekleyen adedi aşmamalıdır.
+
+Teslimat kaydı ve stok artışı tarayıcıda birlikte saklanır. Sayfa yenilemesi veya eşzamanlı onay stoğu ikinci kez artırmaz. Önceki sürümde topluca teslim alınan siparişler tamamlanmış olarak kalır. Teslimat işlemleri HTTPS veya localhost üzerinde Web Locks destekleyen bir tarayıcı gerektirir.
+
+## Sipariş satırını iptal etme veya iade kaydetme
+
+**Sipariş teslimatları** bölümünde ilgili satırın **İşlem** menüsünü kullanın. Uygulama, mağazada yapılan iptal veya iadeyi yerel sipariş ve envanter kayıtlarına işler.
+
+- **Bekleyen adedi iptal et** seçeneğinde iptal referansını ve adedini girin. Yalnızca henüz teslim alınmamış ve iptal edilmemiş adetler iptal edilebilir. Kayıtlı envanter değişmez.
+- **İade kaydet** seçeneğinde iade referansını ve adedini girin. İade, satırda teslim alınmış ve daha önce iade edilmemiş adetle sınırlıdır. İşlemi kaydetmek için envanterde aynı parçadan yeterli adet bulunmalıdır. Onaylanan adet stoğu azaltır. İade, siparişin bekleyen adedini artırmaz.
+
+Örneğin 5 adetlik bir satırda 3 adet teslim aldıysanız kalan 2 adedi iptal edebilirsiniz. Teslim alınmış 3 adetten 1’ini iade ettiğinizde envanter bir azalır ve bekleyen adet sıfır kalır. Her işlem için mağazanın verdiği referansı veya kendi benzersiz kayıt numaranızı kullanın. Aynı işlem türü ve referans aynı sipariş satırında ikinci kez uygulanmaz. İptal ve iade kayıtları satır geçmişinde görünür.
+
+## Envanter hareket geçmişini inceleme
+
+**Sepet Optimizasyonu → Parça envanteri → Envanter hareket geçmişi** bölümünü açın. **Parça** listesinden bir ürün seçerek o parçanın kayıtlarını en yeniden en eskiye doğru inceleyin. Stoku sıfırlanan parçalar da geçmişte bulunabilir.
+
+| İşlem | Referans | Adet değişimi |
+| --- | --- | --- |
+| Teslimat | İrsaliye veya paket numarası ve ilgili mağaza siparişi | Onaylanan teslim adedi kadar artar. |
+| İade | İade referansı ve ilgili mağaza siparişi | Onaylanan iade adedi kadar azalır. |
+| Manuel stok değişikliği | Uygulamanın oluşturduğu `M-` ile başlayan referans | Kaydedilen yeni adet esas alınır. Parça envanterden çıkarılırsa yeni adet sıfırdır. |
+
+Her kayıtta işlem tarihi, önceki adet ve yeni adet bulunur. Stok hareketi ve envanter adedi birlikte kaydedilir. Tekrar eden, reddedilen veya adedi değiştirmeyen işlemler yeni hareket oluşturmaz. İptaller stok değişimine yol açmadığı için sipariş satırı geçmişinde görünür.
+
+### Filtrelenen hareketleri CSV indirme
+
+**Parça**, **Başlangıç tarihi** ve **Bitiş tarihi** alanları hem tabloyu hem CSV çıktısını filtreler. Tarihler tarayıcının saat diliminde değerlendirilir ve seçilen iki gün de aralığa dahildir. Bir tarih alanını boş bırakarak o yöndeki sınırı kaldırabilirsiniz.
+
+**Hareketleri CSV indir**, ekranda henüz gösterilmeyenler dahil filtrelere uyan tüm satırları indirir. Geçersiz bir tarih aralığında veya eşleşen hareket yoksa indirme düğmesi devre dışıdır. Dosyada UTC işlem zamanı, parça, işlem türü, referans, varsa mağaza ve sipariş numarası, önceki adet ve yeni adet bulunur. Dosya UTF-8 kodlanır ve sütunlar virgülle ayrılır.
+
+Hareket kaydı bu özellik devreye girdikten sonra başlar. Daha eski envanter ve sipariş kayıtları korunur. Geçmiş, envanterle birlikte tarayıcı profilinde saklanır.
 
 ## Teklif takibi ve bildirimler
 

@@ -139,6 +139,55 @@ export interface Translations {
   bomProjectNoDiff: string;
   bomProjectDiff: string;
   inventoryTitle: string;
+  inventoryHistory: string;
+  inventoryHistoryEmpty: string;
+  inventoryHistoryPart: string;
+  inventoryHistoryAll: string;
+  inventoryHistoryReference: string;
+  inventoryHistoryBefore: string;
+  inventoryHistoryAfter: string;
+  inventoryHistoryManual: string;
+  inventoryHistoryReceived: string;
+  inventoryHistoryReturned: string;
+  inventoryHistoryMore: string;
+  inventoryHistoryFrom: string;
+  inventoryHistoryTo: string;
+  inventoryHistoryDownload: string;
+  inventoryHistoryBadRange: string;
+  inventoryHistoryNoMatches: string;
+  deliveriesTitle: string;
+  deliveryReference: string;
+  deliveryRegister: string;
+  deliveryRegistered: string;
+  deliveryDuplicate: string;
+  deliveryConfirm: string;
+  deliveryAction: string;
+  deliveryCancelLine: string;
+  deliveryReturnLine: string;
+  deliveryCancelReference: string;
+  deliveryReturnReference: string;
+  deliveryCancelQuantity: string;
+  deliveryReturnQuantity: string;
+  deliveryCancelledQuantity: string;
+  deliveryReturnedQuantity: string;
+  deliveryCancelled: string;
+  deliveryReturned: string;
+  deliveryAlreadyAdjusted: string;
+  deliveryExceedsReturnable: string;
+  deliveryInsufficientInventory: string;
+  deliveryClosed: string;
+  deliveryOrdered: string;
+  deliveryReceivedQuantity: string;
+  deliveryRemaining: string;
+  deliveryReceiptReference: string;
+  deliveryIncomingQuantity: string;
+  deliveryExceedsRemaining: string;
+  deliveryReceived: string;
+  deliveryAlreadyReceived: string;
+  deliveryDone: string;
+  deliveryEmpty: string;
+  deliveryError: string;
+  deliveryLockUnavailable: string;
   inventoryName: string;
   inventoryOnHand: string;
   inventorySave: string;
@@ -376,6 +425,55 @@ export const translations: Record<Language, Translations> = {
     bomProjectNoDiff: "Bu sürümler arasında satır farkı yok.",
     bomProjectDiff: "Sürüm farkları",
     inventoryTitle: "Parça envanteri",
+    inventoryHistory: "Envanter hareket geçmişi",
+    inventoryHistoryEmpty: "Henüz envanter hareketi yok.",
+    inventoryHistoryPart: "Parça",
+    inventoryHistoryAll: "Tüm parçalar",
+    inventoryHistoryReference: "İşlem referansı",
+    inventoryHistoryBefore: "Önceki adet",
+    inventoryHistoryAfter: "Yeni adet",
+    inventoryHistoryManual: "Manuel stok değişikliği",
+    inventoryHistoryReceived: "Teslimat",
+    inventoryHistoryReturned: "İade",
+    inventoryHistoryMore: "Daha fazla hareket göster",
+    inventoryHistoryFrom: "Başlangıç tarihi",
+    inventoryHistoryTo: "Bitiş tarihi",
+    inventoryHistoryDownload: "Hareketleri CSV indir",
+    inventoryHistoryBadRange: "Geçerli bir tarih aralığı seçin. Başlangıç tarihi bitiş tarihinden sonra olamaz.",
+    inventoryHistoryNoMatches: "Bu filtrelere uyan hareket yok.",
+    deliveriesTitle: "Sipariş teslimatları",
+    deliveryReference: "Mağaza sipariş numarası",
+    deliveryRegister: "Siparişi kaydet",
+    deliveryRegistered: "Sipariş kaydedildi. Teslim alınca onaylayın.",
+    deliveryDuplicate: "Bu mağaza siparişi zaten kayıtlı.",
+    deliveryConfirm: "Teslim aldım",
+    deliveryAction: "İşlem",
+    deliveryCancelLine: "Bekleyen adedi iptal et",
+    deliveryReturnLine: "İade kaydet",
+    deliveryCancelReference: "İptal referansı",
+    deliveryReturnReference: "İade referansı",
+    deliveryCancelQuantity: "İptal edilen adet",
+    deliveryReturnQuantity: "İade edilen adet",
+    deliveryCancelledQuantity: "İptal edilen",
+    deliveryReturnedQuantity: "İade edilen",
+    deliveryCancelled: "Bekleyen adet iptal edildi.",
+    deliveryReturned: "İade edilen adet envanterden düşüldü.",
+    deliveryAlreadyAdjusted: "Bu işlem referansı bu satır için zaten işlendi.",
+    deliveryExceedsReturnable: "İade adedi, bu satırda iade edilebilir miktarı aşıyor.",
+    deliveryInsufficientInventory: "Envanterde iade edilecek kadar parça yok.",
+    deliveryClosed: "Bekleyen adet kalmadı.",
+    deliveryOrdered: "Sipariş edilen",
+    deliveryReceivedQuantity: "Teslim alınan",
+    deliveryRemaining: "Kalan",
+    deliveryReceiptReference: "İrsaliye veya paket numarası",
+    deliveryIncomingQuantity: "Gelen adet",
+    deliveryExceedsRemaining: "Girilen adet bekleyen miktarı aşıyor.",
+    deliveryReceived: "Teslimat envantere eklendi.",
+    deliveryAlreadyReceived: "Bu paket bu sipariş satırına daha önce işlendi.",
+    deliveryDone: "Teslim alındı",
+    deliveryEmpty: "Kayıtlı sipariş yok.",
+    deliveryError: "Sipariş veya teslimat kaydedilemedi. Envanter değişmedi.",
+    deliveryLockUnavailable: "Teslimat kaydı için HTTPS veya localhost ve Web Locks destekleyen bir tarayıcı gerekir.",
     inventoryName: "Envanter parça adı veya kodu",
     inventoryOnHand: "Eldeki adet",
     inventorySave: "Envantere kaydet",
@@ -611,6 +709,55 @@ export const translations: Record<Language, Translations> = {
     bomProjectNoDiff: "These versions have no row differences.",
     bomProjectDiff: "Version differences",
     inventoryTitle: "Component inventory",
+    inventoryHistory: "Inventory movement history",
+    inventoryHistoryEmpty: "No inventory movements yet.",
+    inventoryHistoryPart: "Part",
+    inventoryHistoryAll: "All parts",
+    inventoryHistoryReference: "Operation reference",
+    inventoryHistoryBefore: "Previous quantity",
+    inventoryHistoryAfter: "New quantity",
+    inventoryHistoryManual: "Manual stock change",
+    inventoryHistoryReceived: "Delivery receipt",
+    inventoryHistoryReturned: "Return",
+    inventoryHistoryMore: "Show more movements",
+    inventoryHistoryFrom: "Start date",
+    inventoryHistoryTo: "End date",
+    inventoryHistoryDownload: "Download movements CSV",
+    inventoryHistoryBadRange: "Choose a valid date range. The start date must be on or before the end date.",
+    inventoryHistoryNoMatches: "No movements match these filters.",
+    deliveriesTitle: "Purchase deliveries",
+    deliveryReference: "Store order number",
+    deliveryRegister: "Save purchase",
+    deliveryRegistered: "Purchase saved. Confirm it after delivery.",
+    deliveryDuplicate: "This store order is already registered.",
+    deliveryConfirm: "Confirm received",
+    deliveryAction: "Action",
+    deliveryCancelLine: "Cancel pending units",
+    deliveryReturnLine: "Record return",
+    deliveryCancelReference: "Cancellation reference",
+    deliveryReturnReference: "Return reference",
+    deliveryCancelQuantity: "Quantity to cancel",
+    deliveryReturnQuantity: "Quantity returned",
+    deliveryCancelledQuantity: "Cancelled",
+    deliveryReturnedQuantity: "Returned",
+    deliveryCancelled: "Pending quantity cancelled.",
+    deliveryReturned: "Returned quantity deducted from inventory.",
+    deliveryAlreadyAdjusted: "This reference was already recorded for this action and order line.",
+    deliveryExceedsReturnable: "The return quantity exceeds the returnable amount for this line.",
+    deliveryInsufficientInventory: "There are not enough units in inventory for this return.",
+    deliveryClosed: "No units are pending.",
+    deliveryOrdered: "Ordered",
+    deliveryReceivedQuantity: "Received",
+    deliveryRemaining: "Remaining",
+    deliveryReceiptReference: "Packing slip or parcel number",
+    deliveryIncomingQuantity: "Quantity received",
+    deliveryExceedsRemaining: "The entered quantity exceeds the amount remaining.",
+    deliveryReceived: "Delivery added to inventory.",
+    deliveryAlreadyReceived: "This parcel was already recorded for this order line.",
+    deliveryDone: "Received",
+    deliveryEmpty: "No saved purchases.",
+    deliveryError: "Could not save the order or delivery. Inventory did not change.",
+    deliveryLockUnavailable: "Delivery tracking requires HTTPS or localhost and a browser with Web Locks.",
     inventoryName: "Inventory part name or code",
     inventoryOnHand: "On-hand quantity",
     inventorySave: "Save inventory entry",

@@ -35,11 +35,15 @@ BOM satırlarını proje olarak kaydedebilir, eski bir sürümü tekrar sepete y
 
 ## Parça envanteri
 
-Elinizdeki parçaları kaydedip satın alma hesabında BOM adetlerinden düşebilirsiniz. Aynı parça birden fazla BOM satırında geçiyorsa eldeki adet satırlar arasında paylaşılır. [Envanter rehberi](../docs/bom-workflow.md#envanterdeki-parçaları-sepetten-düşme)
+Elinizdeki parçaları kaydedip satın alma hesabında BOM adetlerinden düşebilirsiniz. Aynı parça birden fazla BOM satırında geçiyorsa eldeki adet satırlar arasında paylaşılır. [Envanter rehberi](../docs/bom-workflow.md#envanterdeki-parçaları-sepetten-düşme) · [Hareket geçmişi ve CSV](../docs/bom-workflow.md#envanter-hareket-geçmişini-inceleme)
 
 ## Optimize edilen sepeti CSV indirme
 
 Tamamlanan planı mağaza toplamları, kargo, seçilen alternatifler ve ürün bağlantılarıyla indirebilirsiniz. [Rehber](../docs/bom-workflow.md#optimize-edilen-sepeti-csv-indirme)
+
+## Sipariş teslimatları
+
+Optimize edilen mağaza siparişini numarasıyla kaydedebilir, gelen adetleri sipariş satırı bazında envantere işleyebilirsiniz. Kalan adetleri iptal edebilir ve iade edilen parçaları envanterden düşebilirsiniz. [Teslimat rehberi](../docs/bom-workflow.md#teslim-alınan-siparişi-envantere-ekleme) · [İptal ve iade](../docs/bom-workflow.md#sipariş-satırını-iptal-etme-veya-iade-kaydetme)
 
 ## Teklif takibi ve bildirimler
 

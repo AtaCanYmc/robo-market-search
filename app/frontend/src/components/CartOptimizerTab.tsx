@@ -4,13 +4,18 @@ import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { CART_MAX_LINES, CART_MAX_QUANTITY, CART_MAX_QUERY_LENGTH } from '../cart/bom';
 import { buildCartCsv, recommendedGroups } from '../cart/export';
-import { allocateInventory, INVENTORY_KEY, readInventory, removeInventoryEntry, saveInventoryEntry } from '../cart/inventory';
-import type { InventoryEntry } from '../cart/inventory';
+import { downloadCsv } from '../cart/csv';
+import {
+  allocateInventory, applyDeliveryLineOperation, INVENTORY_KEY, readInventoryState, registerDelivery,
+  removeInventoryEntry, saveInventoryEntry, withInventoryWrite,
+} from '../cart/inventory';
+import type { DeliveryLine, DeliveryOutcome, InventoryState } from '../cart/inventory';
 import { cartRequestItems, importBomRows, newBomId, validBomRows } from '../cart/projects';
 import type { CartRow } from '../cart/projects';
 import { BomImport } from './BomImport';
 import { BomProjects } from './BomProjects';
 import { ComponentInventory } from './ComponentInventory';
+import { PurchaseDeliveries, RegisterPurchase } from './PurchaseDeliveries';
 import { AlternativeButton } from './AlternativeButton';
 import type { OptimizationResponse, ShippingRule } from '../types';
 
@@ -64,7 +69,10 @@ export const CartOptimizerTab: React.FC = () => {
   const [overrides, setOverrides] = useState(loadShippingOverrides);
   const [shippingError, setShippingError] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [inventory, setInventory] = useState<InventoryEntry[]>([]);
+  const [inventoryState, setInventoryState] = useState<InventoryState>({ entries: [], deliveries: [], movements: [] });
+  const inventory = inventoryState.entries;
+  const [deliveryError, setDeliveryError] = useState(false);
+  const deliveryEnabled = Boolean(globalThis.navigator?.locks);
   const [inventoryError, setInventoryError] = useState(false);
   const inventoryRevision = React.useRef(0);
   const { covered, purchases } = allocateInventory(items, inventory);
@@ -77,10 +85,10 @@ export const CartOptimizerTab: React.FC = () => {
       inventoryRevision.current++;
       setResult(null);
       try {
-        setInventory(readInventory(localStorage));
+        setInventoryState(readInventoryState(localStorage));
         setInventoryError(false);
       } catch {
-        setInventory([]);
+        setInventoryState({ entries: [], deliveries: [], movements: [] });
         setInventoryError(true);
       }
     };
@@ -92,19 +100,40 @@ export const CartOptimizerTab: React.FC = () => {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const changeInventory = (change: () => InventoryEntry[]): boolean => {
+  const inventoryChanged = () => {
+    inventoryRevision.current++;
+    setResult(null);
+    setError(false);
+    setInventoryError(false);
+  };
+
+  const changeInventory = async (change: () => void): Promise<boolean> => {
     try {
-      setInventory(change());
-      inventoryRevision.current++;
-      setResult(null);
-      setError(false);
-      setInventoryError(false);
+      await withInventoryWrite(change);
+      setInventoryState(readInventoryState(localStorage));
+      inventoryChanged();
       return true;
     } catch {
       setInventoryError(true);
       return false;
     }
   };
+
+  const changeDelivery = async (change: () => DeliveryOutcome): Promise<DeliveryOutcome | null> => {
+    try {
+      const outcome = await withInventoryWrite(change, true);
+      setInventoryState(readInventoryState(localStorage));
+      if (outcome === 'received' || outcome === 'returned') inventoryChanged();
+      setDeliveryError(false);
+      return outcome;
+    } catch {
+      setDeliveryError(true);
+      return null;
+    }
+  };
+
+  const registerPurchase = (store: string, reference: string, lines: DeliveryLine[]) =>
+    changeDelivery(() => registerDelivery(localStorage, store, reference, lines));
 
   useEffect(() => {
     let active = true;
@@ -159,16 +188,6 @@ export const CartOptimizerTab: React.FC = () => {
       optimizationPending.current = false;
       setLoading(false);
     }
-  };
-
-  const downloadCsv = () => {
-    if (!csv) return;
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = lang === 'tr' ? 'robo-market-sepet.csv' : 'robo-market-cart.csv';
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const selectAlternative = (id: string, mpn: string) => {
@@ -242,11 +261,19 @@ export const CartOptimizerTab: React.FC = () => {
           <BomProjects rows={items} canSave={canOptimize} onOpen={openRows} />
           <ComponentInventory
             entries={inventory}
+            movements={inventoryState.movements}
             error={inventoryError}
             onSave={(entry) => changeInventory(() => saveInventoryEntry(localStorage, entry))}
             onRemove={(query) => changeInventory(() => removeInventoryEntry(localStorage, query))}
           />
           {inventoryError && <p role="alert">{t('inventoryError')}</p>}
+          <PurchaseDeliveries
+            deliveries={inventoryState.deliveries}
+            canRecord={deliveryEnabled}
+            error={deliveryError}
+            onApply={(store, orderReference, index, operation) =>
+              changeDelivery(() => applyDeliveryLineOperation(localStorage, store, orderReference, index, operation))}
+          />
           <BomImport onImport={(lines) => openRows(importBomRows(items, lines))} />
           <div className="flex gap-2">
             <input
@@ -315,7 +342,7 @@ export const CartOptimizerTab: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">{t('optimizationSummary')}</h2>
             {csv && (
-              <button type="button" onClick={downloadCsv} className={buttonClass}>
+              <button type="button" onClick={() => downloadCsv(csv, lang === 'tr' ? 'robo-market-sepet.csv' : 'robo-market-cart.csv')} className={buttonClass}>
                 <Download className="h-4 w-4" aria-hidden="true" />{t('cartDownloadCsv')}
               </button>
             )}
@@ -365,6 +392,7 @@ export const CartOptimizerTab: React.FC = () => {
                     {t('cartSubtotal')} {money.format(group.subtotal)} + {t('cartShippingFee')} {money.format(group.shipping)}
                     {' = '}<strong>{money.format(group.total)}</strong>
                   </p>
+                  {deliveryEnabled && <RegisterPurchase group={group} onRegister={registerPurchase} />}
                 </div>
               ))}
             </>
