@@ -31,8 +31,16 @@ Set `use_cache` and `cache_ttl_seconds` on `UnifiedSearchClient` or `SearchServi
 | --- | --- | --- |
 | `ROBO_WATCH_DB_PATH` | `~/.local/share/robo_market_search/watchlist.db` | SQLite file containing offers, observations, and notification state |
 | `ROBO_WATCH_INTERVAL_SECONDS` | `900` | Minimum time between checks for each offer. The minimum setting is 60 seconds. |
+| `ROBO_WATCH_DELIVERY_KEY` | Unset | The UUID used in `X-Watch-Key` for the one watchlist whose notifications are forwarded by this API instance. Keep it private. |
+| `ROBO_WATCH_WEBHOOK_URL` | Unset | Operator-configured HTTPS destination. Redirects are treated as delivery failures. |
+| `ROBO_WATCH_WEBHOOK_SECRET` | Unset | Shared signing secret required when a webhook URL is configured. |
+| `ROBO_WATCH_TELEGRAM_TOKEN` | Unset | Bot token used for outbound watchlist notifications. |
+| `ROBO_WATCH_TELEGRAM_CHAT_ID` | Unset | Numeric destination ID. Start a chat with the bot or add it to the designated group first. |
 
 Keep the API process running to monitor offers. Its worker checks for due work every 30 seconds after each batch. Slow store responses can delay notifications. Both Docker Compose configurations put the database under `/data` on a named volume so it persists across container replacements.
+
+Set the delivery key and both variables for at least one channel on the API server. For Compose, export the variables before starting the API container. The worker queues new alerts only and retries unsuccessful attempts up to five times per channel with exponential backoff. A timeout or crash after remote acceptance can cause a retry. Webhook receivers can deduplicate by event ID. Telegram messages may repeat in that case.
+
 
 ---
 

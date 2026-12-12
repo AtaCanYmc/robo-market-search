@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from http.client import HTTPException
 import logging
 from math import isfinite
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import Optional
 from urllib.parse import urlsplit, urlunsplit
 
 from robo_market_api.app.models.watchlist import WatchNotification, WatchObservation, WatchOffer, WatchRequest
+from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_search.providers.registry import default_registry
 from robo_market_search.unified.client import STORE_NAMES
 
@@ -25,6 +27,9 @@ STORE_HOSTS = {
     "motorobit": "motorobit.com",
 }
 STORES = {store.lower(): store for store in STORE_NAMES}
+
+DELIVERY_MAX_ATTEMPTS = 5
+DELIVERY_LEASE_SECONDS = 120
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS watched_offers (
@@ -56,6 +61,14 @@ CREATE TABLE IF NOT EXISTS watch_notifications (
     is_read INTEGER NOT NULL DEFAULT 0,
     UNIQUE(observation_id, kind)
 );
+CREATE TABLE IF NOT EXISTS watch_deliveries (
+    notification_id INTEGER NOT NULL REFERENCES watch_notifications(id) ON DELETE CASCADE,
+    channel TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt INTEGER NOT NULL,
+    delivered_at INTEGER,
+    PRIMARY KEY (notification_id, channel)
+);
 """
 
 
@@ -75,10 +88,11 @@ def offer_url(store: str, url: str) -> str:
 
 
 class Watchlist:
-    def __init__(self, path: Path, interval: int):
+    def __init__(self, path: Path, interval: int, delivery: Optional[WatchDelivery] = None):
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
         self.interval = interval
+        self.delivery = delivery
         with self.connection() as db:
             db.executescript(SCHEMA)
 
@@ -185,7 +199,9 @@ class Watchlist:
                 price = None
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            offer = db.execute("SELECT target_price, checked_at FROM watched_offers WHERE id = ?", (offer_id,)).fetchone()
+            offer = db.execute(
+                "SELECT owner, target_price, checked_at FROM watched_offers WHERE id = ?", (offer_id,)
+            ).fetchone()
             if not offer or (offer["checked_at"] is not None and observed_at <= offer["checked_at"]):
                 return
             db.execute(
@@ -210,12 +226,80 @@ class Watchlist:
                 (offer_id, observed_at, price, in_stock),
             )
             target = offer["target_price"]
+            kinds = []
             if target is not None and old_price is not None and price is not None and price <= target < old_price:
-                db.execute(
-                    "INSERT INTO watch_notifications (observation_id, kind) VALUES (?, 'target_price')", (cursor.lastrowid,)
-                )
+                kinds.append("target_price")
             if old_stock == 0 and in_stock is True:
-                db.execute("INSERT INTO watch_notifications (observation_id, kind) VALUES (?, 'restock')", (cursor.lastrowid,))
+                kinds.append("restock")
+            delivery = self.delivery
+            for kind in kinds:
+                notification = db.execute(
+                    "INSERT INTO watch_notifications (observation_id, kind) VALUES (?, ?)", (cursor.lastrowid, kind)
+                )
+                if delivery and delivery.owner == offer["owner"]:
+                    db.executemany(
+                        "INSERT INTO watch_deliveries (notification_id, channel, next_attempt) VALUES (?, ?, ?)",
+                        [(notification.lastrowid, channel, observed_at) for channel in delivery.channels],
+                    )
+
+    def _claim_delivery(self, delivery: WatchDelivery, now: int) -> Optional[sqlite3.Row]:
+        channels = delivery.channels
+        if not channels:
+            return None
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                """SELECT d.notification_id, d.channel, d.attempts, n.kind, o.price, o.observed_at,
+                    w.id AS offer_id, w.title, w.url
+                    FROM watch_deliveries d JOIN watch_notifications n ON n.id = d.notification_id
+                    JOIN watch_observations o ON o.id = n.observation_id
+                    JOIN watched_offers w ON w.id = o.offer_id
+                    WHERE d.delivered_at IS NULL AND d.next_attempt <= ? AND d.attempts < ? AND w.owner = ?
+                    AND (d.channel = ? OR d.channel = ?)
+                    ORDER BY d.next_attempt, d.notification_id, d.channel LIMIT 1""",
+                (now, DELIVERY_MAX_ATTEMPTS, delivery.owner, channels[0], channels[-1]),
+            ).fetchone()
+            if row is not None:
+                db.execute(
+                    """UPDATE watch_deliveries SET attempts = attempts + 1, next_attempt = ?
+                        WHERE notification_id = ? AND channel = ?""",
+                    (now + DELIVERY_LEASE_SECONDS, row["notification_id"], row["channel"]),
+                )
+            return row
+
+    def deliver_due(self, limit: int = 10) -> None:
+        delivery = self.delivery
+        if delivery is None:
+            return
+        for _ in range(limit):
+            row = self._claim_delivery(delivery, int(time.time()))
+            if row is None:
+                return
+            attempt = row["attempts"] + 1
+            succeeded = False
+            try:
+                delivery.send(row)
+                succeeded = True
+            except (OSError, HTTPException, ValueError) as exc:
+                logger.warning(
+                    "Watch notification %s delivery via %s failed (%s)",
+                    row["notification_id"],
+                    row["channel"],
+                    type(exc).__name__,
+                )
+            now = int(time.time())
+            with self.connection() as db:
+                db.execute(
+                    """UPDATE watch_deliveries SET delivered_at = ?, next_attempt = ?
+                        WHERE notification_id = ? AND channel = ? AND attempts = ?""",
+                    (
+                        now if succeeded else None,
+                        now + 60 * 2 ** (attempt - 1),
+                        row["notification_id"],
+                        row["channel"],
+                        attempt,
+                    ),
+                )
 
     def check_due(self, limit: int = 10) -> None:
         for _ in range(limit):

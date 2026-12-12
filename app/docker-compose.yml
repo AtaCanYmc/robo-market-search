@@ -15,6 +15,11 @@ services:
       - LOG_LEVEL=INFO
       - CORS_ORIGINS=["*"]
       - ROBO_WATCH_DB_PATH=/data/watchlist.db
+      - ROBO_WATCH_DELIVERY_KEY
+      - ROBO_WATCH_WEBHOOK_URL
+      - ROBO_WATCH_WEBHOOK_SECRET
+      - ROBO_WATCH_TELEGRAM_TOKEN
+      - ROBO_WATCH_TELEGRAM_CHAT_ID
     volumes:
       - watchlist-data:/data
     restart: unless-stopped

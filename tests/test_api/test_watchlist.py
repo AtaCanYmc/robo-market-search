@@ -158,3 +158,70 @@ def test_watchlist_lifespan_initializes_persistent_storage(monkeypatch, tmp_path
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/watchlist/offers", headers={"X-Watch-Key": str(uuid4())}).json() == []
         assert path.exists()
+
+
+def test_external_delivery_is_owner_scoped_and_retries_only_failed_channel(monkeypatch, tmp_path):
+    from robo_market_api.app.services.watch_delivery import WatchDelivery
+
+    delivery = WatchDelivery("owner", "https://hooks.example/alerts", "secret", "telegram-token", "123")
+    path = tmp_path / "delivery.db"
+    watchlist = Watchlist(path, 60, delivery)
+    now = [20]
+    monkeypatch.setattr(tracking.time, "time", lambda: now[0])
+    calls = []
+
+    def send(self, row):
+        calls.append((row["channel"], row["notification_id"], row["kind"]))
+        if row["channel"] == "webhook" and row["attempts"] == 0:
+            raise TimeoutError("network stalled")
+
+    monkeypatch.setattr(WatchDelivery, "send", send)
+
+    for owner in ("owner", "other"):
+        offer_id = watchlist.save(owner, WatchRequest(**OFFER))
+        watchlist.record(offer_id, 10, 120, True)
+        watchlist.record(offer_id, 20, 100, True)
+        watchlist.record(offer_id, 21, 99, True)
+
+    notification_id = watchlist.notifications("owner")[0].id
+    assert len(watchlist.notifications("other")) == 1
+    watchlist.deliver_due()
+    watchlist.deliver_due()
+    assert calls == [("telegram", notification_id, "target_price"), ("webhook", notification_id, "target_price")]
+
+    reopened = Watchlist(path, 60, delivery)
+    now[0] += 60
+    reopened.deliver_due()
+    reopened.deliver_due()
+    assert calls[2:] == [("webhook", notification_id, "target_price")]
+
+
+def test_webhook_signature_and_telegram_payload(monkeypatch):
+    import hashlib
+    import hmac
+    import json
+
+    from robo_market_api.app.services import watch_delivery
+
+    calls = []
+    monkeypatch.setattr(watch_delivery, "post_json", lambda url, body, headers: calls.append((url, body, headers)))
+    delivery = watch_delivery.WatchDelivery("owner", "https://hooks.example/alerts", "secret", "token", "-123")
+    event = {
+        "notification_id": 7,
+        "offer_id": 4,
+        "title": "ESP32",
+        "url": OFFER["url"],
+        "kind": "restock",
+        "price": None,
+        "observed_at": 10,
+    }
+    delivery.send({**event, "channel": "webhook"})
+    delivery.send({**event, "channel": "telegram"})
+    _, body, headers = calls[0]
+    assert json.loads(body) == event
+    assert headers["Idempotency-Key"] == "watch-7"
+    assert headers["X-Watch-Signature"] == "sha256=" + hmac.new(b"secret", body, hashlib.sha256).hexdigest()
+    destination, body, _ = calls[1]
+    assert destination == "https://api.telegram.org/bottoken/sendMessage"
+    assert json.loads(body)["chat_id"] == "-123"
+    assert "Yeniden stokta" in json.loads(body)["text"]
