@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web and desktop application</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Space+Grotesk:wght@500;600&amp;family=Geist+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 16px; background: #050507; color: #F4F4F6; font-family: Inter, sans-serif; }
+main { max-width: 1040px; min-width: 0; margin: auto; }
+h1 { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600; margin: 16px 0; }
+p { max-width: 78ch; color: #a1a1aa; font-size: 14px; line-height: 1.6; }
+a { color: #00F5D4; }
+a:focus-visible { outline: 2px solid #00F5D4; outline-offset: 4px; }
+.diagram-container { width: 100%; overflow-x: auto; }
+svg { width: 100%; min-width: 960px; display: block; }
+@media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+</style>
+</head>
+<body><main>
+<a href="../../app/README.md">Read the guide</a>
+<h1>Web and desktop application</h1>
+<p>BOM projects, inventory and deliveries live in the browser profile; offer history lives in server SQLite.</p>
+<div class="diagram-container">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="app-title app-desc">
+<title id="app-title">Web and desktop application</title>
+<desc id="app-desc">The diagram follows React interface, then REST API, then Search and agent services, then Six marketplaces.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a1a1aa"/></marker></defs>
+<rect width="960" height="600" fill="#050507"/>
+<line x1="480" y1="136" x2="480" y2="192" stroke="#a1a1aa" stroke-width="1" marker-end="url(#arrow)"/>
+<rect x="496" y="156.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="167.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">REQUEST</text>
+<line x1="480" y1="256" x2="480" y2="312" stroke="#a1a1aa" stroke-width="1" marker-end="url(#arrow)"/>
+<rect x="496" y="276.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="287.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">DELEGATE</text>
+<line x1="480" y1="376" x2="480" y2="432" stroke="#a1a1aa" stroke-width="1" marker-end="url(#arrow)"/>
+<rect x="496" y="396.0" width="128" height="16" fill="#050507"/>
+<text x="504" y="407.0" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="8">QUERY</text>
+<rect x="280" y="72" width="400" height="64" rx="6" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="97" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">React interface</text>
+<text x="296" y="117" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">Vite web / Tauri desktop</text>
+<rect x="280" y="192" width="400" height="64" rx="6" fill="#0c2624" stroke="#00F5D4"/>
+<text x="296" y="217" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">REST API</text>
+<text x="296" y="237" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">Python process or sidecar</text>
+<rect x="280" y="312" width="400" height="64" rx="6" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="337" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Search and agent services</text>
+<text x="296" y="357" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">core SDK + optional LLM</text>
+<rect x="280" y="432" width="400" height="64" rx="6" fill="#0C0D12" stroke="#a1a1aa"/>
+<text x="296" y="457" fill="#F4F4F6" font-family="Inter, sans-serif" font-size="12" font-weight="600">Six marketplaces</text>
+<text x="296" y="477" fill="#a1a1aa" font-family="'Geist Mono', monospace" font-size="9">normalized price and stock</text>
+<line x1="280" y1="552" x2="680" y2="552" stroke="#a1a1aa"/>
+<text x="280" y="576" fill="#a1a1aa" font-family="Inter, sans-serif" font-size="12">Arrows: dependency or request direction · Teal: central operation</text>
+</svg>
+</div>
+<p>Style source: website/index.html. Space Grotesk and Inter match the website; Geist Mono is the technical-label substitute. Web fonts use system fallbacks when unavailable.</p>
+</main></body></html>

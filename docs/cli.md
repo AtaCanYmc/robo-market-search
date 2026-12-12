@@ -60,7 +60,7 @@ robo-search search "Arduino Uno R3" --limit 5
 
 #### Arayüz Özellikleri:
 - **Tıklanabilir Linkler (OSC 8)**: Terminal destekliyorsa ürün adına veya bağlantıya tıklayarak doğrudan tarayıcıda ilgili mağaza sayfasını açabilirsiniz.
-- **En Ucuz Rozeti**: Stokta bulunan en avantajlı fiyata sahip üründe `★ EN UCUZ` etiketi vurgulanır.
+- **En Ucuz Rozeti**: Stokta bulunan en avantajlı fiyata sahip üründe ` EN UCUZ` etiketi vurgulanır.
 - **Özet Kartı**: Sorgu, bulunan toplam ürün adedi, stok durumu ve en uygun fiyat panelde özetlenir.
 
 ---
@@ -77,8 +77,10 @@ robo-search cart [ITEMS...] [OPTIONS]
 - `ITEMS...`: Boşluk veya virgülle ayrılmış bileşen listesi.
 - `--csv PATH`: Her satırında bir bileşen adı bulunan CSV dosyası.
 - `--limit INT`: Her parça için mağaza başına taranacak aday sayısı (varsayılan: `5`).
-- `--shipping-[store] FLOAT`: Belirli bir mağazanın sabit kargo ücretini ezme (`--shipping-robotistan 45.0`, vb.).
-- `--free-[store] FLOAT`: Belirli bir mağazanın ücretsiz kargo limitini ezme (`--free-robotistan 1000`, `--free-robolink 750`).
+- `--shipping-[store] FLOAT`: Robolink, Robotistan, Robo90 veya Direncnet sabit kargo ücretini ezme (`--shipping-robotistan 45.0`, vb.).
+- `--free-[store] FLOAT`: Bu dört mağazanın ücretsiz kargo limitini ezme (`--free-robotistan 1000`, `--free-robolink 750`).
+
+CLI kargo seçenekleri bu dört mağazayla sınırlıdır. Altı mağazanın tamamı için Python SDK veya REST `shipping_overrides` kullanın.
 
 #### Örnekler:
 ```bash
@@ -126,7 +128,7 @@ robo-agent "Bluetooth robot araba" --provider deepseek --model deepseek-chat
 # Açık alt komut formatı
 robo-agent run "ESP32 uzaktan sıcaklık takip cihazı" --provider groq -k "gsk_..."
 
-# Mock sağlayıcı ile çevrimdışı ve ücretsiz test etme
+# Mock sağlayıcı ile harici LLM çağrısı yapmadan deneme
 robo-agent "IoT Meteoroloji İstasyonu" --provider mock
 ```
 
@@ -142,7 +144,7 @@ robo-agent "IoT Meteoroloji İstasyonu" --provider mock
 
 ### Konfigürasyon ve API Anahtarı Yönetimi (`config`)
 
-API anahtarlarınızı yerel makinenizde (`~/.config/robo-market-agent/config.json`) güvenli şekilde saklar:
+API anahtarlarınızı yerel makinenizde (`~/.config/robo-market-agent/config.json`) düz metin JSON olarak saklar:
 
 ```bash
 # DeepSeek API anahtarını kaydetme ve varsayılan yapma
@@ -203,10 +205,37 @@ Claude Desktop yapılandırma dosyasına (`claude_desktop_config.json`) eklemek 
 
 ## 5. `robo-bot`: Telegram Bot Servisi
 
-Telegram üzerinden `/search` ve `/cart` komutlarıyla ürün ve sepet sorgulaması yapmayı sağlayan Aiogram tabanlı bot servisidir:
+Telegram üzerinden `/start` ve `/ara <sorgu>` komutlarını sunan Aiogram tabanlı bot servisidir:
 
 ```bash
 # Bot token tanımlayarak servisi başlatma
-export BOT_TOKEN="your_telegram_bot_token"
+export TELEGRAM_BOT_TOKEN="YOUR_TELEGRAM_BOT_TOKEN"
 robo-bot
 ```
+
+<!-- explanatory-diagram:start -->
+
+## Açıklayıcı diyagram
+
+The separate robo-agent command requires the agent extra; robo-bot supports /ara through Telegram.
+
+![Terminal search and cart](diagrams/cli.svg)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart TD
+    N0["Install the CLI extra<br/>robo-market-search[cli]"]
+    N1["robo-search<br/>search or cart command"]
+    N0 -->|"ENTER QUERY"| N1
+    N2["UnifiedSearchClient<br/>six store clients"]
+    N1 -->|"SEARCH"| N2
+    N3["Terminal output<br/>table / JSON / Markdown"]
+    N2 -->|"DISPLAY"| N3
+```
+
+</details>
+
+[Bağımsız HTML diyagramı](diagrams/cli.html)
+<!-- explanatory-diagram:end -->

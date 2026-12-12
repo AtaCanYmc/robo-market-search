@@ -10,3 +10,30 @@ cargo audit
 ```
 
 If the old version is still present, inspect its reverse dependencies. Close the advisory after the Linux graph drops the affected version, the audit clears the advisory, and the Linux Tauri build and installer smoke test pass.
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+The pinned Linux dependency graph constrains glib updates; an upstream version announcement alone does not prove remediation.
+
+![Linux dependency verification](diagrams/desktop-security.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Inspect the locked graph<br/>Tauri -&gt; Wry -&gt; GTK -&gt; glib"]
+    N1["Check affected dependencies<br/>cargo tree --locked"]
+    N0 -->|"TRACE"| N1
+    N2["Evaluate compatible updates<br/>cargo audit + upstream migration"]
+    N1 -->|"AUDIT"| N2
+    N3["Build and smoke-test Linux<br/>close advisory only after checks pass"]
+    N2 -->|"VERIFY"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/desktop-security.html)
+<!-- explanatory-diagram:end -->

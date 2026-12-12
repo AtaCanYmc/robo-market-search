@@ -1,52 +1,57 @@
-# Free Cloud Hosting Guide (`robo-api`)
+# Hosting the REST API
 
-`robo-api` runs on Python + FastAPI (with `curl_cffi` and Docker), so JS-only edge runtimes such as Cloudflare Workers cannot run it directly. When hosting outside local devices, use one of the free container/VM options below.
+The repository supplies a root API Dockerfile, a two-service web stack and a Hugging Face Spaces wrapper. Choose an environment that can run the container, reach the stores and retain watchlist data across restarts. Provider pricing, quotas and idle policies are external to this repository; verify them with the host before deployment.
 
-## Free Cloud Options (Excluding Local Devices)
+## API container
 
-| Option | Cost & Card | Cold Start | 24/7 Uptime | `bomTR` / `robo-api` Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. Oracle Cloud Always Free (Ampere A1)** | `$0` (card verification required) | `0 ms` | Continuous 24/7 | **Very High** — Full Linux VM (12–24 GB RAM), Docker + Nginx/Cloudflare Tunnel |
-| **2. Hugging Face Spaces (Docker)** | Requires PRO (`cpu-basic` Docker Spaces no longer free) | `0 ms*` | — | **Paid only** — Static Spaces remain free; Docker Spaces require HF PRO |
-| **3. Google Cloud Run (Free Tier)** | `$0` (within quota; card required) | `1–3 s` (`min-instances=0`) | Wakes on request | **Medium** — Generous free quota, small first-request delay |
-| **4. Koyeb (Free Web Service)** | `$0` | Few seconds (after sleep) | Periodic sleep / limits | **Medium** — Fast GitHub deploy, secondary for 24/7 |
-| **Render / Railway (Free)** | `$0` / trial credit | `30–50 s` (Render) | Sleeps / stops after credit | **Low** — Noticeable wait for live `bomTR` queries |
+From the repository root:
 
-## Choosing & Setup Notes
+```bash
+docker compose up --build -d
+docker compose logs -f api
+```
 
-1. **Oracle Cloud Always Free (Best overall):**
-   - If you already have an Oracle Cloud Tenancy, check if you can provision an Always Free Ampere A1 VM with Docker + Nginx or Cloudflare Tunnel.
-   - To prevent idle VM reclamation while staying within free limits, Pay-As-You-Go (PAYG) keeps Always Free resources active.
-2. **Hugging Face Spaces (Best cardless option):**
-   - Create a Docker Space using the repository `Dockerfile` (exposes port `8000` / `/health`), or use the minimal Space files below.
-   - Ping `/health` (or `/api/v1/providers`) every 12 hours via UptimeRobot or GitHub Actions to prevent 48h idle sleep.
+The root Compose configuration maps port 8000 and probes `/health`. `HOST`, `PORT`, `DEBUG`, `LOG_LEVEL` and `CORS_ORIGINS` control the API process. Put a TLS-capable proxy in front of a remote deployment and set allowed origins to the browser clients you intend to serve.
 
-   **Space `README.md` (YAML frontmatter):**
+`/health` confirms the process responds; it does not establish that stores are reachable. After deployment, inspect a real search and [provider telemetry](provider-health.md). Marketplace WAFs can block a cloud IP even when the health check passes.
 
-   ```yaml
-   ---
-   title: Robo Market Search API
-   sdk: docker
-   app_port: 8000
-   ---
-   ```
+## Web stack
 
-   **Space `Dockerfile`:**
+`docker compose -f app/docker-compose.yml up --build -d` starts the frontend on port 3000 and API on port 8000. It conflicts with the root stack on port 8000. [Application instructions](../app/README.md)
 
-   ```dockerfile
-   FROM python:3.12-slim
-   RUN pip install --no-cache-dir "robo-market-search[api]"
-   ENV HOST=0.0.0.0 PORT=8000
-   EXPOSE 8000
-   CMD ["robo-api"]
-   ```
+## Persistent state and credentials
 
-   > **Note:** `robo-api` reads `PORT` from the environment and sets `CORS_ORIGINS=["*"]` by default, so `bomTR` and browser clients can call `https://<user>-<space>.hf.space` directly.
-3. **Koyeb (Free Web Service):**
-   - Create a Web Service in Koyeb connected to `AtaCanYmc/robo-market-search` (`main` branch).
-   - Builder: **Dockerfile** (uses root `Dockerfile`, port `8000`, health check `/health`).
-   - Free tier gives 512 MB RAM / 0.1 vCPU and sleeps on idle (few seconds cold start).
+Both Compose files mount a named volume at `/data` and set `ROBO_WATCH_DB_PATH=/data/watchlist.db`. Preserve that volume to retain offers, history and queued notifications. Browser BOM projects and inventory are stored on the client rather than in this volume.
 
-4. **Shared Cloud Risk (Datacenter IP / WAF):**
-   - All cloud providers use datacenter IPs, which some Turkish stores may challenge or block via Cloudflare/WAF.
-   - After deploying, run a single search query and verify all 6 stores return results. If a store blocks the cloud IP, `bomTR` falls back to local `127.0.0.1` or offline `?q=` search tabs.
+Pass operator LLM and notification credentials through the host's secret settings. Compose explicitly forwards only the listed variables; add any additional application settings through your deployment configuration. [Environment reference](configuration.md)
+
+## Hugging Face Spaces
+
+The tracked [Space README](../deploy/hf-spaces/README.md) declares Docker and `app_port: 8000`. Its [Dockerfile](../deploy/hf-spaces/Dockerfile) wraps the API. The [deployment workflow](../.github/workflows/hf-spaces.yml) contains the repository's synchronization procedure. Configure persistent storage and secrets on the host where available; a restarted or sleeping API cannot perform watchlist checks while stopped.
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+Health checks only verify the API responds. Watchlist checks require a running process; cloud WAF behavior can differ.
+
+![Hosted API operation](diagrams/hosting.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Build the API container<br/>root Dockerfile or Space wrapper"]
+    N1["Provide settings and storage<br/>environment + watchlist volume"]
+    N0 -->|"CONFIGURE"| N1
+    N2["Run the API process<br/>port 8000 + /health"]
+    N1 -->|"START"| N2
+    N3["Verify actual store access<br/>search + provider telemetry"]
+    N2 -->|"OBSERVE"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/hosting.html)
+<!-- explanatory-diagram:end -->

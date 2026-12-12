@@ -160,3 +160,32 @@ Hareket kaydı bu özellik devreye girdikten sonra başlar. Daha eski envanter v
 REST API çalıştığı sürece tarayıcı kapalıyken de kontroller sürer. Web arayüzü açıkken okunmamış bildirimleri gösterir. Takip listesi tarayıcı profilinde saklanan erişim anahtarına bağlıdır. Kontrol aralığı ve SQLite dosyasının konumu sunucudan ayarlanabilir. [Sunucu ayarları](configuration.md#saved-offers-and-notifications)
 
 Örneğin 100 TL hedef için 110 → 100 → 95 TL dizisi tek bir fiyat bildirimi üretir. Fiyat daha sonra 105 TL’ye çıkıp tekrar 100 TL’ye inerse yeni bir bildirim oluşur. İlk gözlem 95 TL ise başlangıç değeri olarak kaydedilir. Takip listesi 50 teklif alır. Arayüz son 100 gözlemi ve son 100 bildirimi listeler. [Takip API’si](api.md#saved-offers-and-notifications)
+
+<!-- explanatory-diagram:start -->
+
+## Açıklayıcı diyagram
+
+BOM, inventory and delivery records stay in the browser profile. Offer history and watchlist notifications live on the API server.
+
+![BOM to purchasing and inventory](diagrams/bom-workflow.svg)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart TD
+    N0["BOM import<br/>CSV / TSV / KiCad XML"]
+    N1["Available inventory<br/>allocate counts across BOM lines"]
+    N0 -->|"SUBTRACT"| N1
+    N2["Purchase lines<br/>POST /api/v1/optimize"]
+    N1 -->|"OPTIMIZE"| N2
+    N3["Store purchase plan<br/>quantity + shipping + CSV"]
+    N2 -->|"EXPORT"| N3
+    N4["Local inventory update<br/>confirmed delivery / return"]
+    N3 -->|"RECEIVE"| N4
+```
+
+</details>
+
+[Bağımsız HTML diyagramı](diagrams/bom-workflow.html)
+<!-- explanatory-diagram:end -->

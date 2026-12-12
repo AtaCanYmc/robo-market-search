@@ -4,12 +4,12 @@ Common issues, error messages, and step-by-step diagnostic solutions for **Robo 
 
 ---
 
-## ❓ Common Issues & Solutions
+## Common Issues & Solutions
 
 ### 1. `Agent analysis failed: [Errno 2] No such file or directory: '.../prompts/system.txt'`
 
 - **Cause**: Non-python `.txt` prompt template files were omitted during package build or Docker pip installation.
-- **Solution**: Upgrade to `robo-market-search >= 1.4.0` which includes safe fallback prompt defaults in `robo_market_agent/prompts/__init__.py`. If using Docker, ensure `MANIFEST.in` is copied or build with `--force-reinstall`.
+- **Solution**: Reinstall a built distribution that includes `robo_market_agent/prompts/*.txt`. The repository declares these files as package data in `pyproject.toml` and fallback loading in `prompts/__init__.py`. Inspect the installed wheel and rebuild the container if its layer contains an older package.
 
 ---
 
@@ -28,7 +28,7 @@ Common issues, error messages, and step-by-step diagnostic solutions for **Robo 
 ### 3. HTTP `403 Forbidden` / Cloudflare Blocking
 
 - **Cause**: E-commerce stores (e.g. Robotistan, Robolink) detecting standard Python `urllib` or `requests` User-Agent.
-- **Solution**: Robo Market Search uses `curl_cffi` with Chrome TLS fingerprinting (`impersonate="chrome"`). Ensure `curl_cffi >= 0.5.10` is installed.
+- **Solution**: Robo Market Search uses `curl_cffi` with store-specific TLS profiles, including `safari15_5` and `chrome120`. Install the dependency version required by `pyproject.toml`. A WAF can still reject requests; inspect store errors and retry later rather than assuming the fingerprint guarantees access.
 
 ---
 
@@ -64,3 +64,30 @@ Common issues, error messages, and step-by-step diagnostic solutions for **Robo 
     }
   }
   ```
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+A 403 can reflect marketplace policy despite TLS impersonation. Empty search results alone do not identify the cause.
+
+![Diagnose a failed search](diagrams/troubleshooting.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Reproduce with one interface<br/>record query + error + environment"]
+    N1["Verify dependencies and config<br/>matching extra + executable path"]
+    N0 -->|"CHECK"| N1
+    N2["Inspect store outcomes<br/>on_error + provider health"]
+    N1 -->|"INSPECT"| N2
+    N3["Apply the relevant correction<br/>dependency / packaging / store access"]
+    N2 -->|"RETRY"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/troubleshooting.html)
+<!-- explanatory-diagram:end -->

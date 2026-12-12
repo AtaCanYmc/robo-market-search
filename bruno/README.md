@@ -47,3 +47,30 @@ Set the secret in Bruno's environment editor. Never commit real keys.
 | Agent | `POST /api/v1/agent/optimize` | 200 |
 
 Search, Providers, Optimize and Agent search calls query live Turkish stores and need network access.
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+Mock LLM requests can still include store searches. Health-only runs avoid marketplace traffic.
+
+![Bruno API verification](../docs/diagrams/bruno.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Start the API<br/>robo-api on port 8000"]
+    N1["Bruno environment<br/>baseUrl + apiPrefix + optional key"]
+    N0 -->|"SELECT ENV"| N1
+    N2["Collection requests<br/>bru run --env local"]
+    N1 -->|"RUN"| N2
+    N3["Status and schema checks<br/>live store calls where requested"]
+    N2 -->|"ASSERT"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](../docs/diagrams/bruno.html)
+<!-- explanatory-diagram:end -->

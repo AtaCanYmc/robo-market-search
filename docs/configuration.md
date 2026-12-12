@@ -1,29 +1,39 @@
-# Configuration Guide
+# Configuration
 
-Robo Market Search can be configured via environment variables, configuration files (`config.json`), or programmatic parameter overrides.
+Configuration has three separate entry points: Python constructor arguments, REST API settings, and agent CLI options/configuration. They do not read all the same environment variables.
 
----
+## REST API settings
 
-## ⚙️ Environment Variables Table
+`Settings` in `src/robo_market_api/app/core/config.py` reads process environment and an optional `.env` in the working directory. Names are case-sensitive; unknown `.env` fields are ignored. Keep real secrets out of Git. Compose explicitly passes selected settings, so export its listed variables before starting containers.
 
-| Variable | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `LOG_LEVEL` | String | `INFO` | Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
-| `ROBO_REDIS_URL` | String | None | Redis URL (for example `redis://localhost:6379/0`). When set, search results are cached in Redis instead of SQLite. Requires `pip install "robo-market-search[redis]"` |
-| `ROBO_AGENT_PROVIDER` | String | `openai` | Default LLM provider for AI Agent (`openai`, `gemini`, `anthropic`, `deepseek`, `groq`, `ollama`, `mock`) |
-| `ROBO_AGENT_KEY` | String | None | Default API Key for LLM provider |
-| `OPENAI_API_KEY` | String | None | Direct OpenAI API Key |
-| `OPENAI_BASE_URL` | String | `https://api.openai.com/v1` | Target OpenAI-compatible endpoint URL (OpenAI, OpenRouter, Ollama, DeepSeek, etc.) |
-| `OPENAI_MODEL` | String | `gpt-4o` | Default model identifier |
-| `HOST` | String | `0.0.0.0` | REST API server binding host |
-| `PORT` | Integer | `8000` | REST API server port |
-| `BOT_TOKEN` | String | None | Telegram Bot token from @BotFather |
+| Variable | Default | Scope |
+| :--- | :--- | :--- |
+| `HOST`, `PORT` | `0.0.0.0`, `8000` | `robo-api` bind address |
+| `DEBUG`, `LOG_LEVEL` | `false`, `INFO` | Reload and API logging |
+| `API_V1_PREFIX` | `/api/v1` | Versioned API route prefix |
+| `CORS_ORIGINS` | `["*"]` | JSON array of allowed origins; wildcard disables credentialed CORS |
+| `OPENAI_API_KEY` | Unset | Default OpenAI key |
+| `OPENAI_BASE_URL` | Unset | Configured OpenAI-compatible endpoint |
+| `OPENAI_MODEL` | `gpt-4o` | Server OpenAI model default |
+| `ROBO_AGENT_PROVIDER` | `openai` | Default REST LLM provider |
+| `ROBO_AGENT_KEY` | Unset | Configured provider key |
+| `ROBO_AGENT_BASE_URL` | Unset | Configured provider endpoint |
+| `ROBO_AGENT_MODEL` | Unset | Configured provider model |
 
----
+Per-request BYOK options override configured defaults. See [API headers](api.md#byok-headers). These settings configure provider calls rather than authenticating API users.
 
 ## Search cache
 
-Set `use_cache` and `cache_ttl_seconds` on `UnifiedSearchClient` or `SearchService`. The default TTL is 7200 seconds. The unified cache uses shorter source TTLs for Özdisan and Motorobit and can use Redis through `ROBO_REDIS_URL`. Cart optimization through REST and watchlist checks obtain fresh store results.
+| Control | Default | Behavior |
+| :--- | :--- | :--- |
+| `UnifiedSearchClient(use_cache=...)` | `True` | Enable unified cache |
+| `cache_ttl_seconds` constructor argument | `7200` | Default cache TTL in seconds |
+| `ROBO_REDIS_URL` | Unset | Select Redis for unified cache; requires `[redis]` |
+| `SearchService(use_cache=...)` | `True` | Enable its SQLite service cache and configure the inner client |
+
+Unified SQLite defaults to `~/.cache/robo_market_search/search_cache.db`, falling back to temporary storage then memory if needed. Özdisan and Motorobit have 3600-second source TTLs. `ServiceCache` is SQLite-only and defaults to `search_cache.db` in the working directory. It is separate from unified cache. `CACHE_ENABLED` and `CACHE_TTL_SECONDS` environment variables are not implemented.
+
+REST cart calculations and watchlist checks obtain fresh store results. For an SDK call requiring fresh results, set `use_cache=False` on the client or supported call.
 
 ## Saved offers and notifications
 
@@ -44,9 +54,9 @@ Set the delivery key and both variables for at least one channel on the API serv
 
 ---
 
-## 🚚 Free Shipping Thresholds & Overrides
+## Shipping defaults and overrides
 
-Shipping costs and free shipping threshold limits can be configured per store.
+These are application defaults from `SHIPPING_DEFAULTS`, not a guarantee of the stores' current checkout policies. Confirm the checkout amount before purchasing.
 
 ### Default Thresholds (TL)
 
@@ -87,35 +97,49 @@ result = client.cart_search(queries=["ESP32", "0.96 OLED"], shipping_overrides=o
 
 ---
 
-## 🔑 AI Agent BYOK Config File
+## Agent CLI credentials
 
-The `robo-agent` CLI tool persists configured API keys locally at:
-- **macOS / Linux**: `~/.config/robo-market-agent/config.json`
-- **Windows**: `%APPDATA%\robo-market-agent\config.json`
+The CLI reads provider-specific `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` and `DEEPSEEK_API_KEY`. Key precedence is explicit `--api-key`, provider environment, then saved configuration. `--model` and `--base-url` take precedence over `OPENAI_MODEL` and `OPENAI_BASE_URL`, then saved provider values. `ROBO_AGENT_*` server settings are not read by this CLI.
 
-Example `config.json`:
+The configuration file is `Path.home() / ".config/robo-market-agent/config.json"` on all platforms. It is plain JSON, not an encrypted credential store. Its schema is flat:
 
 ```json
 {
   "default_provider": "deepseek",
-  "providers": {
-    "openai": {
-      "api_key": "sk-proj-..."
-    },
-    "deepseek": {
-      "api_key": "sk-..."
-    },
-    "groq": {
-      "api_key": "gsk_..."
-    }
-  }
+  "deepseek_api_key": "YOUR_DEEPSEEK_API_KEY",
+  "deepseek_model": "deepseek-chat"
 }
 ```
 
-Manage stored credentials using CLI commands:
+Use `robo-agent config set`, `robo-agent config show` and `robo-agent config clear` to manage it. `RoboMarketAgent` itself does not persist keys. Its Python default is mock; CLI default selection uses saved provider configuration, an available OpenAI key, or mock.
 
-```bash
-robo-agent config set --provider deepseek --api-key "sk-..." --default
-robo-agent config show
-robo-agent config clear
+## Telegram polling bot
+
+`robo-bot` reads `--token` first, then `TELEGRAM_BOT_TOKEN`. It does not read `BOT_TOKEN`. Watchlist outbound Telegram uses the separate settings above. [Bot guide](telegram.md)
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+REST reads .env and ROBO_AGENT_*; agent CLI reads provider environment keys and its flat JSON configuration.
+
+![Configuration scopes](diagrams/configuration.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["Choose the consumer<br/>SDK / REST API / agent CLI"]
+    N1["Resolve consumer settings<br/>constructors / Settings / CLI options"]
+    N0 -->|"CONFIGURE"| N1
+    N2["Create cache or provider<br/>SQLite / optional Redis / LLM"]
+    N1 -->|"SELECT"| N2
+    N3["Handle the request<br/>search / agent analysis / monitoring"]
+    N2 -->|"EXECUTE"| N3
 ```
+
+</details>
+
+[Standalone HTML diagram](diagrams/configuration.html)
+<!-- explanatory-diagram:end -->

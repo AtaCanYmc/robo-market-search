@@ -1,33 +1,14 @@
-# Model Context Protocol (MCP) Guide
+# MCP server
 
-Robo Market Search features an official **MCP (Model Context Protocol)** server (`robo-mcp`) that enables AI assistants (Claude Desktop, Cursor, VS Code Cline/RooCode, Antigravity) to query live e-commerce store prices and optimize shopping carts autonomously.
+`robo-mcp` exposes one stdio tool, `search_electronic_components`, for searching all six stores. It uses `UnifiedSearchClient` and returns formatted text with product prices, stock and links. It does not expose a cart optimization tool.
 
----
-
-## 🤖 What is Model Context Protocol?
-
-[Model Context Protocol (MCP)](https://modelcontextprotocol.io) is an open standard introduced by Anthropic that connects AI models to external tools, data sources, and APIs safely.
-
-By connecting `robo-mcp`, your LLM assistant gains real-time access to Robotistan, Robolink, Robo90, Direnç.net, Özdisan, and Motorobit product inventories.
-
-![MCP Claude Desktop Integration](../.github/screenshots/mcp_example.png)
-
----
-
-## 🚀 Installation & Integration
-
-Ensure `robo-market-search[mcp]` or `[all]` is installed:
+## Install and connect
 
 ```bash
-pip install "robo-market-search[all]"
+pip install "robo-market-search[mcp]"
 ```
 
-### 1. Claude Desktop Integration
-
-Add the `robo-market-search` server configuration to your `claude_desktop_config.json`:
-
-- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+Add a stdio server to the MCP client's configuration:
 
 ```json
 {
@@ -40,38 +21,52 @@ Add the `robo-market-search` server configuration to your `claude_desktop_config
 }
 ```
 
----
+The client must be able to resolve `robo-mcp` in its environment. Use the executable's absolute path if its PATH differs from your shell. Configuration file locations depend on the MCP client; use that client's stdio server settings.
 
-### 2. Cursor / VS Code (Cline & RooCode) Integration
+## Tool contract
 
-In Cursor or VS Code Cline settings, add an MCP Stdio Server:
+| Input | Type | Default | Meaning |
+| :--- | :--- | :--- | :--- |
+| `query` | string | Required | Product search term |
+| `limit_per_store` | integer | `5` | Maximum requested results per store |
 
-- **Name**: `robo-market-search`
-- **Command**: `robo-mcp`
+Example prompt: “Search for ESP32 development boards in the supported Turkish stores and show product links and stock.” Store calls require network access; an empty result is not proof that a part is unavailable everywhere.
 
----
+## Local verification
 
-## 🛠️ Tools Exposed by `robo-mcp`
+The repository includes `examples/mcp_client_example.py`. Run it from a checkout with the MCP extra installed:
 
-### 1. `search_products`
-Searches Robolink, Robotistan, Robo90, and Direnç.net for e-commerce products.
+```bash
+python examples/mcp_client_example.py
+```
 
-- **Inputs**:
-  - `query` (`string`, required): Product keyword (e.g. `"ESP32"`).
-  - `limit_per_store` (`integer`, optional): Results per store (default `5`).
+This makes live marketplace requests. Cart optimization is available through [CLI](cli.md), [SDK](sdk.md) or [REST](api.md), independently of the MCP tool.
 
-### 2. `optimize_cart`
-Evaluates a list of required components across stores to calculate the lowest total cost including shipping fees.
+![MCP integration example](../.github/screenshots/mcp_example.png)
 
-- **Inputs**:
-  - `items` (`array` of `string`, required): List of component names.
+<!-- explanatory-diagram:start -->
 
----
+## Explanatory diagram
 
-## 💬 Example AI Prompts with MCP
+One search tool is implemented. Cart planning uses the separate SDK, CLI or REST interfaces.
 
-Once `robo-mcp` is active in Claude Desktop or Cursor, you can ask:
+![MCP stdio search](diagrams/mcp.svg)
 
-> "Compare prices for an ESP32 WROOM development board across Turkish electronics stores and give me the direct links."
+<details>
+<summary>Mermaid source</summary>
 
-> "I need an Arduino Uno, a 5V relay module, and a 0.96 inch OLED display. Calculate the cheapest store cart split for these 3 items including shipping fees."
+```mermaid
+flowchart TD
+    N0["MCP client<br/>stdio server configuration"]
+    N1["robo-mcp<br/>search_electronic_components"]
+    N0 -->|"CALL TOOL"| N1
+    N2["UnifiedSearchClient<br/>limit_per_store = 5 by default"]
+    N1 -->|"SEARCH"| N2
+    N3["Text tool response<br/>store / price / stock / URL"]
+    N2 -->|"RETURN"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/mcp.html)
+<!-- explanatory-diagram:end -->

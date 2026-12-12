@@ -1,82 +1,63 @@
-# REST API Reference Guide (`robo_market_api`)
+# REST API
 
-The `robo_market_api` module provides a production FastAPI REST API layer.
+Install `robo-market-search[api]` and start `robo-api`. Agent calls additionally need `[agent]` or `[all]`. The default origin is `http://localhost:8000`; routes below use the default `API_V1_PREFIX=/api/v1`.
 
----
+- Swagger: `http://localhost:8000/docs`
+- ReDoc: `http://localhost:8000/redoc`
+- Schema: `http://localhost:8000/openapi.json`
 
-## 🚀 Server Launch
+## Route overview
+
+| Method | Path | Purpose |
+| :--- | :--- | :--- |
+| GET | `/health`, `/api/v1/health` | Process health and installed package version |
+| POST | `/api/v1/search` | Unified search |
+| POST | `/api/v1/search/batch` | Up to 20 queries |
+| GET | `/api/v1/providers/` | Built-in store metadata |
+| GET | `/api/v1/providers/health` | Process-local store telemetry |
+| POST | `/api/v1/providers/{provider}` | Search a lowercase store ID |
+| GET | `/api/v1/optimize/shipping` | Default shipping rules |
+| POST | `/api/v1/optimize` | Quantity-aware purchase plan |
+| POST | `/api/v1/agent/analyze`, `/api/v1/agent/bom` | JSON agent analysis or BOM |
+| POST | `/api/v1/agent/bom/stream` | SSE BOM generation |
+| POST | `/api/v1/agent/search`, `/api/v1/agent/optimize` | Search and cart adapters |
+| POST | `/api/v1/alternatives` | Limited datasheet-backed alternatives catalog |
+| Various | `/api/v1/watchlist/*` | Saved offers and notifications |
+
+## BYOK headers
+
+BYOK configures the LLM provider for a request; it is not access authentication for the entire REST API.
+
+| Header | Role |
+| :--- | :--- |
+| `X-Provider` | Provider selector |
+| `X-OpenAI-API-Key`, `Authorization: Bearer …`, `X-API-Key` | Key sources in descending header precedence |
+| `X-Gemini-API-Key`, `X-Anthropic-API-Key` | Provider-specific key fallbacks |
+| `X-OpenAI-Base-URL`, `X-Base-URL` | Endpoint override subject to server URL validation |
+| `X-OpenAI-Model` | Model override |
+
+Top-level payload options override their header equivalents. Provider defaults come from server settings. Custom request URLs must match server-configured endpoints; see [streaming](#stream-a-bom) and [configuration](configuration.md).
+
+## Health and search
+
+`GET /health` returns `status: "ok"` and `version`. It does not test all stores or return scraper counts. Use provider health for recent marketplace outcomes.
 
 ```bash
-# Launch via CLI command
-robo-api
-
-# Or directly via Uvicorn
-uvicorn robo_market_api.app.main:app --host 0.0.0.0 --port 8000 --reload
+curl http://localhost:8000/health
+curl -X POST http://localhost:8000/api/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"ESP32","limit":3,"use_cache":false,"expand_synonyms":false}'
 ```
 
-- **Interactive Swagger Documentation**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **ReDoc API Documentation**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
+Search accepts JSON, not `GET /search?q=...`. `query` is required, `limit` is optional and bounded to 1–100, and `sort_by_price`, `use_cache` and `expand_synonyms` default to true. The response has `success`, `query`, `count` and `products`. Product fields include `title`, `price`, `formatted_price`, `url`, `image_url`, `store`, `in_stock` and `sku`. The Python SDK uses `name` rather than `title`.
 
----
-
-## 🔑 Bring Your Own API Key (BYOK) Headers
-
-The API supports passing LLM API keys via HTTP Headers or request payloads:
-
-| Header Name | Description | Example |
-| :--- | :--- | :--- |
-| `X-API-Key` | Generic LLM API Key | `sk-...` / `gsk_...` |
-| `X-Provider` | Target LLM Provider | `openai`, `gemini`, `anthropic`, `deepseek`, `groq`, `ollama`, `mock` |
-| `X-OpenAI-API-Key` | OpenAI Specific Key | `sk-proj-...` |
-| `X-Gemini-API-Key` | Google Gemini Specific Key | `AIzaSy...` |
-| `X-Anthropic-API-Key` | Anthropic Claude Key | `sk-ant-api...` |
-
----
-
-## 📡 Endpoints Summary
-
-### 1. `GET /health`
-Returns system health status, active scrapers count, and version.
-
-**Response `200 OK`**:
-```json
-{
-  "status": "healthy",
-  "version": "1.10.0",
-  "active_scrapers": ["Robolink", "Robotistan", "Robo90", "Direncnet", "Ozdisan", "Motorobit"]
-}
+```bash
+curl -X POST http://localhost:8000/api/v1/search/batch \
+  -H 'Content-Type: application/json' \
+  -d '{"queries":["ESP32","DHT22"],"limit":3}'
 ```
 
----
-
-### 2. `GET /api/v1/search`
-Perform concurrent search across e-commerce stores.
-
-- **Query Parameters**:
-  - `q` (`string`, required): Search keyword (e.g. `ESP32`).
-  - `limit` (`integer`, optional, default `10`): Limit per store.
-  - `sort` (`boolean`, optional, default `true`): Sort by price ascending.
-
-**Response `200 OK`**:
-```json
-{
-  "query": "ESP32",
-  "total_results": 12,
-  "results": [
-    {
-      "name": "ESP32 WROOM-32D DEVKIT V4",
-      "price": 223.70,
-      "currency": "TL",
-      "store": "Robotistan",
-      "url": "https://www.robotistan.com/esp32-wroom32d-devkitv4",
-      "image_url": "https://cdn.robotistan.com/...",
-      "in_stock": true
-    }
-  ]
-}
-```
-
----
+Batch responses map each query to a list of products in `results`; `count` counts query keys. Limits are per store, not a promise of an exact result count. [Executable Bruno requests](../bruno/README.md)
 
 ### 3. `POST /api/v1/optimize`
 
@@ -119,7 +100,7 @@ Execute the AI Hardware Agent pipeline using direct OpenAI format or compatible 
 - **Headers** (Optional):
   - `Authorization: Bearer <api_key>`
   - `X-OpenAI-API-Key: <api_key>`
-  - `X-OpenAI-Base-URL: https://api.openai.com/v1` (or custom endpoint e.g., OpenRouter, Ollama, DeepSeek)
+  - `X-OpenAI-Base-URL: https://api.openai.com/v1` (must pass the server endpoint allowlist)
   - `X-OpenAI-Model: gpt-4o`
   - `X-Provider: openai`
 
@@ -129,9 +110,7 @@ Execute the AI Hardware Agent pipeline using direct OpenAI format or compatible 
   "prompt": "WiFi connected plant watering system",
   "project_type": "IoT / Akıllı Ev",
   "provider": "openai",
-  "base_url": "https://api.openai.com/v1",
-  "model_name": "gpt-4o",
-  "api_key": "sk-proj-...",
+    "model_name": "gpt-4o",
   "temperature": 0.2
 }
 ```
@@ -183,9 +162,6 @@ The API searches the saved store again and matches the original offer URL. The f
 
 When the operator enables delivery for a watchlist, the same event is queued for each configured channel. Webhook requests send JSON containing `notification_id`, `offer_id`, `title`, `url`, `kind`, `price` and `observed_at`. Verify `X-Watch-Signature: sha256=<hex>` using HMAC-SHA256 of the raw body and the shared secret. Deduplicate delivery retries using the stable `Idempotency-Key` for that API instance. [Channel configuration](configuration.md#saved-offers-and-notifications)
 
-External delivery uses the same watchlist events. Webhook JSON includes `notification_id`, `offer_id`, `title`, `url`, `kind`, `price` and `observed_at`. Verify `X-Watch-Signature` by computing HMAC-SHA256 over the raw body with the shared secret. The header is formatted as `sha256=<hex>`. Use the stable `Idempotency-Key` to deduplicate retries from the same API instance.
-
-
 ## Component alternatives
 
 `POST /api/v1/alternatives` compares a catalog part using its manufacturer part number (MPN) and package suffix. It also accepts a listing title containing one unambiguous supported MPN.
@@ -209,3 +185,30 @@ Omit `supply_v` to require candidates to cover the reference’s full recommende
 | `no_match` | The reference is known and no catalog candidate satisfies the requested constraints. |
 
 Candidate `stock_status` is `in_stock` when a fresh store search finds an exact order-code match with reported stock and sufficient quantity, `unverified` when the search cannot confirm it, or `lookup_failed` when the lookup raises an error. For a one-unit request, a store-reported in-stock flag can be used when the exact count is unavailable. Compare electrical thresholds, load, timing, temperature, and the PCB pad layout before substituting.
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+REST names products with title; SDK uses name. BYOK applies to agent routes; watchlist requests use X-Watch-Key.
+
+![REST search request](diagrams/api.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["HTTP client<br/>POST /api/v1/search"]
+    N1["SearchRequest<br/>query / limit / use_cache"]
+    N0 -->|"VALIDATE"| N1
+    N2["APISearchService<br/>search service + SDK"]
+    N1 -->|"DELEGATE"| N2
+    N3["SearchResponse<br/>success / query / count / products"]
+    N2 -->|"SERIALIZE"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/api.html)
+<!-- explanatory-diagram:end -->

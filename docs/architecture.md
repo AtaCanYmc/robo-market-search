@@ -1,55 +1,52 @@
-# Architecture Overview
+# Architecture
 
-This document details the software architecture, design principles, concurrency model, plugin system, and data flow of **Robo Market Search** as a unified **Commerce Search Framework**.
+The distribution contains four Python packages under `src/`. They share one release version but keep different responsibilities and optional dependencies.
 
----
+## Package boundaries
 
-## The 4-Layered Architecture
+| Package | Responsibility | Dependency boundary |
+| :--- | :--- | :--- |
+| `robo_market_search` | Store clients, registry, HTTP, events, caching, cart models and optimization | Core dependencies: `curl_cffi`, `beautifulsoup4` |
+| `robo_market_service` | Query normalization, synonyms, retries, deduplication and ranking | AI-free; wraps core search |
+| `robo_market_agent` | Requirements, BOM, compatibility, search, normalization, optimization and report pipeline | Uses `BaseLLMProvider` and `SearchService` |
+| `robo_market_api` | FastAPI routes, request validation, BYOK, streaming, watchlist worker | Adapts service and agent results for HTTP |
 
-The project is structured into four decoupled logical layers:
+CLI, MCP and Telegram live under the core package but require their corresponding extras. They call the SDK directly. The separately built React/Vite frontend talks to the API; FastAPI does not serve that SPA. Tauri packages the frontend with a Python sidecar. See [app](../app/README.md).
 
-![Robo Market Search 4-Layered Architecture](diagrams/architecture-layers.svg)
+## Search lifecycle
 
-### 1. Commerce Search Framework Core Layer (`robo_market_search`)
-- Pure Python SDK with zero heavy web or AI dependencies.
-- **BaseStore Abstract Interface & Capabilities**: Standardized contract (`BaseStore`) and capabilities matrix (`StoreCapability`).
-- **Store Registry**: Pluggable provider registry (`default_registry`, `@register_store`) allowing 3rd-party store extensions via PRs.
-- **Centralized HTTP Engine (`HTTPClient`)**: TLS impersonation (`curl_cffi`), automatic exponential backoff retries for 403/429/timeouts, and custom exception mapping.
-- **Event Hook System (`EventDispatcher`)**: Hook system supporting `on_request`, `on_product`, `on_error`, and `on_result` callbacks.
-- **Exception Hierarchy (`RoboMarketError`)**: Granular error types (`NetworkError`, `CaptchaDetectedError`, `RateLimitError`, `StoreUnavailableError`, `ParsingError`, `TimeoutError`).
-- **Cart & Split Cart Optimizer**: Algorithmic optimization for single-store and multi-store split purchases with shipping cost thresholds.
+`UnifiedSearchClient` explicitly constructs the six built-in clients and dispatches their store calls with `ThreadPoolExecutor`. Cache hits avoid store requests. Circuit breakers skip unavailable stores; completed calls feed the process-local provider-health collector. Results become `Product` objects and are sorted by price.
 
-### 2. Search Service Layer (`robo_market_service`)
-- Provides in-memory and disk caching with configurable TTL (default 2 hours).
-- Provides synonym expansion dictionary (e.g. `esp32` -> `esp-wroom-32`, `esp32 kartı`).
-- Performs product ranking and deduplication.
+`search_multiple` iterates queries in order; the stores within each query run concurrently. `SearchService.search_concurrent` supplies query-level concurrency. HTTP retries and TLS profiles belong to individual clients or the shared `HTTPClient`. TLS impersonation reduces fingerprint differences but does not guarantee access through a marketplace WAF.
 
-### 3. AI Hardware Agent Layer (`robo_market_agent`)
-- 7-step autonomous hardware analysis pipeline (`ProjectUnderstanderStep`, `BOMGeneratorStep`, `CompatibilityCheckerStep`, `ComponentSearcherStep`, `ProductNormalizerStep`, `ShoppingOptimizerStep`, `ReportGeneratorStep`).
-- Pluggable LLM provider abstraction (`BaseLLMProvider`) supporting **Bring Your Own API Key (BYOK)** for OpenAI, Gemini, Anthropic, DeepSeek, Groq, and Ollama.
+## Caches and durable state
 
-### 4. REST API & Application Layer (`robo_market_api`, CLI, MCP, Web UI)
-- Production FastAPI HTTP server with OpenAPI Swagger UI (`/docs`).
-- Extracts BYOK headers (`X-API-Key`, `X-Provider`).
-- Serves Vite React SPA frontend.
+| State | Location and lifetime |
+| :--- | :--- |
+| Unified search cache | Redis when `ROBO_REDIS_URL` is set; otherwise SQLite under `~/.cache/robo_market_search/`, with temporary/in-memory fallbacks |
+| `ServiceCache` | SQLite `search_cache.db` in the working directory by default |
+| Provider health | Last 100 events per store in each API process; resets on restart |
+| Watchlist | Server SQLite configured by `ROBO_WATCH_DB_PATH`; Compose uses a named volume |
+| BOM projects, inventory, deliveries | Browser profile storage; separate from server watchlist state |
+| Agent CLI credentials | Plain JSON under `~/.config/robo-market-agent/` after explicit `config set` |
 
----
+Cache TTL defaults to 7200 seconds; Özdisan and Motorobit source TTLs are 3600 seconds. [Configuration](configuration.md)
 
-## Ecosystem Topology
+## Cart and agent behavior
 
-![Robo Market Search Ecosystem Architecture](diagrams/ecosystem-architecture.svg)
+Cart lines retain quantity and input order. Shared offer inventory constrains duplicate lines. Each line is assigned to one offer; shipping applies once per store after quantity-adjusted subtotals. The split optimizer searches local improvements and does not prove a global optimum.
 
----
+`RoboMarketAgent` defaults to `MockLLMProvider`; a full run can still call stores. REST analysis uses bounded worker threads, and BOM streaming uses SSE. [API worker and stream contracts](api.md#agent-worker-behavior)
 
-## Concurrency & Scraper Pipeline
+## Extension points
 
-![MCP and Parallel Store Search Sequence](diagrams/mcp-search-sequence.svg)
+`BaseStore` defines `search` and capability metadata. `@register_store` registers by the exact `BaseStore.name` when its module is imported. Registry lookup is available directly, while `UnifiedSearchClient`, functional `search_provider` and UI/API store lists still use explicit built-in mappings. [Plugin integration checklist](plugin-development.md)
 
----
+`EventDispatcher` exposes `on_request`, `on_product`, `on_error` and `on_result`. Unified searches aggregate store failures, so use error hooks to observe partial failures. [SDK examples](sdk.md)
 
-## Exception Hierarchy
+## Exception hierarchy
 
-```
+```text
 RoboMarketError
 ├── NetworkError
 │   ├── StoreUnavailableError
@@ -58,3 +55,32 @@ RoboMarketError
 │   └── TimeoutError
 └── ParsingError
 ```
+
+[Concurrency decision](adr/0001-use-threadpool-and-curl-cffi.md) · [Layering decision](adr/0002-four-layered-architecture.md)
+
+<!-- explanatory-diagram:start -->
+
+## Explanatory diagram
+
+This spine shows the agent path. REST search uses the service directly; CLI, MCP and bot can call core directly.
+
+![Four package boundaries](diagrams/architecture-layers.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TD
+    N0["REST API<br/>robo_market_api"]
+    N1["Hardware agent<br/>robo_market_agent"]
+    N0 -->|"DELEGATES"| N1
+    N2["Search service<br/>robo_market_service"]
+    N1 -->|"SEARCHES"| N2
+    N3["Core SDK<br/>robo_market_search"]
+    N2 -->|"CALLS"| N3
+```
+
+</details>
+
+[Standalone HTML diagram](diagrams/architecture-layers.html)
+<!-- explanatory-diagram:end -->

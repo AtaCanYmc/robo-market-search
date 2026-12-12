@@ -1,83 +1,64 @@
-[← Ana Depoya Dön](../../README.md)
+[Ana depo](../../README.md)
 
-# `robo_market_service`: Arama Servis Katmanı
+# `robo_market_service`
 
-`robo_market_service`, temel arama kütüphanesi (`robo_market_search`) ile üst seviye sistemler veya Yapay Zeka Ajanı (`robo_market_agent`) arasında bir köprü görevi gören **Servis Katmanıdır**.
+AI içermeyen arama servis katmanı. Temel SDK üzerinden normalleştirme, eşanlamlı açılımı, yeniden deneme, tekilleştirme ve sıralama yapar.
 
-> ⚡ **ÖNEMLİ:** Bu katman da **Yapay Zeka (AI) mantığından bağımsızdır**. Paralelleştirme, yeniden deneme (retry), önbellekleme (caching), eşanlamlı kelime genişletme (synonyms), tekilleştirme (deduplication) ve skorlama sıralaması gibi iş odaklı arama servis mantıklarını yönetir.
-
----
-
-## Özellikler & Sorumluluklar
-
-1. **Paralel & Eşzamanlı Arama**: Çoklu donanım aramasını arka planda paralel yönetir.
-2. **Yeniden Deneme (Retries & Backoff)**: Bağlantı veya ağ hatalarında katlanarak artan zaman aşımı ile otomatik yeniden dener.
-3. **Önbellek Yönetimi (`ServiceCache`)**: SQLite (veya `ROBO_REDIS_URL` ile Redis) altyapısı ile mükerrer aramaları engeller. TTL market bazlıdır.
-4. **Sorgu Normalleştirme & Eşanlamlı Açılımı (`SynonymExpander`)**: Elektronik parça terimlerini otomatik genişletir (örn: "solenoid valve" -> "selenoid vana", "nodemcu" -> "esp32").
-5. **Fuzzy Matching & Deduplication**: Benzersiz ürünleri tespit eder, başlık benzerliği, stok durumu ve fiyata göre akıllı skorlama yaparak sıralar.
-6. **Sepet Optimizasyonu (`cart_search`)**: Tek mağaza vs. bölünmüş mağaza (split cart) kargo ve ürün toplam maliyetlerini kıyaslar.
-
----
-
-## Dosya Yapısı
-
-```
-robo_market_service/
-├── search_service.py   # Ana SearchService orkestratörü
-├── synonym.py          # Elektronik bileşen eşanlamlı kütüphanesi (SynonymExpander)
-├── cache.py            # SQLite arama önbelleği (ServiceCache)
-├── models.py           # Servis istek ve yanıt veri modelleri (ServiceSearchRequest, ServiceSearchResult)
-└── __init__.py         # Modül dışa aktarımları
-```
-
----
-
-## Kullanım Örnekleri
-
-### 1. Tekli Arama ve Eşanlamlı Kelime Genişletme
+## Kullanım
 
 ```python
 from robo_market_service import SearchService, ServiceSearchRequest
 
-service = SearchService(use_cache=True)
-
-request = ServiceSearchRequest(
-    query="solenoid valve",
-    limit_per_store=5,
-    expand_synonyms=True,  # "selenoid vana", "su vanası 12v" vb. otomatik genişletir
+service = SearchService(use_cache=False)
+result = service.search_single(
+    ServiceSearchRequest(
+        query="solenoid valve",
+        limit_per_store=3,
+        expand_synonyms=True,
+    )
 )
-
-result = service.search_single(request)
-print(f"Toplam Bulunan: {result.total_found} (Aranan Terimler: {result.expanded_queries})")
-
-for p in result.products:
-    print(f"[{p.store}] {p.name} - {p.price} TL")
+print(result.total_found, result.expanded_queries)
+by_query = service.search_concurrent(["ESP32", "DHT22"], limit_per_store=3)
+cart = service.cart_search(["ESP32", "DHT22"], limit_per_store=3)
 ```
 
-### 2. Çoklu Komponentleri Eşzamanlı Arama
+## Sorumluluklar
 
-```python
-from robo_market_service import SearchService
+| Modül | İşlev |
+| :--- | :--- |
+| `search_service.py` | `search_single`, `search_concurrent`, `cart_search`, yeniden deneme ve sıralama |
+| `synonym.py` | `SynonymExpander` |
+| `cache.py` | SQLite-only `ServiceCache`; varsayılan `search_cache.db` çalışma dizinindedir |
+| `models.py` | `ServiceSearchRequest`, `ServiceSearchResult` |
+| `component_alternatives.py` | Sınırlı parça kataloğu ve veri sayfası temelli karşılaştırma |
 
-service = SearchService()
+`SearchService(use_cache=True, cache_ttl_seconds=7200, max_retries=..., retry_delay_seconds=...)` servis davranışını yapılandırır. `ServiceCache` Redis kullanmaz. İç `UnifiedSearchClient` kendi önbellek altyapısını kullanır ve `ROBO_REDIS_URL` üzerinden Redis seçebilir. `use_cache=False` çevrimdışı çalıştırma anlamına gelmez; mağaza istekleri devam eder.
 
-queries = ["ESP32 DevKit", "4 Channel Relay", "12V Power Supply"]
-results = service.search_concurrent(queries, limit_per_store=3)
+[Katman sınırları](../../docs/architecture.md) · [Önbellek ayarları](../../docs/configuration.md) · [SDK](../../docs/sdk.md)
 
-for query, srv_res in results.items():
-    print(f"\nKomponent: {query} (Bulunan: {srv_res.total_found})")
-    for p in srv_res.products:
-        print(f"  - [{p.store}] {p.name} ({p.price} TL)")
+<!-- explanatory-diagram:start -->
+
+## Açıklayıcı diyagram
+
+ServiceCache is SQLite-only; the unified cache has its own optional Redis backend.
+
+![AI-free search service](../../docs/diagrams/package-service.svg)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart TD
+    N0["ServiceSearchRequest<br/>query + synonyms + provider options"]
+    N1["SearchService<br/>normalize + optional expansion"]
+    N0 -->|"NORMALIZE"| N1
+    N2["Core search<br/>store calls + retry handling"]
+    N1 -->|"QUERY"| N2
+    N3["ServiceSearchResult<br/>deduplicated and ranked products"]
+    N2 -->|"RANK"| N3
 ```
 
-### 3. Sepet Optimizasyonu (Cart Optimization)
+</details>
 
-```python
-from robo_market_service import SearchService
-
-service = SearchService()
-cart_result = service.cart_search(["ESP32", "L298N", "HC-SR04"], limit_per_store=5)
-
-if cart_result.best_split:
-    print(f"En Optimal Genel Toplam (Bölünmüş Sipariş): {cart_result.best_split.grand_total} TL")
-```
+[Bağımsız HTML diyagramı](../../docs/diagrams/package-service.html)
+<!-- explanatory-diagram:end -->
