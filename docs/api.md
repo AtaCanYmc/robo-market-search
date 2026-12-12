@@ -136,6 +136,27 @@ Execute the AI Hardware Agent pipeline using direct OpenAI format or compatible 
 }
 ```
 
+## Stream a BOM
+
+`POST /api/v1/agent/bom/stream` accepts the BOM request body and BYOK headers. Connect with a streaming POST client such as `fetch` or `curl -N`.
+
+```sh
+curl -N http://localhost:8000/api/v1/agent/bom/stream \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"ESP32 irrigation controller","provider":"mock","budget":750}'
+```
+
+The response is `text/event-stream`. Each `data:` line contains JSON.
+
+| Event | Data |
+| --- | --- |
+| `step` | `step` is `requirements`, `bom` or `compatibility`. `status` is `started` or `completed`. |
+| `token` | `step` and `text` hold an incremental fragment of the provider’s structured output. Fragments can split a JSON value. The mock provider emits progress and a result. |
+| `result` | The validated `bom` and `compatibility`, plus `provider`, `budget` and `byok_active`. |
+| `error` | A terminal `code` and `message` if generation fails after streaming starts. |
+
+OpenAI, Anthropic, Gemini, Groq and Ollama send incremental deltas. The stream ends after `result` or `error`. Marketplace search and cart optimization remain separate from streamed BOM generation. Custom request URLs must match a server-configured `OPENAI_BASE_URL` or `ROBO_AGENT_BASE_URL`. Configure a local or remote Ollama host through `ROBO_AGENT_BASE_URL`.
+
 ## Saved offers and notifications
 
 Every watchlist request uses `X-Watch-Key` with a client-generated random UUID. Reuse the same key on later requests to access the same list. The web app creates and stores its key in the browser profile.
@@ -152,6 +173,7 @@ Every watchlist request uses `X-Watch-Key` with a client-generated random UUID. 
 
 The API searches the saved store again and matches the original offer URL. The first successful observation establishes a baseline. A price alert requires a new price at or below the target and a previous price above it. A restock alert requires a confirmed transition from unavailable to available. Missing results and unknown values do not trigger alerts. [Watchlist configuration](configuration.md#saved-offers-and-notifications)
 
+When the operator enables delivery for a watchlist, the same event is queued for each configured channel. Webhook requests send JSON containing `notification_id`, `offer_id`, `title`, `url`, `kind`, `price` and `observed_at`. Verify `X-Watch-Signature: sha256=<hex>` using HMAC-SHA256 of the raw body and the shared secret. Deduplicate delivery retries using the stable `Idempotency-Key` for that API instance. [Channel configuration](configuration.md#saved-offers-and-notifications)
 
 ## Component alternatives
 

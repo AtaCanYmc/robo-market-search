@@ -15,12 +15,12 @@ Common issues, error messages, and step-by-step diagnostic solutions for **Robo 
 
 ### 2. `ImportError: groq package is required to use GroqProvider. Install with pip install groq.`
 
-- **Cause**: The specific LLM SDK package (`groq`, `openai`, `anthropic`, `google-generativeai`, `ollama`) is missing from the environment.
+- **Cause**: The specific LLM SDK package (`groq`, `openai`, `anthropic`, `google-genai`, `ollama`) is missing from the environment.
 - **Solution**: Install full dependencies or specific LLM SDK:
   ```bash
   pip install "robo-market-search[all]"
   # or individually:
-  pip install groq openai anthropic google-generativeai ollama
+  pip install groq openai anthropic google-genai ollama
   ```
 
 ---

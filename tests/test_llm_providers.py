@@ -77,3 +77,80 @@ def test_openai_provider_custom_parameters():
     assert provider.model_name == "llama3.1"
     assert provider.temperature == 0.0
     assert provider.timeout == 30.0
+
+
+def test_chat_completions_adapters_read_only_text_deltas(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    import groq
+
+    from robo_market_agent.providers import OpenAIProvider
+
+    client = MagicMock()
+    client.__enter__.return_value = client
+    create = client.chat.completions.create
+    stream = create.return_value
+    stream.__enter__.return_value = iter(
+        [
+            SimpleNamespace(choices=[]),
+            SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=None))]),
+            SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content="one"))]),
+            SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content="two"))]),
+        ]
+    )
+    # Each provider receives a fresh iterable from the fake SDK.
+    chunks = list(stream.__enter__.return_value)
+    stream.__enter__.side_effect = lambda: iter(chunks)
+    monkeypatch.setattr(OpenAIProvider, "_get_client", lambda self: client)
+    monkeypatch.setattr(groq, "Groq", lambda **kwargs: client)
+
+    for provider in (OpenAIProvider(), GroqProvider()):
+        assert list(provider.stream_text("prompt", "instruction")) == ["one", "two"]
+        assert create.call_args.kwargs["stream"] is True
+        assert create.call_args.kwargs["messages"][0]["content"] == "instruction"
+    assert stream.__exit__.call_count == 2
+    assert client.__exit__.call_count == 2
+
+
+def test_anthropic_gemini_and_ollama_use_native_iterators(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    import anthropic
+    from google import genai
+    import ollama
+
+    from robo_market_agent.providers import AnthropicProvider, GeminiProvider, OllamaProvider
+
+    client = MagicMock()
+    client.__enter__.return_value = client
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kwargs: client)
+    monkeypatch.setattr(genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ollama, "Client", lambda **kwargs: client)
+    sdk_stream = client.messages.stream.return_value
+    sdk_stream.__enter__.return_value.text_stream = iter(["one", "two"])
+
+    closures = []
+
+    def native_stream(items):
+        try:
+            yield from items
+        finally:
+            closures.append(True)
+
+    client.models.generate_content_stream.return_value = native_stream(
+        [SimpleNamespace(text=None), SimpleNamespace(text="one"), SimpleNamespace(text="two")]
+    )
+    client.chat.return_value = native_stream([{"message": {"content": value}} for value in ("", "one", "two")])
+
+    for provider in (AnthropicProvider(), GeminiProvider(), OllamaProvider()):
+        assert list(provider.stream_text("prompt", "instruction")) == ["one", "two"]
+
+    assert client.messages.stream.call_args.kwargs["system"] == "instruction"
+    config = client.models.generate_content_stream.call_args.kwargs["config"]
+    assert config.system_instruction == "instruction"
+    assert client.chat.call_args.kwargs["stream"] is True
+    assert sdk_stream.__exit__.call_count == 1
+    assert client.__exit__.call_count == 3
+    assert closures == [True, True]

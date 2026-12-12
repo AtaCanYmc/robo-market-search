@@ -2,6 +2,7 @@
 Anthropic Provider implementation for BaseLLMProvider.
 """
 
+from collections.abc import Iterator
 from typing import Type, TypeVar, cast
 
 from pydantic import BaseModel
@@ -49,3 +50,17 @@ class AnthropicProvider(BaseLLMProvider):
             messages=[{"role": "user", "content": prompt}],
         )
         return cast("str", response.content[0].text)
+
+    def stream_text(self, prompt: str, system_prompt: str = "") -> Iterator[str]:
+        try:
+            import anthropic
+        except ImportError:
+            raise ImportError("anthropic package is required to use AnthropicProvider. Install with `pip install anthropic`.")
+
+        with anthropic.Anthropic(api_key=self.api_key or None, timeout=60.0) as client, client.messages.stream(
+            model=self.model_name,
+            max_tokens=4096,
+            system=system_prompt,
+            messages=[{"role": "user", "content": prompt}],
+        ) as stream:
+            yield from stream.text_stream

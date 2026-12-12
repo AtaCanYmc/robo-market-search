@@ -5,8 +5,9 @@ Application configuration management using environment variables.
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Annotated, List, Optional
+from uuid import UUID
 
-from pydantic import Field
+from pydantic import AnyHttpUrl, Field, SecretStr
 
 try:
     from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -44,6 +45,12 @@ class Settings(BaseSettings):
 
     ROBO_WATCH_DB_PATH: Path = Path.home() / ".local" / "share" / "robo_market_search" / "watchlist.db"
     ROBO_WATCH_INTERVAL_SECONDS: Annotated[int, Field(ge=60)] = 900
+
+    ROBO_WATCH_DELIVERY_KEY: Optional[UUID] = None
+    ROBO_WATCH_WEBHOOK_URL: Optional[AnyHttpUrl] = None
+    ROBO_WATCH_WEBHOOK_SECRET: Optional[SecretStr] = None
+    ROBO_WATCH_TELEGRAM_TOKEN: Optional[SecretStr] = None
+    ROBO_WATCH_TELEGRAM_CHAT_ID: Optional[str] = None
 
     # AI Agent & Direct OpenAI Connection Settings
     OPENAI_API_KEY: Optional[str] = None

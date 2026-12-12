@@ -2,9 +2,13 @@
 AI Hardware Agent API Endpoints supporting Bring Your Own API Key (BYOK).
 """
 
-from typing import Optional
+from collections.abc import AsyncIterator
+import json
+from typing import Any, Optional
 
+from anyio import CancelScope, to_thread
 from fastapi import APIRouter, Depends, Header
+from fastapi.responses import StreamingResponse
 
 from robo_market_api.app.api.v1.optimize import optimize_cart
 from robo_market_api.app.dependencies.services import get_agent_service, get_search_service
@@ -67,6 +71,38 @@ async def agent_analyze(
     )
 
 
+def bom_options(
+    payload: AgentRequest,
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+    x_openai_key: Optional[str] = Header(default=None, alias="X-OpenAI-API-Key"),
+    x_openai_base_url: Optional[str] = Header(default=None, alias="X-OpenAI-Base-URL"),
+    x_base_url: Optional[str] = Header(default=None, alias="X-Base-URL"),
+    x_openai_model: Optional[str] = Header(default=None, alias="X-OpenAI-Model"),
+    x_gemini_key: Optional[str] = Header(default=None, alias="X-Gemini-API-Key"),
+    x_anthropic_key: Optional[str] = Header(default=None, alias="X-Anthropic-API-Key"),
+    x_provider: Optional[str] = Header(default=None, alias="X-Provider"),
+) -> dict[str, Any]:
+    auth_bearer = None
+    if authorization and authorization.lower().startswith("bearer "):
+        auth_bearer = authorization[7:].strip()
+
+    effective_api_key = payload.api_key or x_openai_key or auth_bearer or x_api_key or x_gemini_key or x_anthropic_key
+    effective_base_url = payload.base_url or x_openai_base_url or x_base_url
+    effective_model = payload.model_name or x_openai_model
+    effective_provider = payload.provider or x_provider or "openai"
+
+    return {
+        "prompt": payload.prompt,
+        "budget": payload.budget,
+        "api_key": effective_api_key,
+        "provider": effective_provider,
+        "model_name": effective_model,
+        "base_url": effective_base_url,
+        "temperature": payload.temperature,
+    }
+
+
 @router.post(
     "/bom",
     response_model=AgentResponse,
@@ -75,41 +111,31 @@ async def agent_analyze(
     description="Generate structured Bill of Materials with quantities and compatibility validation.",
 )
 async def agent_bom(
-    payload: AgentRequest,
+    options: dict[str, Any] = Depends(bom_options),
     agent_service: APIAgentService = Depends(get_agent_service),
-    authorization: Optional[str] = Header(default=None, alias="Authorization"),
-    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
-    x_openai_key: Optional[str] = Header(default=None, alias="X-OpenAI-API-Key"),
-    x_openai_base_url: Optional[str] = Header(default=None, alias="X-OpenAI-Base-URL"),
-    x_base_url: Optional[str] = Header(default=None, alias="X-Base-URL"),
-    x_openai_model: Optional[str] = Header(default=None, alias="X-OpenAI-Model"),
-    x_provider: Optional[str] = Header(default=None, alias="X-Provider"),
 ) -> AgentResponse:
-    """
-    AI Agent BOM generation endpoint with BYOK and OpenAI connection support.
-    """
-    auth_bearer = None
-    if authorization and authorization.lower().startswith("bearer "):
-        auth_bearer = authorization[7:].strip()
+    result = await agent_service.generate_bom(**options)
+    return AgentResponse(success=True, message="BOM generation completed successfully", data=result)
 
-    effective_api_key = payload.api_key or x_openai_key or auth_bearer or x_api_key
-    effective_base_url = payload.base_url or x_openai_base_url or x_base_url
-    effective_model = payload.model_name or x_openai_model
-    effective_provider = payload.provider or x_provider or "openai"
 
-    result = await agent_service.generate_bom(
-        prompt=payload.prompt,
-        budget=payload.budget,
-        api_key=effective_api_key,
-        provider=effective_provider,
-        model_name=effective_model,
-        base_url=effective_base_url,
-        temperature=payload.temperature,
-    )
-    return AgentResponse(
-        success=True,
-        message="BOM generation completed successfully",
-        data=result,
+@router.post("/bom/stream", response_class=StreamingResponse, summary="Stream BOM generation using SSE")
+async def agent_bom_stream(
+    options: dict[str, Any] = Depends(bom_options),
+    agent_service: APIAgentService = Depends(get_agent_service),
+) -> StreamingResponse:
+    events = agent_service.stream_bom(**options)
+
+    async def encode() -> AsyncIterator[str]:
+        try:
+            while (item := await to_thread.run_sync(next, events, None)) is not None:
+                event, data = item
+                yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+        finally:
+            with CancelScope(shield=True):
+                await to_thread.run_sync(events.close)
+
+    return StreamingResponse(
+        encode(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
     )
 
 

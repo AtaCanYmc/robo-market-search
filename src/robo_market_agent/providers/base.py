@@ -4,6 +4,8 @@ All concrete LLM providers (OpenAI, Anthropic, Gemini, Ollama, Mock) must inheri
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Generator, Iterator
+import json
 from typing import Type, TypeVar
 
 from pydantic import BaseModel
@@ -38,3 +40,26 @@ class BaseLLMProvider(ABC):
         Generate plain text response from the LLM.
         """
         pass
+
+    def stream_text(self, prompt: str, system_prompt: str = "") -> Iterator[str]:
+        """Yield provider text deltas. Providers without live streaming may yield once."""
+        yield self.generate_text(prompt, system_prompt)
+
+    def stream_structured(self, prompt: str, response_model: Type[T], system_prompt: str = "") -> Generator[str, None, T]:
+        """Yield JSON deltas and return the validated model after the stream ends."""
+        if type(self).stream_text is BaseLLMProvider.stream_text:
+            return self.generate_structured(prompt, response_model, system_prompt)
+
+        prompt = f"{prompt}\n\nReturn only JSON matching this schema:\n{json.dumps(response_model.model_json_schema())}"
+        parts = []
+        stream = iter(self.stream_text(prompt, system_prompt))
+        try:
+            for delta in stream:
+                parts.append(delta)
+                yield delta
+        finally:
+            close = getattr(stream, "close", None)
+            if close:
+                close()
+        content = "".join(parts).strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+        return response_model.model_validate_json(content)
