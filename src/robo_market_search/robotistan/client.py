@@ -8,7 +8,7 @@ from curl_cffi import requests
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
 from robo_market_search.shared.constants import ROBOTISTAN_FALLBACK_TOKEN
-from robo_market_search.shared.models import Product
+from robo_market_search.shared.models import Product, stock_status_from_data
 from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.robotistan")
@@ -130,6 +130,7 @@ class RobotistanClient(BaseStore):
                             store="Robotistan",
                             in_stock=item.get("inStock", True),
                             stock_confirmed=isinstance(item.get("inStock"), bool),
+                            stock_status=stock_status_from_data(item),
                         )
                     )
                 return parsed_products[:limit]

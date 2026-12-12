@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from robo_market_search.shared.models import CartSearchResult
+from robo_market_search.shared.models import CartSearchResult, StockStatus
 
 
 class HealthResponse(BaseModel):
@@ -43,6 +43,9 @@ class ProductModel(BaseModel):
     )
     in_stock: bool = Field(default=True, description="Stock availability flag")
     sku: Optional[str] = Field(default=None, description="Store SKU or product code")
+    stock_status: StockStatus = "unknown"
+    stock_confirmed: bool = False
+    stock_quantity: Optional[int] = None
 
 
 class SearchResponse(BaseModel):

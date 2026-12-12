@@ -49,20 +49,21 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-        logger.warning(f"Validation error for path {request.url.path}: {exc.errors()}")
+        details = [{"type": error["type"], "loc": error["loc"], "msg": "Invalid request value"} for error in exc.errors()]
+        logger.warning("Request validation failed on %s (%d fields)", request.url.path, len(details))
         return JSONResponse(
             status_code=422,
             content={
                 "success": False,
                 "message": "Validation error in request payload or parameters",
                 "error": "VALIDATION_ERROR",
-                "details": exc.errors(),
+                "details": details,
             },
         )
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-        logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
+        logger.error("Unhandled exception on %s %s (%s)", request.method, request.url.path, type(exc).__name__)
         return JSONResponse(
             status_code=500,
             content={

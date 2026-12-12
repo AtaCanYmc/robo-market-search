@@ -6,6 +6,9 @@ export interface Product {
   image_url?: string;
   store: string;
   in_stock: boolean;
+  stock_status?: 'in_stock' | 'out_of_stock' | 'preorder' | 'unknown';
+  stock_confirmed?: boolean;
+  stock_quantity?: number | null;
   sku?: string;
   mpn?: string;
   manufacturer?: string;

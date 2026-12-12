@@ -36,7 +36,7 @@ BYOK configures the LLM provider for a request; it is not access authentication 
 | `X-OpenAI-Base-URL`, `X-Base-URL` | Endpoint override subject to server URL validation |
 | `X-OpenAI-Model` | Model override |
 
-Top-level payload options override their header equivalents. Provider defaults come from server settings. Custom request URLs must match server-configured endpoints; see [streaming](#stream-a-bom) and [configuration](configuration.md).
+Top-level payload options override their header equivalents. Provider defaults come from server settings. JSON analysis/BOM calls reject custom endpoints unless they match `OPENAI_BASE_URL` or `ROBO_AGENT_BASE_URL`; standard OpenAI and DeepSeek origins remain accepted. Mock calls make no provider request. An Ollama key is never interpreted as a host. Custom request URLs must match server-configured endpoints; see [streaming](#stream-a-bom) and [configuration](configuration.md).
 
 ## Health and search
 
@@ -49,7 +49,7 @@ curl -X POST http://localhost:8000/api/v1/search \
   -d '{"query":"ESP32","limit":3,"use_cache":false,"expand_synonyms":false}'
 ```
 
-Search accepts JSON, not `GET /search?q=...`. `query` is required, `limit` is optional and bounded to 1–100, and `sort_by_price`, `use_cache` and `expand_synonyms` default to true. The response has `success`, `query`, `count` and `products`. Product fields include `title`, `price`, `formatted_price`, `url`, `image_url`, `store`, `in_stock` and `sku`. The Python SDK uses `name` rather than `title`.
+Search accepts JSON, not `GET /search?q=...`. `query` is required, `limit` is optional and bounded to 1–100, and `sort_by_price`, `use_cache` and `expand_synonyms` default to true. The response has `success`, `query`, `count` and `products`. Product fields include `title`, `price`, `formatted_price`, `url`, `image_url`, `store`, `in_stock` and `sku`. The Python SDK uses `name` rather than `title`. Search products also include `stock_status`, `stock_confirmed` and `stock_quantity`. Status is `in_stock`, `out_of_stock`, `preorder` or `unknown`; only confirmed available offers can enter cart plans. Unknown availability is distinct from a zero stock count.
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/search/batch \
@@ -114,6 +114,12 @@ Execute the AI Hardware Agent pipeline using direct OpenAI format or compatible 
   "temperature": 0.2
 }
 ```
+
+## Credential handling and failures
+
+REST BYOK credentials stay in request-local provider and logging contexts. Standard log records mask known request credentials, including SDK log messages. Validation details contain error locations and types without raw `input` or exception context. JSON and SSE execution failures return generic messages rather than upstream exception text. REST agent searches disable disk caching of generated queries. The explicit agent CLI credential file has separate [storage behavior](configuration.md#agent-cli-credentials).
+
+An incomplete agent cart returns no store groups and names the missing components; it does not suggest purchasing stale fallback matches. BOM line quantities are included in stock, shipping and report totals.
 
 ## Agent worker behavior
 

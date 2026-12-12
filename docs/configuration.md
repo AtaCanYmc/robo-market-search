@@ -33,6 +33,10 @@ Per-request BYOK options override configured defaults. See [API headers](api.md#
 
 Unified SQLite defaults to `~/.cache/robo_market_search/search_cache.db`, falling back to temporary storage then memory if needed. Özdisan and Motorobit have 3600-second source TTLs. `ServiceCache` is SQLite-only and defaults to `search_cache.db` in the working directory. It is separate from unified cache. `CACHE_ENABLED` and `CACHE_TTL_SECONDS` environment variables are not implemented.
 
+Cache keys use a versioned `robo:v2` namespace and canonical SHA-256 identities. Service entries distinguish provider sets, limits, synonym switches and expanded query lists. Older entries are not read by the new key format and can expire normally. REST `use_cache=false` bypasses both reading and writing of service results. Sorting is applied after the cached result is retrieved.
+
+REST agent analysis and BOM generation use `SearchService(use_cache=False)` so LLM-derived queries do not enter the disk cache. The standalone Python/CLI agent's explicit cache settings remain available.
+
 REST cart calculations and watchlist checks obtain fresh store results. For an SDK call requiring fresh results, set `use_cache=False` on the client or supported call.
 
 ## Saved offers and notifications

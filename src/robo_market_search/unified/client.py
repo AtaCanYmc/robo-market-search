@@ -223,6 +223,7 @@ class UnifiedSearchClient:
                     for product in products
                     if product.store in SHIPPING_DEFAULTS
                     and product.in_stock
+                    and product.stock_confirmed
                     and product.url
                     and product.currency.upper() in {"TL", "TRY"}
                     and isfinite(product.price)

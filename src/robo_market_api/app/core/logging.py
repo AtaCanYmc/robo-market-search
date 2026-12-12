@@ -6,12 +6,14 @@ import logging
 import sys
 
 from robo_market_api.app.core.config import settings
+from robo_market_api.app.core.credentials import install_log_redaction
 
 
 def setup_logging() -> None:
     """
     Configure application logging format and handler.
     """
+    install_log_redaction()
     log_level = getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO)
 
     logging.basicConfig(

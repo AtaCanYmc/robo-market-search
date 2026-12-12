@@ -9,7 +9,7 @@ from __future__ import annotations
 import difflib
 import logging
 import time
-from typing import Dict, List, Set
+from typing import Any, Dict, List, Optional, Set
 
 from robo_market_search.search.api import search, search_provider
 from robo_market_search.shared.models import CartSearchResult, Product
@@ -81,20 +81,26 @@ class SearchService:
         """
         norm_q = self.normalize_query(request.query)
 
-        # Check cache
-        if self.use_cache and self.cache:
-            cached = self.cache.get(norm_q, request.limit_per_store)
+        queries_to_search = [norm_q]
+        if request.use_synonyms and request.expand_synonyms:
+            queries_to_search = self.synonym_expander.expand(norm_q)
+        providers = sorted({p.strip().lower() for p in request.providers or []})
+        context: Dict[str, Any] = {
+            "namespace": "service",
+            "providers": providers,
+            "use_synonyms": request.use_synonyms,
+            "expand_synonyms": request.expand_synonyms,
+            "queries": queries_to_search,
+        }
+        if self.use_cache and request.use_cache and self.cache:
+            cached = self.cache.get(norm_q, request.limit_per_store, context=context)
             if cached is not None:
                 return ServiceSearchResult(
                     query=request.query,
                     products=cached,
-                    expanded_queries=[request.query],
+                    expanded_queries=queries_to_search,
                     total_found=len(cached),
                 )
-
-        queries_to_search = [norm_q]
-        if request.expand_synonyms:
-            queries_to_search = self.synonym_expander.expand(norm_q)
 
         all_products: List[Product] = []
 
@@ -102,8 +108,8 @@ class SearchService:
             products_for_q: List[Product] = []
             for attempt in range(self.max_retries + 1):
                 try:
-                    if request.providers:
-                        for prov in request.providers:
+                    if providers:
+                        for prov in providers:
                             res = search_provider(prov, q, limit=request.limit_per_store)
                             products_for_q.extend(res)
                     else:
@@ -120,8 +126,8 @@ class SearchService:
         deduped = self._deduplicate_products(all_products)
         ranked = self._rank_products(norm_q, deduped)
 
-        if self.use_cache and self.cache and ranked:
-            self.cache.set(norm_q, request.limit_per_store, ranked)
+        if self.use_cache and request.use_cache and self.cache and ranked:
+            self.cache.set(norm_q, request.limit_per_store, ranked, context=context)
 
         return ServiceSearchResult(
             query=request.query,
@@ -142,8 +148,10 @@ class SearchService:
 
     search_multiple = search_concurrent
 
-    def cart_search(self, queries: List[str], limit_per_store: int = 5) -> CartSearchResult:
+    def cart_search(
+        self, queries: List[str], limit_per_store: int = 5, *, quantities: Optional[List[int]] = None
+    ) -> CartSearchResult:
         """
         Calculate overall store options and split combinations using UnifiedSearchClient.
         """
-        return self.unified_client.cart_search(queries, limit_per_store=limit_per_store)
+        return self.unified_client.cart_search(queries, limit_per_store=limit_per_store, quantities=quantities)

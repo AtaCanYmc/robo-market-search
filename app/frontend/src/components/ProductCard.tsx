@@ -54,6 +54,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, isBestPrice =
     dotColor: 'bg-slate-400',
   };
 
+  const isAvailable = product.in_stock && product.stock_confirmed !== false && (!product.stock_status || product.stock_status === 'in_stock');
+  const isUnknown = product.stock_status === 'unknown' || product.stock_confirmed === false;
+  const isPreorder = product.stock_status === 'preorder';
   const rawImage = product.image_url;
   const imageUrl = normalizeImageUrl(rawImage, product.store);
   const titleClean = (product.title || '').split('||')[0].trim();
@@ -77,12 +80,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, isBestPrice =
           </div>
 
           <div className="flex items-center gap-1.5">
-            {isBestPrice && product.in_stock && (
+            {isBestPrice && isAvailable && (
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                 <Sparkles className="w-2.5 h-2.5" /> En İyi Fiyat
               </span>
             )}
-            {product.in_stock ? (
+            {isPreorder || isUnknown ? (
+              <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+                {t(isPreorder ? 'stockPreorder' : 'stockUnknown')}
+              </span>
+            ) : isAvailable ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                 <Check className="w-3 h-3" /> {t('inStock')}
               </span>
@@ -122,7 +129,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, isBestPrice =
         </h3>
       </div>
 
-      {!product.in_stock && <AlternativeButton part={product.title || product.sku || ''} />}
+      {!isAvailable && <AlternativeButton part={product.title || product.sku || ''} />}
 
       {/* Price & Action Footer */}
       <div className="pt-2.5 mt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">

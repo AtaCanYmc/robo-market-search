@@ -36,6 +36,11 @@ const STORES_LIST = [
 
 export const SearchTab: React.FC = () => {
   const { t } = useTheme();
+  const stockLabel = (product: Product) => {
+    if (product.stock_status === 'preorder') return t('stockPreorder');
+    if (product.stock_status === 'unknown' || product.stock_confirmed === false) return t('stockUnknown');
+    return product.in_stock ? t('inStock') : t('outOfStock');
+  };
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('ESP32-WROOM');
   const [resultQuery, setResultQuery] = useState('ESP32-WROOM');
@@ -181,7 +186,7 @@ export const SearchTab: React.FC = () => {
       `"${(p.title || '').replace(/"/g, '""')}"`,
       `"${p.store}"`,
       p.price.toFixed(2),
-      p.in_stock ? 'Stokta' : 'Tükendi',
+      stockLabel(p),
       `"${p.url}"`,
     ]);
     const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -216,7 +221,7 @@ export const SearchTab: React.FC = () => {
       ...filteredProducts.map(
         (p) =>
           `| ${(p.title || '').replace(/\|/g, '-')} | ${p.store} | ${p.price.toFixed(2)} TL | ${
-            p.in_stock ? 'Stokta' : 'Tükendi'
+            stockLabel(p)
           } | [İncele](${p.url}) |`
       ),
     ];
@@ -583,7 +588,11 @@ export const SearchTab: React.FC = () => {
                           </span>
                         </td>
                         <td className="py-3 px-3 text-center whitespace-nowrap">
-                          {product.in_stock ? (
+                          {product.stock_status === 'preorder' || product.stock_status === 'unknown' || product.stock_confirmed === false ? (
+                            <span className="inline-flex items-center text-[11px] font-medium text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
+                              {stockLabel(product)}
+                            </span>
+                          ) : product.in_stock ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
                               {t('inStock')}
                             </span>

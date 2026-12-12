@@ -25,6 +25,7 @@ def test_agent_end_to_end_pipeline(monkeypatch):
         )
 
     monkeypatch.setattr(service, "search_single", mock_search_single)
+    monkeypatch.setattr(service.unified_client, "search", lambda query, *a, **kw: [p1 if "esp32" in query.lower() else p2])
 
     agent = RoboMarketAgent(llm_provider=mock_llm, search_service=service)
     report = agent.run("I want to build a smart plant watering system over WiFi.")

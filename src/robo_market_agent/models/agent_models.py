@@ -30,7 +30,7 @@ class Component(BaseModel):
     """Individual Bill of Materials item."""
 
     name: str = Field(description="Searchable generic name of component e.g., ESP32 DevKit")
-    quantity: int = Field(default=1, description="Quantity required")
+    quantity: int = Field(default=1, ge=1, strict=True, description="Quantity required")
     specifications: str = Field(default="", description="Key specs e.g., 12V, 4-channel, capacitive")
     is_optional: bool = Field(default=False, description="Whether item is optional or bonus")
     category: str = Field(default="general", description="Category e.g., MCU, Sensor, Actuator, Power, Connector")

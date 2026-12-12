@@ -9,7 +9,7 @@ from curl_cffi import requests
 
 from robo_market_search.providers.base import BaseStore, StoreCapability
 from robo_market_search.providers.registry import register_store
-from robo_market_search.shared.models import Product, parse_stock_quantity
+from robo_market_search.shared.models import Product, parse_stock_quantity, stock_status_from_data
 from robo_market_search.shared.provider_health import mark_search_failure
 
 logger = logging.getLogger("robo_market_search.direncnet")
@@ -112,6 +112,7 @@ class DirencnetClient(BaseStore):
                         in_stock=quantity != 0,
                         stock_quantity=quantity,
                         stock_confirmed=quantity is not None,
+                        stock_status=stock_status_from_data(item),
                     )
                 )
 
@@ -213,6 +214,7 @@ class DirencnetClient(BaseStore):
                             in_stock=quantity != 0,
                             stock_quantity=quantity,
                             stock_confirmed=quantity is not None,
+                            stock_status=stock_status_from_data(item),
                         )
                         all_products.append(prod)
                         seen_urls.add(full_url)
@@ -261,6 +263,16 @@ class DirencnetClient(BaseStore):
                     )
                     price = self._parse_turkish_price(price_span.text if price_span else "0.0")
 
+                    availability = card.select_one('[itemprop="availability"]')
+                    status = stock_status_from_data(
+                        {
+                            "availability": (
+                                availability.get("content") or availability.get("href") or availability.get_text()
+                            )
+                            if availability
+                            else None,
+                        }
+                    )
                     out_of_stock = card.select_one('[data-qa="product-out-of-stock"]') is not None
 
                     prod = Product(
@@ -272,6 +284,7 @@ class DirencnetClient(BaseStore):
                         store="Direncnet",
                         in_stock=not out_of_stock,
                         stock_confirmed=out_of_stock,
+                        stock_status="out_of_stock" if out_of_stock else status,
                     )
                     all_products.append(prod)
                     seen_urls.add(full_url)

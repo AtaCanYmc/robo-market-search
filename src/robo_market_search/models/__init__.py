@@ -10,6 +10,7 @@ from robo_market_search.shared.models import (
     SplitAssignment,
     SplitCombination,
     SplitStoreGroup,
+    StockStatus,
     StoreCartSummary,
 )
 
@@ -21,5 +22,6 @@ __all__ = [
     "SplitAssignment",
     "SplitCombination",
     "SplitStoreGroup",
+    "StockStatus",
     "StoreCartSummary",
 ]

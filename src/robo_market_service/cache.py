@@ -3,8 +3,9 @@ Cache service layer for robo_market_service.
 Wraps underlying SQLite search cache engine.
 """
 
+from collections.abc import Mapping
 import sqlite3
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from robo_market_search.shared.cache import SearchCache
 from robo_market_search.shared.models import Product
@@ -19,11 +20,11 @@ class ServiceCache:
         self.db_path = db_path
         self._cache = SearchCache(db_path=db_path, default_ttl_seconds=default_ttl_seconds)
 
-    def get(self, query: str, limit: int = 10) -> Optional[List[Product]]:
-        return self._cache.get(query, limit)
+    def get(self, query: str, limit: int = 10, *, context: Optional[Mapping[str, Any]] = None) -> Optional[List[Product]]:
+        return self._cache.get(query, limit, context=context)
 
-    def set(self, query: str, limit: int, products: List[Product]) -> None:
-        self._cache.set(query, limit, products)
+    def set(self, query: str, limit: int, products: List[Product], *, context: Optional[Mapping[str, Any]] = None) -> None:
+        self._cache.set(query, limit, products, context=context)
 
     def clear(self) -> None:
         """Clear cache database table."""
