@@ -9,13 +9,13 @@ export function WatchButton({ product, query }: { product: Product; query: strin
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const label = t(status === 'saved' ? 'watchSaved' : status === 'error' ? 'watchError' : 'watchSave');
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex shrink-0 flex-col items-center gap-1 align-middle">
       <button
         type="button"
         title={label}
         aria-label={label}
         disabled={status === 'saving' || status === 'saved'}
-        className="rounded border border-slate-300 p-2 text-slate-700 disabled:text-slate-500 dark:border-slate-700 dark:text-slate-300"
+        className="watch-control inline-flex h-11 w-11 shrink-0 items-center justify-center rounded border border-slate-300 text-slate-700 disabled:text-slate-500 dark:border-slate-700 dark:text-slate-300"
         onClick={async () => {
           setStatus('saving');
           try {

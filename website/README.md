@@ -1,6 +1,6 @@
 # Tanıtım sitesi
 
-`website/`, `.github/workflows/pages.yml` tarafından doğrudan GitHub Pages'e yüklenen statik sitedir. `app/frontend` içindeki React/Tauri uygulamasından ayrıdır. Build, CDN, harici font veya bir API gerektirmez.
+`website/`, `.github/workflows/pages.yml` tarafından SEO doğrulaması sonrası GitHub Pages'e yüklenen statik sitedir. Yayın paketinden testler ve iç Markdown belgeleri çıkarılır. `app/frontend` içindeki React/Tauri uygulamasından ayrıdır. Frontend build, CDN, harici font veya bir API gerektirmez.
 
 ## Önizleme
 
@@ -12,7 +12,7 @@ Repo kökünde:
 
 Tarayıcıda `http://127.0.0.1:8765` adresini açın. `assets/site.css` tasarımı, `assets/site.js` etkileşimleri içerir. JS kapalıyken içerik, navigasyon, CLI örneği ve harici bağlantılar kullanılabilir; etkileşim gerektiren kontroller gizlenir.
 
-Demo verileri kurgusaldır. Buradan canlı mağaza araması veya ödeme yapılmaz. Ekran görüntüleri eski sürüm kayıtlarıdır ve güncel fiyat/mağaza bilgisi sayılmaz. Sürüm numarası ve `x-release-please-version` işaretçisi release-please tarafından yönetilir; aynı satırda kalmalıdır.
+Demo verileri kurgusaldır. Buradan canlı mağaza araması veya ödeme yapılmaz. Uygulama ekranları güncel React arayüzünden etiketli örnek verilerle kaydedilir; fiyat ve stoklar gerçek sorgu sonucu değildir. CLI görseli arşiv kaydıdır. [Görselleri yeniden üretme](../docs/demos/README.md#uygulama-ekran-görüntüleri). Sürüm numarası ve `x-release-please-version` işaretçisi release-please tarafından yönetilir; aynı satırda kalmalıdır.
 
 ## Tarayıcı testi
 
@@ -34,3 +34,13 @@ Sistemdeki Chrome'u kullanmak için `CHROME_PATH` ortam değişkenini ayarlayın
 Test; kargo sıralamasını, tüm örnekleri, boş/bilinmeyen/HTML girdisini, görsel ve kurulum seçicilerini, pano başarı/hata dallarını, SSS'yi, sayfa içi bağlantıları, altı genişliği (320/375/390/768/1024/1440), mobil menüyü, Escape ve odak yönetimini, klavyeyle içerik atlamayı, azaltılmış hareketi ve JS kapalı görünümü doğrular. Pano için test nesnesi kullanır; sistem panosunu değiştirmez. Harici sitelerin erişilebilirliği veya mağaza fiyatlarının doğruluğu bu yerel testin kapsamı değildir.
 
 Tasarım gerekçeleri, bulgular, sonraki işler ve teslim kontrolü: [site incelemesi](../docs/website-review.md).
+
+## SEO
+
+Yayın adresi `https://atacanymc.com.tr/robo-market-search/` olarak GitHub Pages ayarlarından doğrulanmıştır. Canonical, sitemap ve JSON-LD aynı adresi kullanır. Alan adı değişirse bu dosyalar ve SEO testindeki `PUBLISHED_URL` birlikte güncellenmelidir.
+
+```sh
+.venv/bin/python website/tests/test_seo.py
+```
+
+Bu testin ek bağımlılığı yoktur ve Pages yayınından önce CI'da çalışır. Testler URL/şema/görsel tutarlılığını denetler; sıralama veya indekslenme garantisi vermez. Alan adı kökündeki robots.txt kapsamı ve Search Console adımları: [SEO kaydı](../docs/website-seo.md).

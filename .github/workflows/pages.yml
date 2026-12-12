@@ -24,13 +24,31 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
+      - name: Validate Website SEO
+        run: python3 website/tests/test_seo.py
+
+      - name: Prepare Public Website
+        env:
+          SITE_ARTIFACT: ${{ runner.temp }}/robo-market-website
+        run: |
+          python3 - <<'PY'
+          import os
+          import shutil
+
+          shutil.copytree(
+              "website",
+              os.environ["SITE_ARTIFACT"],
+              ignore=shutil.ignore_patterns("tests", "*.md", "__pycache__"),
+          )
+          PY
+
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v6
 
       - name: Upload Website Artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: "website"
+          path: ${{ runner.temp }}/robo-market-website
 
   deploy:
     needs: build

@@ -164,24 +164,27 @@ syncMenu();
 const screens = {
   desktop: {
     file: "desktop_app.png",
-    alt: "Masaüstü arayüzünde ürün araması ve mağaza filtreleri",
-    caption: "Masaüstü / Ürün arama ve karşılaştırma.",
+    alt: "Güncel uygulamada örnek ürün araması ve altı mağaza filtresi",
+    caption:
+      "Masaüstü / Güncel uygulamada ürün arama ve karşılaştırma. Ürünler, fiyatlar ve stoklar örnek veridir; canlı mağaza sorgusu yapılmadı.",
   },
   bom: {
     file: "agent_bom.png",
-    alt: "AI ajanının oluşturduğu malzeme listesi ekranı",
+    alt: "Güncel AI ajanı arayüzünde örnek projeye ait beş bileşenli malzeme listesi",
     caption:
-      "AI ajanı / Projeden malzeme listesine. Sonuçları veri sayfalarıyla doğrula.",
+      "AI ajanı / Güncel arayüzde örnek malzeme listesi. AI yanıtı demo verisidir; gerçek sağlayıcı çağrısı yapılmadı. Sonuçları veri sayfalarıyla doğrula.",
   },
   cart: {
     file: "agent_cart.png",
-    alt: "AI ajanı arayüzünde sepet planı ve mağazalara dağılım",
-    caption: "Sepet / Parçalar ve mağaza dağılımı.",
+    alt: "Güncel uygulamada örnek sepetin ürün ve kargo maliyetleriyle iki mağazaya dağılımı",
+    caption:
+      "Sepet / Güncel arayüzde örnek mağaza dağılımı. Tüm tutarlar kurgusaldır; satın alma önerisi değildir.",
   },
   cli: {
     file: "cli_example.png",
     alt: "Terminalde Robo Market Search komut satırı arama çıktısı",
-    caption: "CLI / Terminalden ürün araması.",
+    caption:
+      "CLI / Terminalden ürün araması. Arşiv kaydı; fiyatlar güncel olmayabilir.",
   },
 };
 document.querySelector(".showcase-tabs").hidden = false;
@@ -204,9 +207,7 @@ document.querySelectorAll("[data-screen]").forEach((button) => {
         ? ""
         : "Uygulama görüntüsü yükleniyor…";
     image.alt = screen.alt;
-    document.getElementById(
-      "product-caption"
-    ).textContent = `${screen.caption} Görseller önceki bir sürümden kayıttır; fiyat ve mağaza kapsamı güncel olmayabilir.`;
+    document.getElementById("product-caption").textContent = screen.caption;
     document
       .querySelectorAll("[data-screen]")
       .forEach((item) =>

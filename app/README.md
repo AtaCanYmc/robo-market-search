@@ -59,6 +59,8 @@ Karşılanamayan BOM satırında veri sayfasına dayalı bir alternatif seçip s
 
 ## Ekran Görüntüleri (Screenshots)
 
+Görseller güncel React arayüzünden, açıkça etiketli çevrimdışı örnek verilerle alınır. Ürünler, fiyatlar, stoklar ve AI çıktıları gerçek sorgu sonucu değildir. API anahtarı kullanılmaz. [Kayıt betiği ve yeniden üretme adımları](../docs/demos/README.md#uygulama-ekran-görüntüleri)
+
 ### 1. Birleştirilmiş Arama (Unified Search)
 ![Web & Masaüstü UI Arama Ekranı](../.github/screenshots/web_demo_example.png)
 
@@ -72,6 +74,12 @@ Karşılanamayan BOM satırında veri sayfasına dayalı bir alternatif seçip s
   &nbsp;
   <img src="../.github/screenshots/agent_example_cart.png" width="48%" alt="Ajan Sepet Bölüşümü" />
 </div>
+
+### 3. Koyu Tema ve Mobil Görünüm
+
+![Güncel uygulamada koyu temalı örnek arama sonuçları](../.github/screenshots/app_dark.png)
+
+<img src="../.github/screenshots/app_mobile.png" width="390" height="844" alt="Güncel uygulamanın mobil arama başlangıç ekranı; örnek veri etiketiyle" />
 
 ---
 

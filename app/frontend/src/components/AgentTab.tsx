@@ -313,7 +313,7 @@ export const AgentTab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowApiKey(!showApiKey)}
-                      className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      className="inline-flex shrink-0 items-center justify-center p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                       title={showApiKey ? 'Gizle' : 'Göster'}
                       aria-label={showApiKey ? 'API Anahtarını Gizle' : 'API Anahtarını Göster'}
                     >

@@ -166,6 +166,8 @@ React/Vite arayüzü tekli ve toplu arama, sepet, ajan, envanter, teklif takibi 
 
 ![Web ve masaüstü ürün arama ekranı](.github/screenshots/web_demo_example.png)
 
+Güncel arayüzün bu kaydı örnek ürün, fiyat ve stok verileriyle alınmıştır; canlı mağaza veya AI çağrısı yapılmamıştır. [Açık/koyu tema, mobil görünüm ve ajan ekranları](app/README.md#ekran-görüntüleri-screenshots) · [Kayıtları yeniden üretme](docs/demos/README.md#uygulama-ekran-görüntüleri)
+
 ### MCP ve Telegram
 
 `[mcp]` kurulumundan sonra MCP istemcinize stdio sunucusunu ekleyin:

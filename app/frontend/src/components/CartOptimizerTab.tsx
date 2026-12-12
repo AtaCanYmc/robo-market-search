@@ -324,7 +324,7 @@ export const CartOptimizerTab: React.FC = () => {
                     setResult(null);
                   }}
                 />
-                <button type="button" className="p-2" aria-label={`${t('cartRemoveLine')} ${index + 1}. ${item.query}`} onClick={() => {
+                <button type="button" className="inline-flex shrink-0 items-center justify-center p-2" aria-label={`${t('cartRemoveLine')} ${index + 1}. ${item.query}`} onClick={() => {
                   setItems(items.filter(({ id }) => id !== item.id));
                   setResult(null);
                 }}>

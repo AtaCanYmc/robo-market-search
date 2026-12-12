@@ -40,6 +40,14 @@ fs.mkdirSync(output, { recursive: true });
       if (response.status() >= 400) failures.push(response.url());
     });
     await page.goto(baseURL);
+    const icons = await page
+      .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+      .evaluateAll((links) => links.map((link) => link.href));
+    assert.equal(icons.length, 4);
+    for (const href of icons) {
+      const response = await page.request.get(href);
+      assert.equal(response.status(), 200, `Favicon must load: ${href}`);
+    }
     await page.locator(".result").first().waitFor();
     assert.equal(await page.locator("h1").count(), 1);
     assert.equal(
@@ -94,7 +102,7 @@ fs.mkdirSync(output, { recursive: true });
       );
       assert.match(
         await page.locator("#product-caption").textContent(),
-        /önceki bir sürümden/
+        screen === "cli" ? /Arşiv kaydı/ : /örnek/i
       );
     }
     await page.route("**/agent_cart.png", (route) => route.abort());

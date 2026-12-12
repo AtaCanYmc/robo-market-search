@@ -30,7 +30,7 @@ Kapsam: GitHub Pages'e yayımlanan `website/`. React/Tauri uygulaması bu çalı
 
 Bunlar bu değişiklikte uygulanmayan, ayrı kapsam gerektiren işlerdir:
 
-- **P1: güncel ürün çekimleri.** Depodaki görüntüler eski sürümdendir ve dört mağaza ifadesi içerir. Sayfada bu açıklandı. Sonraki çekimde güncel altı mağaza, arama/sepet/AI akışları aynı test projesiyle kaydedilmeli. Gerçek kullanıcı verisi veya API anahtarı görüntüye girmemeli.
+- **Tamamlandı: güncel uygulama çekimleri.** Arama, BOM, proje gereksinimleri, uyumluluk ve sepet kayıtları yeni React tasarımından alındı. Koyu tema ve mobil görünüm eklendi. Kayıtlar görünür örnek veri etiketi taşır; gerçek anahtar, mağaza veya AI çağrısı kullanılmaz. [Yeniden üretme rehberi](demos/README.md#uygulama-ekran-görüntüleri).
 - **P1: yayında doğrulama.** Yayın sonrasında gerçek URL'de Lighthouse, mobil bağlantı ve paylaşım kartı kontrolü yapılmalı. LCP/INP/CLS için saha verisi toplanmadan hedeflerin sağlandığı söylenmemeli. Özel alan adı kesinleşirse canonical ve mutlak sosyal paylaşım görseli eklenmeli.
 - **P2: canlı demo kararı.** İstenirse salt okunur bir arama backend'i ayrıca tasarlanmalı. Oran sınırlama, mağaza kısıtlamaları, maliyet ve hata deneyimi çözülmeden statik örnek canlı gibi sunulmamalı.
 - **P2: tam İngilizce sürüm.** İngilizce hedef kitle varsa ayrı, tamamı çevrilmiş sayfa ve `hreflang` kurgusu hazırlanmalı; düğmeler, hatalar, alternatif metinler ve kurulum notları da çevrilmeli.

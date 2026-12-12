@@ -95,7 +95,7 @@ export const BatchSearchTab: React.FC = () => {
               <button
                 type="button"
                 onClick={() => removeQuery(q)}
-                className="hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer p-0.5"
+                className="inline-flex shrink-0 items-center justify-center hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer p-0.5"
                 title={`${q} kaldır`}
                 aria-label={`${q} listesinden kaldır`}
               >

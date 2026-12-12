@@ -325,7 +325,7 @@ export const SearchTab: React.FC = () => {
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Aramayı Temizle"
-                className="absolute right-10 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="absolute right-10 top-1/2 inline-flex -translate-y-1/2 items-center justify-center p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -610,7 +610,7 @@ export const SearchTab: React.FC = () => {
                     <th className="py-3 px-3 font-semibold">{t('thSupplier')}</th>
                     <th className="py-3 px-3 font-semibold text-center">{t('thStockStatus')}</th>
                     <th className="py-3 px-3 font-semibold text-right">{t('thUnitPrice')}</th>
-                    <th className="py-3 px-4 font-semibold text-right">{t('thAction')}</th>
+                    <th className="py-3 px-4 font-semibold text-center">{t('thAction')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -660,18 +660,20 @@ export const SearchTab: React.FC = () => {
                         <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                           {product.formatted_price || `${product.price.toFixed(2)} ${priceCurrency(product)}`}
                         </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          {!product.in_stock && <AlternativeButton part={product.title || product.sku || ''} />}{' '}
-                          <WatchButton product={product} query={resultQuery} />{' '}
-                          <a
-                            href={product.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-2xs transition-all active:scale-98"
-                          >
-                            <span>{t('source')}</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                          <div className="table-row-actions flex items-start justify-center gap-2">
+                            {!confirmedInStock(product) && <AlternativeButton part={product.title || product.sku || ''} />}
+                            <WatchButton product={product} query={resultQuery} />
+                            <a
+                              href={product.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="table-source-link inline-flex min-h-11 items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-2xs transition-all active:scale-98"
+                            >
+                              <span>{t('source')}</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </div>
                         </td>
                       </tr>
                     );

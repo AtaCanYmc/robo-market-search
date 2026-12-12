@@ -18,6 +18,47 @@ const fixtures = stores.map((store, i) => ({
   stock_status: i === 0 ? 'unknown' : 'in_stock',
 }));
 fs.mkdirSync(output, { recursive: true });
+
+async function assertIconCenters(page, context) {
+  const offsets = await page.locator('button:visible').evaluateAll((buttons) =>
+    buttons.flatMap((button) => {
+      if (button.textContent.trim() || button.disabled) return [];
+      const icon = button.querySelector('svg');
+      if (!icon) return [];
+      const box = button.getBoundingClientRect(),
+        glyph = icon.getBoundingClientRect();
+      const dx = Math.abs(box.x + box.width / 2 - glyph.x - glyph.width / 2);
+      const dy = Math.abs(box.y + box.height / 2 - glyph.y - glyph.height / 2);
+      return dx > 1 || dy > 1 ? [{ label: button.getAttribute('aria-label') || button.title, dx, dy }] : [];
+    })
+  );
+  assert.deepEqual(offsets, [], `Icon centers: ${context}`);
+}
+
+async function assertTableAlignment(page, context) {
+  const offsets = await page.locator('.table-row-actions').evaluateAll((groups) =>
+    groups.flatMap((group, index) => {
+      const bell = group.querySelector('.watch-control').getBoundingClientRect();
+      const source = group.querySelector('.table-source-link').getBoundingClientRect();
+      const controls = [...group.querySelectorAll(':scope > button, :scope > span > button, :scope > a')].map(
+        (el) => el.getBoundingClientRect()
+      );
+      const cell = group.parentElement.getBoundingClientRect();
+      const left = Math.min(...controls.map((box) => box.left)),
+        right = Math.max(...controls.map((box) => box.right));
+      const centered =
+        group.querySelector('[role="alert"]') ||
+        Math.abs((left + right) / 2 - (cell.left + cell.right) / 2) <= 1;
+      return Math.abs(bell.y + bell.height / 2 - source.y - source.height / 2) > 1 ||
+        bell.height < 44 ||
+        source.height < 44 ||
+        !centered
+        ? [{ index, bellHeight: bell.height, sourceHeight: source.height, centered: Boolean(centered) }]
+        : [];
+    })
+  );
+  assert.deepEqual(offsets, [], `Table actions: ${context}`);
+}
 (async () => {
   const browser = await chromium.launch({
     headless: true,
@@ -35,7 +76,8 @@ fs.mkdirSync(output, { recursive: true });
     let healthOK = true,
       searchMode = 'success',
       searchCalls = 0,
-      agentOK = true;
+      agentOK = true,
+      watchFails = false;
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
@@ -114,6 +156,12 @@ fs.mkdirSync(output, { recursive: true });
             report_summary: 'Tarayıcı testi: örnek rapor.',
           },
         };
+      else if (url.pathname === '/api/v1/watchlist/offers' && request.method() === 'POST' && watchFails)
+        return route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ detail: 'Test: takip kaydedilemedi.' }),
+        });
       else if (url.pathname.includes('/watchlist')) data = [];
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
     });
@@ -150,6 +198,17 @@ fs.mkdirSync(output, { recursive: true });
     await page.getByLabel('Sadece Stoktakiler').uncheck();
     await page.getByRole('button', { name: 'Tablo', exact: false }).click();
     assert.equal(await page.locator('table').count(), 1);
+    await assertTableAlignment(page, 'initial including alternative actions');
+    await page.locator('.watch-control').first().click();
+    await page.waitForFunction(
+      () => document.querySelector('.watch-control').getAttribute('aria-label') === 'Teklif kaydedildi'
+    );
+    await assertTableAlignment(page, 'saved watch');
+    watchFails = true;
+    await page.locator('.watch-control').nth(1).click();
+    await page.getByRole('alert').waitFor();
+    await assertTableAlignment(page, 'watch save error');
+    watchFails = false;
     await page.getByRole('button', { name: 'Kart', exact: false }).click();
     await page.getByRole('button', { name: 'Dışa Aktar', exact: false }).click();
     await page.getByRole('button', { name: 'Panoya Kopyala' }).click();
@@ -207,8 +266,13 @@ fs.mkdirSync(output, { recursive: true });
           await page.locator('#part-search').fill('ESP32');
           await page.locator('form').first().getByRole('button', { name: 'Ara', exact: true }).click();
           await page.locator('.product-card').first().waitFor();
+          await page.getByRole('button', { name: 'Tablo', exact: true }).click();
+          await assertTableAlignment(page, theme);
+          await page.screenshot({ path: path.join(output, `search-table-${theme}.png`) });
+          await page.getByRole('button', { name: 'Kartlar', exact: true }).click();
         }
         assert.equal(await page.locator('.sidebar-item[aria-current="page"]').count(), 1);
+        await assertIconCenters(page, `${id} / ${theme}`);
         const contrast = await page.evaluate(() => {
           const luminance = (color) => {
             const channels = color
@@ -287,6 +351,14 @@ fs.mkdirSync(output, { recursive: true });
           await page.locator('.app-sidebar[role="dialog"]').waitFor();
         }
         await navigate(id);
+        if (id === 'search') {
+          await page.locator('#part-search').fill('ESP32');
+          await page.locator('form').first().getByRole('button', { name: 'Ara', exact: true }).click();
+          await page.locator('.product-card').first().waitFor();
+          await page.getByRole('button', { name: 'Tablo', exact: true }).click();
+          await assertTableAlignment(page, `${width}px`);
+        }
+        await assertIconCenters(page, `${id} / ${width}px`);
         assert.equal(
           await page.evaluate(() => {
             const main = document.querySelector('#workspace-main');

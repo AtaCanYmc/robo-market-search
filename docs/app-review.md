@@ -66,3 +66,11 @@ Native macOS/Windows/Linux paketleme, Safari/Firefox, gerçek mağaza yanıtlar�
 | R-25                               | PASS: iki temadaki opak yüzey metinleri kontrast taramasından geçti; kapsam ve istisnalar yukarıda belirtilmiştir.                                                |
 | R-33, R-34, R-40                   | PASS: kaynakta doğrudan değişiklik; açık ve koyu tema kaydı; boyutlu ürün görselleri, gecikmeli ürün yükleme, harici font bağımlılığı kaldırıldı.                 |
 | Canlılık, C-1–C-5                  | PASS: marka motifi ve karar gerekçeleri belgeli; görev odaklı başlangıç; testli etkileşim/hata/mobil durumları; ölçülmemiş performans iddiası yok.                |
+
+## Hizalama taraması
+
+Arama tablosundaki zil ve mağaza bağlantısı metin taban çizgisine göre farklı yüksekliklerde duruyordu. İşlem hücresi ortalı bir flex grubuna dönüştürüldü; düğme ve bağlantı en az 44 px yüksekliğinde. İşlem başlığı da ortalandı. Doğrulanmamış stok satırlarında kart görünümüyle aynı alternatif eylemi gösterilir. Takip hata metni kontrolün altında yer alır; yanındaki bağlantının yüksekliğini veya düğme merkezini kaydırmaz.
+
+Diğer görünümler gerçek Chrome koordinatlarıyla tarandı. Zil ve sepet satırı silme ikonlarında 6 px, arama temizleme ve anahtar görünürlüğünde 11 px, toplu liste silme ikonlarında 13 px yatay merkez kaçıklığı bulundu. Bu kontrollerin içerikleri `inline-flex` ile merkezlendi. Ürün kartındaki takip eylemi aynı ortak düzeltmeyi kullanır.
+
+`workspace-browser.cjs` artık kontrol ve ikon merkezleri arasında en fazla 1 px farkı doğrular. Arama tablosu açık/koyu temada, altı ekran genişliğinde ve takip başarı/hata durumlarında test edilir; alternatif eylemli satırlar da kapsanır. Diğer beş görünümde de simge merkezleri ve taşma kontrolü çalışır. Dolu BOM, gereksinim, uyumluluk ve sepet raporları kayıt betiğinde 320/390 px genişliklerde ayrıca doğrulanır. Güncel demo görselleri düzeltmeden sonra tekrar alınmıştır.

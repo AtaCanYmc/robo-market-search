@@ -6,13 +6,13 @@ Bu dizindeki `.tape` dosyaları terminal etkileşimlerini VHS ile GIF olarak kay
 
 ## Senaryolar
 
-| Kaynak | İçerik | Ağ | Çıktı |
-| :--- | :--- | :--- | :--- |
-| [overview.tape](overview.tape) | Sürüm, arama yardımı ve sepet seçenekleri | Gerekmez | `docs/demos/overview.gif` |
-| [search.tape](search.tape) | ESP32 tablosu, stok/mağaza filtresi ve Markdown | Canlı mağazalar; sonuçlar önbellekten gelebilir | `docs/demos/search.gif` |
-| [cart.tape](cart.tape) | Üç parçalık sepet ve özel Robotistan kargo kuralları | Canlı mağazalar; sonuçlar önbellekten gelebilir | `docs/demos/cart.gif` |
-| [agent.tape](agent.tape) | Mock LLM ile BOM, uyumluluk ve alışveriş raporu | Mağaza aramaları canlıdır | `docs/demos/agent.gif` |
-| [common.tape](common.tape) | Ortak terminal, ortam ve prompt ayarları | Senaryoya bağlı | Tek başına çalıştırılmaz |
+| Kaynak                         | İçerik                                               | Ağ                                              | Çıktı                     |
+| :----------------------------- | :--------------------------------------------------- | :---------------------------------------------- | :------------------------ |
+| [overview.tape](overview.tape) | Sürüm, arama yardımı ve sepet seçenekleri            | Gerekmez                                        | `docs/demos/overview.gif` |
+| [search.tape](search.tape)     | ESP32 tablosu, stok/mağaza filtresi ve Markdown      | Canlı mağazalar; sonuçlar önbellekten gelebilir | `docs/demos/search.gif`   |
+| [cart.tape](cart.tape)         | Üç parçalık sepet ve özel Robotistan kargo kuralları | Canlı mağazalar; sonuçlar önbellekten gelebilir | `docs/demos/cart.gif`     |
+| [agent.tape](agent.tape)       | Mock LLM ile BOM, uyumluluk ve alışveriş raporu      | Mağaza aramaları canlıdır                       | `docs/demos/agent.gif`    |
+| [common.tape](common.tape)     | Ortak terminal, ortam ve prompt ayarları             | Senaryoya bağlı                                 | Tek başına çalıştırılmaz  |
 
 `overview` arayüz tanıtımıdır. Diğer kayıtlar mağaza yanıtlarına bağlıdır; boş sonuç, hata veya değişen fiyat görülebilir. Mock LLM çıktıları örnek veridir. Mock seçimi tüm ajanı çevrimdışı yapmaz.
 
@@ -70,13 +70,13 @@ Her `Output` yolu yeniden kayıt sırasında aynı GIF'in üzerine yazar. `vhs -
 
 [common.tape](common.tape), 1200 × 760 terminali, 18 px yazıyı, 15 FPS ve 35 ms yazma aralığını tanımlar. Ortak dosyayı değiştirmek bütün senaryoların görünümünü değiştirir.
 
-| Komut | Amaç |
-| :--- | :--- |
-| `Hide` / `Show` | Ortam hazırlığını kayıt dışında tutar |
+| Komut                             | Amaç                                                       |
+| :-------------------------------- | :--------------------------------------------------------- |
+| `Hide` / `Show`                   | Ortam hazırlığını kayıt dışında tutar                      |
 | `Wait+Line@180s /^robo-demo> *$/` | Son satırda prompt dönene kadar en fazla 180 saniye bekler |
-| `Sleep 4s` | Sonuç tamamlandıktan sonra okunması için süre bırakır |
-| `Ctrl+L` | Yeni sahne öncesinde ekranı temizler |
-| `ScrollUp` / `ScrollDown` | Uzun ajan raporunun terminal geçmişinde gezinir |
+| `Sleep 4s`                        | Sonuç tamamlandıktan sonra okunması için süre bırakır      |
+| `Ctrl+L`                          | Yeni sahne öncesinde ekranı temizler                       |
+| `ScrollUp` / `ScrollDown`         | Uzun ajan raporunun terminal geçmişinde gezinir            |
 
 Arama sahnelerinde 180, sepet sahnelerinde 300 ve ajan çalışmasında 600 saniyelik üst sınır vardır. Bu süreler GIF'in zorunlu uzunluğu değildir; prompt erken dönerse sonraki adıma geçilir. Yavaş sorgular kayıt boyutunu büyütür. Tekrarları ve aday sayısını düşük tutun.
 
@@ -97,3 +97,43 @@ GIF çıktıları Git tarafından otomatik olarak dışlanmaz. Yalnızca gözden
 - `Wait` zaman aşımında kaydı başarı gibi paylaşmayın. Komutu terminalde ayrıca çalıştırıp nedenini inceleyin.
 - Font cache yazma hatası oluşursa VHS'in işletim sistemi önbellek dizinine yazabildiği bir ortamda kayıt alın. `vhs validate` bu render gereksinimini denetlemez.
 - Mağaza engeli veya boş sonuç için [sorun giderme](../troubleshooting.md) ve [sağlık paneli](../provider-health.md) rehberlerini kullanın.
+
+## Uygulama ekran görüntüleri
+
+Web ve masaüstünün ortak React arayüzü, `app/frontend/scripts/capture-demos.cjs` ile kaydedilir. Bu akış yukarıdaki terminal GIF'lerinden ayrıdır. Güncel kayıtlar açık/koyu temayı, mobil başlangıcı, altı mağazalı aramayı ve aynı örnek projenin dört ajan görünümünü gösterir.
+
+Önce [frontend rehberindeki](../../app/frontend/README.md) Playwright kurulumunu tamamlayın. İlk terminalde:
+
+```sh
+npm --prefix app/frontend run dev -- --host 127.0.0.1
+```
+
+Repo kökünde ikinci terminalde:
+
+```sh
+PLAYWRIGHT_MODULE=/tmp/robo-ui-tests/node_modules/playwright node app/frontend/scripts/capture-demos.cjs
+```
+
+Varsayılan çıktı `/tmp/robo-app-demos` klasörüdür; bu komut depo görsellerini değiştirmez. `APP_TEST_URL` önizleme adresini, `DEMO_OUTPUT` çıktı klasörünü, `CHROME_PATH` kurulu Chrome binary'sini seçer. Doküman ve web kopyalarını aynı kayıttan güncellemek için:
+
+```sh
+PLAYWRIGHT_MODULE=/tmp/robo-ui-tests/node_modules/playwright node app/frontend/scripts/capture-demos.cjs --publish
+```
+
+`--publish` yalnızca aşağıdaki dosyaları yazar; Git commit/push veya site yayını yapmaz.
+
+| Görünüm                   | Doküman görseli (`.github/screenshots/`) | Web kopyası (`website/assets/`) |
+| ------------------------- | ---------------------------------------- | ------------------------------- |
+| Altı mağazalı örnek arama | `web_demo_example.png`                   | `desktop_app.png`               |
+| Örnek malzeme listesi     | `agent_malzeme_listesi.png`              | `agent_bom.png`                 |
+| Proje gereksinimleri      | `agent_proje_ihtiyaclari.png`            | Kullanılmıyor                   |
+| Uyumluluk uyarısı         | `agent_donanim_uyumlulugu.png`           | Kullanılmıyor                   |
+| Örnek sepet dağılımı      | `agent_example_cart.png`                 | `agent_cart.png`                |
+| Koyu tema                 | `app_dark.png`                           | Kullanılmıyor                   |
+| Mobil başlangıç           | `app_mobile.png`                         | Kullanılmıyor                   |
+
+Masaüstü kayıtları **1440 × 1000**, mobil kayıt **390 × 844** pikseldir. Ekranlar doğrudan mevcut React bileşenlerinden alınır. Üstteki DEMO açıklaması kayıt betiğinin eklediği etikettir. Ürünler, fiyatlar, stoklar ve AI yanıtları belirli örnek verilerdir; gerçek servis sonucu olarak sunulmaz. HTTP istekleri yalnızca yerel uygulama varlıkları ve betiğin yanıtladığı API yollarıyla sınırlıdır. Beklenmeyen API veya harici HTTP isteği kaydı başarısız yapar. Boş tarayıcı profili kullanılır; gerçek anahtar veya kullanıcı verisi yüklenmez. Native Tauri pencere çerçevesi kaydedilmez.
+
+Uyumluluk kaydı örnek bir uyarı senaryosudur; mühendislik onayı değildir. Sepet örneğinde ürün toplamı 600 TL ve kargo 100 TL olmak üzere toplam 700 TL gösterilir. CLI, MCP, Telegram görselleri ve bağlantılı eski tanıtım videosu bu kayıt akışının kapsamında değildir; arşiv içerikleri olarak korunur.
+
+Güncelleme sonrasında görselleri gözle inceleyin; webdeki `width`/`height`, OG görsel boyutları ve galeri oranını gerçek PNG boyutlarıyla eşleştirin. `website/tests/test_seo.py` ve `website/tests/browser.cjs` kontrollerini çalıştırın. Web ve doküman kopyaları birebir aynı PNG dosyaları olmalıdır.
