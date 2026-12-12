@@ -563,7 +563,7 @@ export const translations: Record<Language, Translations> = {
 
     // Agent Tab
     agentTitle: "Yapay Zeka Donanım Ajanı",
-    agentSubtitle: "Projenizi tarif edin; parça listesi, uyumluluk kontrolü ve sepet optimizasyonunu otomatik tamamlasın.",
+    agentSubtitle: "Projenizi tarif edin, önerilen malzeme listesini inceleyin. AI çıktısını veri sayfalarıyla doğrulayın.",
     byokTitle: "API Anahtarı (BYOK)",
     saved: "KAYDEDİLDİ",
     keyRequired: "ANAHTAR GEREKLİ",
@@ -865,7 +865,7 @@ export const translations: Record<Language, Translations> = {
 
     // Agent Tab
     agentTitle: "AI Hardware Agent",
-    agentSubtitle: "Describe your project requirements to automatically generate a BOM, check electrical compatibility, and optimize cart allocation.",
+    agentSubtitle: "Describe your project and review the proposed bill of materials. Verify AI output against datasheets.",
     byokTitle: "API Key Management (BYOK)",
     saved: "SAVED",
     keyRequired: "KEY REQUIRED",

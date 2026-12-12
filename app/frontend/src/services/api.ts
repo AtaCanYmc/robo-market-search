@@ -32,7 +32,8 @@ async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T>
 
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({}));
-    throw new Error(errorBody.message || `HTTP ${res.status}: ${res.statusText}`);
+    const detail = typeof errorBody.detail === 'string' ? errorBody.detail : undefined;
+    throw new Error(errorBody.message || detail || `HTTP ${res.status}: ${res.statusText}`);
   }
 
   if (res.status === 204) return undefined as T;
@@ -42,18 +43,20 @@ async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T>
 export const api = {
   providerHealth: (signal?: AbortSignal) => fetchJSON<ProviderHealth[]>('/providers/health', { signal }),
 
-  checkHealth: async () => {
-    return fetchJSON<{ status: string; version: string }>(HEALTH_URL);
+  checkHealth: async (signal?: AbortSignal) => {
+    return fetchJSON<{ status: string; version: string }>(new URL(HEALTH_URL, window.location.origin).href, { signal });
   },
 
   search: async (
     query: string,
     limit: number = 10,
     sort_by_price: boolean = true,
-    use_cache: boolean = true
+    use_cache: boolean = true,
+    signal?: AbortSignal
   ): Promise<SearchResponse> => {
     return fetchJSON<SearchResponse>('/search', {
       method: 'POST',
+      signal,
       body: JSON.stringify({
         query,
         limit,

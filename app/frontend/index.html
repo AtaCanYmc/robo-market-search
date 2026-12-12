@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="tr" class="dark">
+<html lang="tr">
   <head>
     <meta charset="UTF-8" />
     <meta name="color-scheme" content="light dark" />
     <script>
       try {
         const theme = localStorage.getItem("ROBO_THEME");
-        if (theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        if (theme === "dark") {
           document.documentElement.classList.add("dark");
           document.documentElement.classList.remove("light");
           const meta = document.querySelector('meta[name="color-scheme"]');
           if (meta) meta.content = "dark";
-        } else if (theme === "light") {
+        } else {
           document.documentElement.classList.remove("dark");
           document.documentElement.classList.add("light");
           const meta = document.querySelector('meta[name="color-scheme"]');
@@ -27,11 +27,8 @@
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Robo Market Search: Türkiye'nin Elektronik Arama Motoru</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-300 min-h-screen flex flex-col">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

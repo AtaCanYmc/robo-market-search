@@ -23,10 +23,8 @@ import { api } from '../services/api';
 import { useTheme } from '../context/ThemeContext';
 
 export const AgentTab: React.FC = () => {
-  const { t } = useTheme();
-  const [prompt, setPrompt] = useState(
-    'Toprak nemini ölçen ve WiFi üzerinden bildirim gönderen akıllı bitki sulama sistemi yapmak istiyorum.'
-  );
+  const { t, lang } = useTheme();
+  const [prompt, setPrompt] = useState('');
   const [projectType, setProjectType] = useState('IoT / Akıllı Ev');
 
   // Bring Your Own API Key (BYOK) & OpenAI Connection Schema State
@@ -42,6 +40,8 @@ export const AgentTab: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeResultTab, setActiveResultTab] = useState<'bom' | 'requirements' | 'compatibility' | 'cart' | 'report'>('bom');
   const [copiedReport, setCopiedReport] = useState(false);
+  const [rememberKey, setRememberKey] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   // Load saved credentials from localStorage on mount
   useEffect(() => {
@@ -53,15 +53,16 @@ export const AgentTab: React.FC = () => {
     setProvider(savedProvider);
     setBaseUrl(savedBaseUrl);
     setModelName(savedModel);
-    if (savedKey) setKeySaved(true);
+    if (savedKey) { setKeySaved(true); setRememberKey(true); }
   }, []);
 
   const handleSaveKey = () => {
-    localStorage.setItem('ROBO_AGENT_KEY', apiKey.trim());
+    if (rememberKey) localStorage.setItem('ROBO_AGENT_KEY', apiKey.trim());
+    else localStorage.removeItem('ROBO_AGENT_KEY');
     localStorage.setItem('ROBO_AGENT_PROVIDER', provider);
     localStorage.setItem('ROBO_AGENT_BASE_URL', baseUrl.trim());
     localStorage.setItem('ROBO_AGENT_MODEL', modelName.trim());
-    setKeySaved(true);
+    setKeySaved(rememberKey && Boolean(apiKey.trim()));
   };
 
   const handleClearKey = () => {
@@ -70,10 +71,13 @@ export const AgentTab: React.FC = () => {
     setKeySaved(false);
   };
 
-  const handleCopyReport = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedReport(true);
-    setTimeout(() => setCopiedReport(false), 2000);
+  const handleCopyReport = async (text: string) => {
+    setCopyError(false);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedReport(true);
+      setTimeout(() => setCopiedReport(false), 2000);
+    } catch { setCopyError(true); }
   };
 
   const handleAnalyze = async (e: React.FormEvent) => {
@@ -82,6 +86,7 @@ export const AgentTab: React.FC = () => {
 
     setLoading(true);
     setError(null);
+    setResponse(null);
 
     try {
       handleSaveKey();
@@ -93,6 +98,7 @@ export const AgentTab: React.FC = () => {
         modelName.trim() || undefined,
         baseUrl.trim() || undefined
       );
+      if (!res.success) throw new Error(res.error || res.message || (lang === 'tr' ? 'Analiz tamamlanamadı. Sağlayıcı ayarlarını kontrol edip yeniden deneyin.' : 'Analysis failed. Check provider settings and retry.'));
       setResponse(res);
       setActiveResultTab('bom');
     } catch (err: any) {
@@ -130,7 +136,7 @@ export const AgentTab: React.FC = () => {
     {
       id: 'groq',
       name: 'Groq',
-      badge: 'ULTRA HIZ',
+      badge: 'GROQ API',
       baseUrl: 'https://api.groq.com/openai/v1',
       model: 'llama-3.3-70b-versatile',
       placeholder: 'gsk_...',
@@ -192,19 +198,19 @@ export const AgentTab: React.FC = () => {
 
       <div className="max-w-4xl mx-auto space-y-4">
         {/* Bring Your Own API Key (BYOK) Card */}
-        <div className="bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3 shadow-sm">
+        <fieldset disabled={loading} className="bg-white border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+            <h2 className="font-semibold text-slate-900 dark:text-slate-100 text-xs sm:text-sm flex items-center gap-2">
               <Key className="w-4 h-4 text-blue-500" />
               {t('byokTitle')}
-            </h3>
+            </h2>
             {keySaved && apiKey.trim() ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 px-2 py-0.5 rounded">
                 <ShieldCheck className="w-3 h-3" /> {t('saved')}
               </span>
             ) : (
-              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-2 py-0.5 rounded">
-                {t('keyRequired')}
+              <span className="text-[11px] text-slate-500">
+                {lang === 'tr' ? 'Kendi sağlayıcın' : 'Your provider'}
               </span>
             )}
           </div>
@@ -214,9 +220,12 @@ export const AgentTab: React.FC = () => {
             {providers.map((p) => (
               <button
                 key={p.id}
+                aria-pressed={provider === p.id}
                 type="button"
                 onClick={() => {
                   setProvider(p.id);
+                  setApiKey('');
+                  localStorage.removeItem('ROBO_AGENT_KEY');
                   if (p.baseUrl) setBaseUrl(p.baseUrl);
                   if (p.model) setModelName(p.model);
                   setKeySaved(false);
@@ -241,11 +250,12 @@ export const AgentTab: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Base URL */}
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                  <label htmlFor="agent-endpoint" className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
                     <Globe className="w-3.5 h-3.5 text-blue-500" />
                     <span>Endpoint Base URL (OpenAI Formatı):</span>
                   </label>
                   <input
+                    id="agent-endpoint"
                     type="text"
                     value={baseUrl}
                     onChange={(e) => {
@@ -259,11 +269,12 @@ export const AgentTab: React.FC = () => {
 
                 {/* Model Name */}
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                  <label htmlFor="agent-model" className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
                     <Cpu className="w-3.5 h-3.5 text-blue-500" />
                     <span>Model Adı:</span>
                   </label>
                   <input
+                    id="agent-model"
                     type="text"
                     value={modelName}
                     onChange={(e) => {
@@ -278,15 +289,16 @@ export const AgentTab: React.FC = () => {
 
               {/* API Key */}
               <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                <label htmlFor="agent-key" className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between">
                   <span className="flex items-center gap-1">
                     <Key className="w-3.5 h-3.5 text-blue-500" />
                     <span>{selectedProviderInfo.name} API Anahtarı:</span>
                   </span>
-                  <span className="text-[11px] text-slate-500 font-normal">{t('encryptedNotice')}</span>
                 </label>
                 <div className="relative">
                   <input
+                    id="agent-key"
+                    autoComplete="off"
                     type={showApiKey ? 'text' : 'password'}
                     value={apiKey}
                     onChange={(e) => {
@@ -319,21 +331,26 @@ export const AgentTab: React.FC = () => {
                   </div>
                 </div>
               </div>
+              <label className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <input type="checkbox" checked={rememberKey} onChange={event => { setRememberKey(event.target.checked); if (!event.target.checked) { localStorage.removeItem('ROBO_AGENT_KEY'); setKeySaved(false); } }} />
+                <span>{lang === 'tr' ? 'Anahtarı bu cihazda hatırla. Yerel depolamaya şifrelenmeden kaydedilir; ortak cihazda kullanma.' : 'Remember the key on this device. It is saved unencrypted in local storage; avoid shared devices.'}</span>
+              </label>
             </div>
           ) : (
             <div className="p-2.5 rounded bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
-              ℹ️ Test modunda simüle edilmiş donanım verileri kullanılır. API anahtarı veya endpoint gerekmez.
+              {lang === 'tr' ? 'Test modunda örnek donanım verileri kullanılır. API anahtarı gerekmez.' : 'Test mode uses sample hardware data. No API key is required.'}
             </div>
           )}
-        </div>
+        </fieldset>
 
         {/* Project Description Form */}
         <form onSubmit={handleAnalyze} className="bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3 shadow-sm">
           <div className="space-y-1.5">
-            <label className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+            <label htmlFor="agent-project" className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
               <Cpu className="w-4 h-4 text-blue-500" /> {t('projectSpec')}
             </label>
             <textarea
+              id="agent-project"
               rows={4}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -344,8 +361,9 @@ export const AgentTab: React.FC = () => {
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-              <span>{t('projectDomain')}:</span>
+              <label htmlFor="agent-domain">{t('projectDomain')}:</label>
               <select
+                id="agent-domain"
                 value={projectType}
                 onChange={(e) => setProjectType(e.target.value)}
                 className="bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 rounded px-2.5 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-none text-xs"
@@ -370,7 +388,7 @@ export const AgentTab: React.FC = () => {
 
         {/* Error Notification */}
         {error && (
-          <div className="p-3.5 rounded bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+          <div role="alert" className="p-3.5 rounded bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
             <span>{error}</span>
           </div>
@@ -382,10 +400,10 @@ export const AgentTab: React.FC = () => {
             {/* Header Status */}
             <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-2">
+                <h2 className="font-bold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-2">
                   <Cpu className="w-4 h-4 text-blue-500" />
                   Donanım Analiz Raporu
-                </h3>
+                </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Sağlayıcı: <span className="text-blue-600 dark:text-blue-400 font-semibold">{data.provider || provider}</span>
                   {data.byok_active && ' • (Kullanıcı Anahtarı Aktif)'}
@@ -656,6 +674,8 @@ export const AgentTab: React.FC = () => {
           </div>
         )}
       </div>
+
+      {copyError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{lang === 'tr' ? 'Rapor kopyalanamadı. Rapor metnini seçip elle kopyalayabilirsiniz.' : 'Could not copy the report. Select and copy the report text manually.'}</p>}
     </div>
   );
 };

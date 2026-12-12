@@ -206,6 +206,8 @@ export const CartOptimizerTab: React.FC = () => {
         <p className="text-slate-600 dark:text-slate-400">{t('cartSubtitle')}</p>
       </header>
 
+      {items.some(item => item.id.startsWith('sample-')) && <p className="text-slate-600 dark:text-slate-400">{lang === 'tr' ? 'Başlangıç listesindeki parçalar örnektir. Aramadan önce kendi malzeme listene göre düzenle.' : 'The starter list contains example parts. Edit it for your project before searching.'}</p>}
+
       <fieldset disabled={loading} className={panelClass}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">{t('freightTitle')}</h2>

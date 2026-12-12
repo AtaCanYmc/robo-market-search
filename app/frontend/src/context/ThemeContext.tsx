@@ -16,13 +16,12 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<Theme>(() => {
-    const savedTheme = localStorage.getItem('ROBO_THEME') as Theme;
-    return savedTheme || 'dark';
+    const savedTheme = localStorage.getItem('ROBO_THEME');
+    return savedTheme === 'dark' ? 'dark' : 'light';
   });
 
   const [lang, setLangState] = useState<Language>(() => {
-    const savedLang = localStorage.getItem('ROBO_LANG') as Language;
-    return savedLang || 'tr';
+    return localStorage.getItem('ROBO_LANG') === 'en' ? 'en' : 'tr';
   });
 
   useEffect(() => {
@@ -43,6 +42,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     localStorage.setItem('ROBO_THEME', theme);
   }, [theme]);
+
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
