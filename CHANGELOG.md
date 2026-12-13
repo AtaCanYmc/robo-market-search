@@ -11,6 +11,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.14.0](https://github.com/AtaCanYmc/robo-market-search/compare/v1.13.0...v1.14.0) (2026-12-13)
+
+
+### ✨ Features
+
+* **agent:** implement asynchronous agent execution with bounded worker threads ([#100](https://github.com/AtaCanYmc/robo-market-search/issues/100)) ([8395ec7](https://github.com/AtaCanYmc/robo-market-search/commit/8395ec784e5c37b67a7b30fbf7be326605507db3))
+* **bom:** implement BOM project saving, version tracking, and comparison functionality ([245b4b0](https://github.com/AtaCanYmc/robo-market-search/commit/245b4b0e1d7b39dfdf85d2bced3c746ae77214b8))
+* **cart:** add alternative component selection and reoptimization functionality ([0a37162](https://github.com/AtaCanYmc/robo-market-search/commit/0a37162e68e010c0ace8d11e65082c7df0663666))
+* **cart:** add CSV export functionality for optimized cart plans and enhance BOM workflow documentation ([ea33637](https://github.com/AtaCanYmc/robo-market-search/commit/ea336379f3be6c1007d282ecf1f80650156392aa))
+* **cart:** enhance cart optimization API with structured requests and improved shipping calculations ([639452e](https://github.com/AtaCanYmc/robo-market-search/commit/639452e934acc6603d55181579c9eb1519078006))
+* **demos:** add demo scripts for CLI usage and output visualization ([#101](https://github.com/AtaCanYmc/robo-market-search/issues/101)) ([a7860dc](https://github.com/AtaCanYmc/robo-market-search/commit/a7860dc1b4f31fe5afc2a2782b6d40c952c5ce21))
+* **deploy:** add Hugging Face Spaces setup and sync workflow ([8e410e6](https://github.com/AtaCanYmc/robo-market-search/commit/8e410e610c33bc8e3f386e0671ec09ce40010bd5))
+* **engineering:** add P2 checkpoints and document analysis ([4f05bc5](https://github.com/AtaCanYmc/robo-market-search/commit/4f05bc57a17447d81e64cbc09314b60633166e87))
+* **inventory:** add inventory movement history tracking and CSV export functionality ([b659c2b](https://github.com/AtaCanYmc/robo-market-search/commit/b659c2b97c99808fef56aee2615e78158208aa86))
+* **inventory:** implement local inventory management for components with integration in cart optimization ([9df8ca4](https://github.com/AtaCanYmc/robo-market-search/commit/9df8ca43e4562b21334045ede339b20ddc9716f9))
+* **plugin:** add offline store plugin example with product fixtures and loading mechanism ([dfeaf11](https://github.com/AtaCanYmc/robo-market-search/commit/dfeaf1160fd4d58ed982c585315992ee916da648))
+* **plugin:** update native plugin verification and web delivery documentation for clarity and accuracy ([af33257](https://github.com/AtaCanYmc/robo-market-search/commit/af33257d1ec2852127daaa489a60222b5c4e559a))
+* **products:** add product data for Robo90 and Motorobit, update JSON schemas and enhance error handling ([62f5044](https://github.com/AtaCanYmc/robo-market-search/commit/62f5044a5d808a878d64ba49244f3c248106fb38))
+* **provider-health:** implement bounded concurrency for per-store search admissions ([6a6a861](https://github.com/AtaCanYmc/robo-market-search/commit/6a6a861577afa7bbd9c29c6fd37ec78bd9f629a8))
+* **provider:** enhance provider management with context and API integration ([10f04bc](https://github.com/AtaCanYmc/robo-market-search/commit/10f04bc228a063cdbcdf40fd6f5ff55c122dbac6))
+* **provider:** implement validate_store_class for provider registration and enhance search behavior ([169e854](https://github.com/AtaCanYmc/robo-market-search/commit/169e85482ddcb73972d4f83607254aaa6a5268c1))
+* **roadmap:** update P3 section to reflect changes in platform integration and add long-term ideas ([8811410](https://github.com/AtaCanYmc/robo-market-search/commit/8811410e2035bf6fe0ce669c644d137761774904))
+* **ui:** enhance product card and agent tab with improved stock validation and UI updates ([6434171](https://github.com/AtaCanYmc/robo-market-search/commit/643417164bb7b274b4d54ae38ab27cfcf08105e8))
+* **watchlist:** implement offer tracking and notification system with API endpoints ([c325d45](https://github.com/AtaCanYmc/robo-market-search/commit/c325d4513aaab87c3fa1828a5b8c1edf3e8de426))
+* **website:** add initial static site structure and demo functionality ([d24a6da](https://github.com/AtaCanYmc/robo-market-search/commit/d24a6daa65701809b16277b5b33eb5991f064554))
+* **website:** add plugins section with navigation, examples, and documentation links ([0609eac](https://github.com/AtaCanYmc/robo-market-search/commit/0609eac7df21a27aaebd61d6dee5cc5d292a8e4b))
+* **website:** update SEO elements, enhance UI components, and add sitemap ([eca5704](https://github.com/AtaCanYmc/robo-market-search/commit/eca57042f091e471d286396ffef28412e7f949fc))
+
+
+### 📚 Documentation
+
+* add AGENTS.md for coding guidance and setup instructions ([26edb7c](https://github.com/AtaCanYmc/robo-market-search/commit/26edb7ca413bad52175e7abcb3398fe4f21dbbac))
+* add Copilot instructions for repository setup and architecture ([2e4f145](https://github.com/AtaCanYmc/robo-market-search/commit/2e4f145072d9e1def5c956a410a6713008321414))
+* add free cloud hosting guide and roadmap item ([7d9678f](https://github.com/AtaCanYmc/robo-market-search/commit/7d9678f2b19fcb28a48d1a4a82eed90d1f9f1b49))
+* **hosting:** add Hugging Face Spaces Docker template ([11ba1f2](https://github.com/AtaCanYmc/robo-market-search/commit/11ba1f23f8402db23942c371e4ed8e27590dcc02))
+* **hosting:** add Koyeb setup and note HF Docker PRO requirement ([48ce080](https://github.com/AtaCanYmc/robo-market-search/commit/48ce08001a4d502de3e1b418b9378ddb1bf6dbfe))
+* **readme:** add CLI demo GIF generated with vhs ([cbd70cb](https://github.com/AtaCanYmc/robo-market-search/commit/cbd70cb15b49a1908481732e2e8407edea6fbc27))
+* **roadmap:** update development roadmap with prioritization matrix (P0-P3) ([62d3c8b](https://github.com/AtaCanYmc/robo-market-search/commit/62d3c8b6452988d5aeee5de1b223c393284c9dc8))
+
 ## [1.13.0](https://github.com/AtaCanYmc/robo-market-search/compare/v1.12.0...v1.13.0) (2026-11-27)
 
 
