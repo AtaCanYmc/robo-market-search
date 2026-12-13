@@ -172,7 +172,7 @@ React/Vite arayüzü tekli ve toplu arama, sepet, ajan, envanter, teklif takibi 
 
 Güncel arayüzün bu kaydı örnek ürün, fiyat ve stok verileriyle alınmıştır; canlı mağaza veya AI çağrısı yapılmamıştır. [Açık/koyu tema, mobil görünüm ve ajan ekranları](app/README.md#ekran-görüntüleri-screenshots) · [Kayıtları yeniden üretme](docs/demos/README.md#uygulama-ekran-görüntüleri)
 
-### MCP ve Telegram
+### MCP, Agent Skilleri ve Telegram
 
 `[mcp]` kurulumundan sonra MCP istemcinize stdio sunucusunu ekleyin:
 
@@ -185,6 +185,14 @@ Güncel arayüzün bu kaydı örnek ürün, fiyat ve stok verileriyle alınmış
 ```
 
 İstemcinin PATH'inde komut yoksa çalıştırılabilir dosyanın tam yolunu kullanın. [MCP rehberi](docs/mcp.md)
+
+Kodlama ajanları (Antigravity, Claude Code, Cursor, Codex vb.) için `skills/` klasöründe 4 hazır `SKILL.md` paketi bulunur: `robo-market-search`, `robo-market-cart-bom`, `robo-market-agent` ve `robo-market-store-plugin`. Kurulum ve kullanım için:
+
+```bash
+npx skills add AtaCanYmc/robo-market-search
+```
+
+Ayrıntılı yerel/küresel kurulum ve örnek istemler için [Agent Skilleri rehberine](docs/skills.md) bakın.
 
 `[bot]` kurulumu sonrasında token'ı `TELEGRAM_BOT_TOKEN` ortam değişkeninde veya `--token` ile verip `robo-bot` başlatın. Telegram'da `/ara ESP32` gönderin. Bot long polling kullanır. [Telegram rehberi](docs/telegram.md)
 
@@ -259,7 +267,7 @@ Teknik rehberlerde SVG diyagramları, açılabilir Mermaid kaynakları ve bağı
 | Konu | Rehber |
 | :--- | :--- |
 | Başlangıç | [Başlangıç](docs/getting-started.md), [kurulum](docs/installation.md) |
-| Arayüzler | [CLI](docs/cli.md), [Python SDK](docs/sdk.md), [TypeScript SDK](sdks/typescript/README.md), [REST API](docs/api.md), [MCP](docs/mcp.md), [Telegram](docs/telegram.md) |
+| Arayüzler | [CLI](docs/cli.md), [Python SDK](docs/sdk.md), [TypeScript SDK](sdks/typescript/README.md), [REST API](docs/api.md), [MCP](docs/mcp.md), [Agent Skilleri](docs/skills.md), [Telegram](docs/telegram.md) |
 | Satın alma | [BOM, envanter ve siparişler](docs/bom-workflow.md), [entegrasyonlar](docs/integrations.md) |
 | Ayarlar ve çalıştırma | [Yapılandırma](docs/configuration.md), [barındırma](docs/hosting.md), [sorun giderme](docs/troubleshooting.md), [SSS](docs/faq.md) |
 | Mağazalar | [Sağlayıcılar](docs/providers.md), [eklenti geliştirme](docs/plugin-development.md), [sağlık paneli](docs/provider-health.md) |
