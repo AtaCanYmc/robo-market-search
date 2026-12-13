@@ -1,0 +1,147 @@
+name: Publish TypeScript SDK to npm
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Publishes `@robo-market-search/sdk` from `sdks/typescript` to npm using
+# npm Trusted Publishing (OIDC) — no long-lived NPM_TOKEN secret required.
+#
+# Triggers:
+#   1. Tag push matching `sdk-ts-v*` (e.g. `sdk-ts-v0.1.0`). The tag version
+#      must match `sdks/typescript/package.json#version`.
+#   2. Manual dispatch (`workflow_dispatch`) with optional `dist_tag` and
+#      `dry_run` mode for pre-release verification.
+#
+# One-time setup on npmjs.com (Package Settings → Trusted Publisher):
+#   - Provider:          GitHub Actions
+#   - Owner:             AtaCanYmc
+#   - Repository:        robo-market-search
+#   - Workflow filename: publish-typescript-sdk.yml
+#   - Environment name:  npm
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  push:
+    tags:
+      - "sdk-ts-v*"
+  workflow_dispatch:
+    inputs:
+      dist_tag:
+        description: "npm dist-tag (e.g. latest, next, beta)"
+        required: true
+        default: "latest"
+        type: choice
+        options:
+          - latest
+          - next
+          - beta
+      dry_run:
+        description: "Run npm publish with --dry-run without publishing"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-typescript-sdk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify TypeScript SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: sdks/typescript
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: sdks/typescript/package-lock.json
+
+      - name: Verify tag matches package.json version
+        if: github.ref_type == 'tag'
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const expected = `sdk-ts-v${pkg.version}`;
+            if (process.env.TAG_NAME !== expected) {
+              console.error(`Tag mismatch: got "${process.env.TAG_NAME}", expected "${expected}"`);
+              process.exit(1);
+            }
+            console.log(`Tag matches package version: ${expected}`);
+          '
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check generated schema and run tests
+        run: |
+          npm run generate:check
+          npm test
+          npm run test:package
+
+  publish:
+    name: Publish to npm (OIDC Trusted Publishing)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@robo-market-search/sdk
+
+    permissions:
+      id-token: write # Required for npm Trusted Publishing (OIDC) & provenance
+      contents: read
+
+    defaults:
+      run:
+        working-directory: sdks/typescript
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: sdks/typescript/package-lock.json
+
+      - name: Ensure npm >= 11.5.1 for Trusted Publishing
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      - name: Install dependencies and build
+        run: |
+          npm ci
+          npm run generate:check
+          npm run build
+
+      - name: Publish package to npm
+        env:
+          DIST_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.dist_tag || 'latest' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: |
+          ARGS=(publish --provenance --access public --tag "$DIST_TAG")
+          if [ "$DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          npm "${ARGS[@]}"

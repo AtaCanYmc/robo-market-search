@@ -1,10 +1,12 @@
 {
   "name": "@robo-market-search/sdk",
   "version": "0.1.0",
-  "private": true,
   "description": "OpenAPI-generated TypeScript types and HTTP client for Robo Market Search",
   "type": "module",
   "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22"
   },

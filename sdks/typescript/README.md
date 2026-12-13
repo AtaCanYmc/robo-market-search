@@ -2,7 +2,7 @@
 
 FastAPI OpenAPI sözleşmesinden üretilen TypeScript tipleri ve `fetch` tabanlı HTTP istemcisi. Standart API'nin 28 işlemini kapsar: arama, sağlayıcı/plugin metadata'sı, sepet, ajan, mühendislik, takip listesi ve sağlık. Python çekirdeğine JavaScript bağımlılığı eklemez.
 
-Paket adı `@robo-market-search/sdk`, bu ilk yerel SDK paketinin bağımsız sürümü `0.1.0`'dır. Paket `private: true` durumundadır; npm registry'ye yayımlanmadı. Python sürümünü veya Release Please dosyalarını değiştirmez. Node.js 22+ ve modern tarayıcı/bundler ortamları hedeflenir; çıktı ESM JavaScript ve `.d.ts` dosyalarıdır. CommonJS çıktısı üretilmez.
+Paket adı `@robo-market-search/sdk`, bağımsız sürümü `0.1.0`'dır. Python sürümünü veya Release Please dosyalarını değiştirmez; npm'e [Trusted Publishing](../../.github/workflows/publish-typescript-sdk.yml) ile yayımlanır. Node.js 22+ ve modern tarayıcı/bundler ortamları hedeflenir; çıktı ESM JavaScript ve `.d.ts` dosyalarıdır. CommonJS çıktısı üretilmez.
 
 ## Yerel kurulum
 
@@ -147,6 +147,31 @@ python3.11 -m venv /tmp/robo-sdk-codegen
 /tmp/robo-sdk-codegen/bin/python -m pip install -c sdks/typescript/codegen-constraints.txt -e ".[api,dev]"
 /tmp/robo-sdk-codegen/bin/python scripts/export_openapi.py
 ```
+
+## npm'e yayınlama (Trusted Publishing)
+
+`@robo-market-search/sdk`, uzun ömürlü bir `NPM_TOKEN` sırrı tutmadan GitHub Actions OIDC [npm Trusted Publishing](../../.github/workflows/publish-typescript-sdk.yml) ile yayımlanır.
+
+### Tek seferlik kurulum
+
+1. GitHub depo ayarlarında (**Settings → Environments**) `npm` adında bir environment oluşturun.
+2. npmjs.com üzerinde `@robo-market-search/sdk` paketinin **Settings → Trusted Publisher** bölümünden GitHub Actions kaydını ekleyin:
+   - **Owner**: `AtaCanYmc`
+   - **Repository**: `robo-market-search`
+   - **Workflow filename**: `publish-typescript-sdk.yml`
+   - **Environment name**: `npm`
+3. *İlk yayın notu*: npmjs.com paket ayarlarında Trusted Publisher tanımlayabilmek için `@robo-market-search` kapsamının/paketinin npm'de mevcut olması gerekir; ilk yayın henüz yapılmadıysa önce kapsamı/paketi oluşturup ardından Trusted Publisher kaydını bağlayın.
+
+### Sürüm yayımlama
+
+`sdks/typescript/package.json` içindeki `version` alanını güncelleyip commit ettikten sonra eşleşen etiketi gönderin:
+
+```sh
+git tag sdk-ts-v0.1.0
+git push origin sdk-ts-v0.1.0
+```
+
+Etiket `sdk-ts-v<version>` biçiminde olmalıdır; iş akışı etiketin `package.json` sürümüyle eşleştiğini, üretilen tipleri, testleri ve tarball kurulumunu doğruladıktan sonra `--provenance --access public` ile yayımlar. Yayın öncesi kontrol için Actions sekmesinden **Publish TypeScript SDK to npm** iş akışını `dry_run: true` ile elle tetikleyebilirsiniz.
 
 CI, Node.js 22/24 üzerinde schema/type drift, pozitif/negatif derleme sözleşmeleri, HTTP/SSE taşıma testleri, gerçek FastAPI entegrasyonu ve checkout dışından tarball kurulumunu doğrular. Tarball testi yalnızca fixture `fetch` kullanır. FastAPI smoke sunucusu yalnızca fixture sağlayıcısını arar; gerçek mağaza ve LLM çağrısı yapmaz.
 
