@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.15.0](https://github.com/AtaCanYmc/robo-market-search/compare/v1.14.0...v1.15.0) (2026-12-13)
+
+
+### ✨ Features
+
+* **sdk:** add TypeScript SDK publishing workflow and update README for npm Trusted Publishing ([fe984ca](https://github.com/AtaCanYmc/robo-market-search/commit/fe984ca9b54a37a1f9c43a8f814d68b9121df0a5))
+* **sdk:** add TypeScript SDK with OpenAPI client and configuration files ([dc9f646](https://github.com/AtaCanYmc/robo-market-search/commit/dc9f646498cee474aff7becacbddae34394201e0))
+* **sdk:** enhance package metadata and update README for improved documentation ([69910aa](https://github.com/AtaCanYmc/robo-market-search/commit/69910aaef7d1934fea965f48c19ca2430deedd07))
+* **sdk:** update TypeScript SDK dependencies and enhance validation for registered stores ([f6021e7](https://github.com/AtaCanYmc/robo-market-search/commit/f6021e7faa5b8bb7c40d5a89e878d5cf369f6873))
+* **skills:** add documentation for new agent skills and installation instructions ([a110f15](https://github.com/AtaCanYmc/robo-market-search/commit/a110f15565ac3cef49f5f476aa432cb7e8eb987b))
+
 ## [1.14.0](https://github.com/AtaCanYmc/robo-market-search/compare/v1.13.0...v1.14.0) (2026-12-13)
 
 
