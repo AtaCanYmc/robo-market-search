@@ -9,8 +9,12 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/robo-market-search.svg)](https://pypi.org/project/robo-market-search/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/robo-market-search.svg)](https://pypi.org/project/robo-market-search/)
+[![npm SDK](https://img.shields.io/npm/v/%40robo-market-search%2Fsdk.svg?label=npm%20SDK&logo=npm&logoColor=white)](https://www.npmjs.com/package/@robo-market-search/sdk)
+[![npm downloads](https://img.shields.io/npm/dm/%40robo-market-search%2Fsdk.svg?label=npm%20downloads)](https://www.npmjs.com/package/@robo-market-search/sdk)
 [![Homebrew tap](https://img.shields.io/badge/brew-atacanymc%2Ftap-FBB040?logo=homebrew&logoColor=white)](https://github.com/AtaCanYmc/homebrew-tap)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Wiki](https://img.shields.io/badge/docs-GitHub%20Wiki-blue?logo=github)](https://github.com/AtaCanYmc/robo-market-search/wiki)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-4%20packs-7c3aed)](skills/README.md)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![CI](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/test.yml/badge.svg)](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/test.yml)
 [![Release](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/release-please.yml/badge.svg)](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/release-please.yml)

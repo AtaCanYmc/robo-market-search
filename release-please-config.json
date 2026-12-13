@@ -18,6 +18,16 @@
         },
         {
           "type": "json",
+          "path": "app/frontend/package-lock.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "app/frontend/package-lock.json",
+          "jsonpath": "$.packages[''].version"
+        },
+        {
+          "type": "json",
           "path": "app/frontend/src-tauri/tauri.conf.json",
           "jsonpath": "$.version"
         },
@@ -37,6 +47,31 @@
         "src/robo_market_search/cli/main.py",
         "website/index.html"
       ],
+      "changelog-sections": [
+        { "type": "feat",     "section": "✨ Features",            "hidden": false },
+        { "type": "fix",      "section": "🐛 Bug Fixes",           "hidden": false },
+        { "type": "perf",     "section": "⚡ Performance",          "hidden": false },
+        { "type": "revert",   "section": "⏪ Reverts",             "hidden": false },
+        { "type": "docs",     "section": "📚 Documentation",       "hidden": false },
+        { "type": "chore",    "section": "🔧 Miscellaneous",       "hidden": true  },
+        { "type": "style",    "section": "🎨 Styles",              "hidden": true  },
+        { "type": "refactor", "section": "♻️  Code Refactoring",   "hidden": false },
+        { "type": "test",     "section": "🧪 Tests",               "hidden": true  },
+        { "type": "build",    "section": "📦 Build System",        "hidden": false },
+        { "type": "ci",       "section": "⚙️  CI/CD",             "hidden": true  }
+      ]
+    },
+    "sdks/typescript": {
+      "release-type": "node",
+      "package-name": "@robo-market-search/sdk",
+      "component": "sdk-ts",
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true,
+      "draft": false,
+      "prerelease": false,
+      "include-component-in-tag": true,
+      "tag-separator": "-",
       "changelog-sections": [
         { "type": "feat",     "section": "✨ Features",            "hidden": false },
         { "type": "fix",      "section": "🐛 Bug Fixes",           "hidden": false },

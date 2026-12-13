@@ -30,14 +30,14 @@ npm run build
 
 | Akış | Tetikleyici ve çıktı |
 | --- | --- |
-| [Release Please](../.github/workflows/release-please.yml) | `main` güncellemelerinde sürüm PR’ını yönetir. Yeni Release oluşunca aynı etiketten PyPI paketi, CLI dosyaları ve Tauri yükleyicileri paralel hazırlanır. |
+| [Release Please](../.github/workflows/release-please.yml) | `main` güncellemelerinde hem ana paketin (`v*`) hem de `sdks/typescript` paketinin (`sdk-ts-v*`) sürüm PR'ını yönetir. Yeni Release oluşunca aynı etiketten PyPI, npm (`@robo-market-search/sdk`), CLI dosyaları ve Tauri yükleyicileri paralel hazırlanır. |
 | [CLI](../.github/workflows/binary-release.yml) ve [Tauri](../.github/workflows/desktop-release.yml) | Release Please doğrudan çağırır. Elle yayımlanan GitHub Release için `published` olayı da çalışır. Eksik dosyalar için Actions sekmesinden mevcut Release etiketini girerek ilgili akışı yeniden başlatın. |
 | [PyPI elle yayın](../.github/workflows/publish.yml) | Kurtarma veya TestPyPI doğrulaması için Actions sekmesinden hedef ortamı ve derlenecek referansı seçin. Üretim kurtarmasında sürüm etiketini seçin. |
 | [TypeScript SDK npm yayını](../.github/workflows/publish-typescript-sdk.yml) | `sdk-ts-v*` etiketlerinde veya elle (`workflow_dispatch`, `dry_run` destekli) çalışır; şema, test ve tarball doğrulaması sonrasında `@robo-market-search/sdk` paketini `npm` ortamından OIDC Trusted Publishing ile yayımlar. |
 | [Pages](../.github/workflows/pages.yml) ve [Hugging Face](../.github/workflows/hf-spaces.yml) | Site ve demo dağıtımları kendi tetikleyicileriyle yürür. |
 | [Mağaza sağlık kontrolü](../.github/workflows/health_check.yml) | Canlı mağazaları zamanlanmış olarak denetler. PR testleri çevrimdışı çalışır. |
 
-Release Please, GitHub Release ve sürüm etiketini oluşturmak için depo `GITHUB_TOKEN` yetkisini kullanır. Bu token ile oluşturulan Release ayrı `release` çalışmalarını başlatmadığı için CLI ve Tauri işleri doğrudan çağrılır. Otomatik PyPI yayını `release-please.yml` ve `pypi` ortamının Trusted Publisher kaydını kullanır. Elle yayın için seçilen ortamda `publish.yml` adına ayrı bir Trusted Publisher kaydı gerekir. TypeScript SDK yayını ise `NPM_TOKEN` sırrı olmadan `npm` ortamı ve `publish-typescript-sdk.yml` için tanımlanan npm Trusted Publishing (OIDC) kaydını kullanır. [GitHub token davranışı](https://docs.github.com/en/actions/concepts/security/github_token)
+Release Please, GitHub Release ve sürüm etiketini oluşturmak için depo `GITHUB_TOKEN` yetkisini kullanır. Bu token ile oluşturulan Release ayrı `release` çalışmalarını başlatmadığı için CLI ve Tauri işleri doğrudan çağrılır. Otomatik PyPI yayını `release-please.yml` ve `pypi` ortamının Trusted Publisher kaydını kullanır. Elle yayın için seçilen ortamda `publish.yml` adına ayrı bir Trusted Publisher kaydı gerekir. Otomatik TypeScript SDK npm yayını `release-please.yml` ve `npm` ortamının Trusted Publisher kaydını kullanır; elle yayın veya `dry_run` için `publish-typescript-sdk.yml` adına ayrı bir Trusted Publisher kaydı gerekir. [GitHub token davranışı](https://docs.github.com/en/actions/concepts/security/github_token)
 
 <!-- explanatory-diagram:start -->
 

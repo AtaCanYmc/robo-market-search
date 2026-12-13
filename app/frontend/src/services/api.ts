@@ -1,4 +1,6 @@
-import {
+import { createRoboMarketClient } from '@robo-market-search/sdk';
+import type { paths } from '@robo-market-search/sdk';
+import type {
   SearchResponse,
   BatchSearchResponse,
   ProviderListResponse,
@@ -15,121 +17,13 @@ import {
 } from '../types';
 
 const LOCAL_BACKEND = 'http://127.0.0.1:8000';
-
-const BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '' : LOCAL_BACKEND);
-const API_BASE = `${BASE_URL}/api/v1`;
-const HEALTH_URL = `${BASE_URL}/health`;
-
-async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint}`;
-  const res = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options?.headers,
-    },
-  });
-
-  if (!res.ok) {
-    const errorBody = await res.json().catch(() => ({}));
-    const detail = typeof errorBody.detail === 'string' ? errorBody.detail : undefined;
-    throw new Error(errorBody.message || detail || `HTTP ${res.status}: ${res.statusText}`);
-  }
-
-  if (res.status === 204) return undefined as T;
-  return res.json();
-}
-
-export const api = {
-  providerHealth: (signal?: AbortSignal) => fetchJSON<ProviderHealth[]>('/providers/health', { signal }),
-
-  checkHealth: async (signal?: AbortSignal) => {
-    return fetchJSON<{ status: string; version: string }>(new URL(HEALTH_URL, window.location.origin).href, { signal });
-  },
-
-  search: async (
-    query: string,
-    limit: number = 10,
-    sort_by_price: boolean = true,
-    use_cache: boolean = true,
-    signal?: AbortSignal
-  ): Promise<SearchResponse> => {
-    return fetchJSON<SearchResponse>('/search', {
-      method: 'POST',
-      signal,
-      body: JSON.stringify({
-        query,
-        limit,
-        sort_by_price,
-        use_cache,
-      }),
-    });
-  },
-
-  batchSearch: async (queries: string[], limit: number = 5): Promise<BatchSearchResponse> => {
-    return fetchJSON<BatchSearchResponse>('/search/batch', {
-      method: 'POST',
-      body: JSON.stringify({
-        queries,
-        limit,
-      }),
-    });
-  },
-
-  alternatives: (identifier: string, supply_v: number | null, required_quantity: number) => fetchJSON<AlternativesResponse>('/alternatives', {
-    method: 'POST',
-    body: JSON.stringify({ identifier, supply_v, required_quantity }),
-  }),
-
-  getProviders: async (signal?: AbortSignal): Promise<ProviderListResponse> => {
-    return fetchJSON<ProviderListResponse>('/providers', { signal });
-  },
-
-  searchProvider: async (provider: string, query: string, limit?: number): Promise<SearchResponse> => {
-    return fetchJSON<SearchResponse>(`/providers/${provider}`, {
-      method: 'POST',
-      body: JSON.stringify({
-        query,
-        limit,
-      }),
-    });
-  },
-
-  getCartShipping: () => fetchJSON<Record<string, ShippingRule>>('/optimize/shipping'),
-
-  optimizeCart: async (request: OptimizeRequest): Promise<OptimizationResponse> => {
-    return fetchJSON<OptimizationResponse>('/optimize', {
-      method: 'POST',
-      body: JSON.stringify(request),
-    });
-  },
-
-  analyzeAgent: async (
-    prompt: string,
-    project_type?: string,
-    api_key?: string,
-    provider?: string,
-    model_name?: string,
-    base_url?: string
-  ): Promise<AgentResponse> => {
-    return fetchJSON<AgentResponse>('/agent/analyze', {
-      method: 'POST',
-      body: JSON.stringify({
-        prompt,
-        project_type,
-        api_key,
-        provider,
-        model_name,
-        base_url,
-      }),
-    });
-  },
-};
-
+const env = (import.meta as { env?: { VITE_API_URL?: string; DEV?: boolean } }).env;
+const BASE_URL = env?.VITE_API_URL || (env?.DEV ? '' : LOCAL_BACKEND);
 
 const watchKeyStorage = 'ROBO_WATCH_KEY';
 
-function watchHeaders(create = false): Record<string, string> | undefined {
+function defaultGetWatchKey(create = false): string | undefined {
+  if (typeof localStorage === 'undefined') return undefined;
   let key = localStorage.getItem(watchKeyStorage);
   if (!key && create) {
     const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -139,31 +33,179 @@ function watchHeaders(create = false): Record<string, string> | undefined {
     key = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
     localStorage.setItem(watchKeyStorage, key);
   }
-  return key ? { 'X-Watch-Key': key } : undefined;
+  return key ?? undefined;
 }
 
-export const watchApi = {
-  save: (product: Product, query: string) => fetchJSON<{ id: number }>('/watchlist/offers', {
-    method: 'POST',
-    headers: watchHeaders(true),
-    body: JSON.stringify({ store: product.store.toLowerCase(), url: product.url, title: product.title, query }),
-  }),
-  offers: () => {
-    const headers = watchHeaders();
-    return headers ? fetchJSON<WatchOffer[]>('/watchlist/offers', { headers }) : Promise.resolve([]);
-  },
-  notifications: () => {
-    const headers = watchHeaders();
-    return headers ? fetchJSON<WatchNotification[]>('/watchlist/notifications', { headers }) : Promise.resolve([]);
-  },
-  history: (id: number) => fetchJSON<WatchObservation[]>(`/watchlist/offers/${id}/history`, { headers: watchHeaders() }),
-  target: (id: number, target_price: number | null) => fetchJSON<void>(`/watchlist/offers/${id}`, {
-    method: 'PATCH', headers: watchHeaders(), body: JSON.stringify({ target_price }),
-  }),
-  remove: (id: number) => fetchJSON<void>(`/watchlist/offers/${id}`, {
-    method: 'DELETE', headers: watchHeaders(),
-  }),
-  read: (id: number) => fetchJSON<void>(`/watchlist/notifications/${id}/read`, {
-    method: 'POST', headers: watchHeaders(),
-  }),
-};
+function unwrap<T>(result: { data?: unknown; error?: unknown; response: Response }): T {
+  if (result.error !== undefined || !result.response.ok) {
+    const err = (result.error && typeof result.error === 'object' ? result.error : {}) as Record<string, unknown>;
+    const message = typeof err.message === 'string' ? err.message : undefined;
+    const detail = typeof err.detail === 'string' ? err.detail : undefined;
+    throw new Error(message || detail || `HTTP ${result.response.status}: ${result.response.statusText}`);
+  }
+  if (result.response.status === 204) return undefined as T;
+  return result.data as T;
+}
+
+export interface ApiServiceOptions {
+  baseUrl?: string;
+  fetch?: typeof fetch;
+  getWatchKey?: (create?: boolean) => string | undefined;
+}
+
+export function createApiServices(options: ApiServiceOptions = {}) {
+  const client = createRoboMarketClient({
+    baseUrl: options.baseUrl ?? BASE_URL,
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+  });
+  const getWatchKey = options.getWatchKey ?? defaultGetWatchKey;
+
+  const watchHeader = (create = false): { 'X-Watch-Key': string } | undefined => {
+    const key = getWatchKey(create);
+    return key ? { 'X-Watch-Key': key } : undefined;
+  };
+
+  const api = {
+    providerHealth: async (signal?: AbortSignal): Promise<ProviderHealth[]> =>
+      unwrap<ProviderHealth[]>(await client.GET('/api/v1/providers/health', { signal })),
+
+    checkHealth: async (signal?: AbortSignal): Promise<{ status: string; version: string }> =>
+      unwrap<{ status: string; version: string }>(await client.GET('/health', { signal })),
+
+    search: async (
+      query: string,
+      limit: number = 10,
+      sort_by_price: boolean = true,
+      use_cache: boolean = true,
+      signal?: AbortSignal
+    ): Promise<SearchResponse> =>
+      unwrap<SearchResponse>(
+        await client.POST('/api/v1/search', {
+          body: { query, limit, sort_by_price, use_cache },
+          signal,
+        })
+      ),
+
+    batchSearch: async (queries: string[], limit: number = 5): Promise<BatchSearchResponse> =>
+      unwrap<BatchSearchResponse>(
+        await client.POST('/api/v1/search/batch', {
+          body: { queries, limit },
+        })
+      ),
+
+    alternatives: async (
+      identifier: string,
+      supply_v: number | null,
+      required_quantity: number
+    ): Promise<AlternativesResponse> =>
+      unwrap<AlternativesResponse>(
+        await client.POST('/api/v1/alternatives', {
+          body: { identifier, supply_v, required_quantity },
+        })
+      ),
+
+    getProviders: async (signal?: AbortSignal): Promise<ProviderListResponse> =>
+      unwrap<ProviderListResponse>(await client.GET('/api/v1/providers/', { signal })),
+
+    searchProvider: async (provider: string, query: string, limit?: number): Promise<SearchResponse> =>
+      unwrap<SearchResponse>(
+        await client.POST('/api/v1/providers/{provider}', {
+          params: { path: { provider } },
+          body: { query, limit },
+        })
+      ),
+
+    getCartShipping: async (): Promise<Record<string, ShippingRule>> =>
+      unwrap<Record<string, ShippingRule>>(await client.GET('/api/v1/optimize/shipping')),
+
+    optimizeCart: async (request: OptimizeRequest): Promise<OptimizationResponse> =>
+      unwrap<OptimizationResponse>(
+        await client.POST('/api/v1/optimize', {
+          body: request as unknown as paths['/api/v1/optimize']['post']['requestBody']['content']['application/json'],
+        })
+      ),
+
+    analyzeAgent: async (
+      prompt: string,
+      project_type?: string,
+      api_key?: string,
+      provider?: string,
+      model_name?: string,
+      base_url?: string
+    ): Promise<AgentResponse> =>
+      unwrap<AgentResponse>(
+        await client.POST('/api/v1/agent/analyze', {
+          body: { prompt, project_type, api_key, provider, model_name, base_url },
+        })
+      ),
+  };
+
+  const watchApi = {
+    save: async (product: Product, query: string): Promise<{ id: number }> => {
+      const header = watchHeader(true) ?? { 'X-Watch-Key': '' };
+      return unwrap<{ id: number }>(
+        await client.POST('/api/v1/watchlist/offers', {
+          params: { header },
+          body: { store: product.store.toLowerCase(), url: product.url, title: product.title, query },
+        })
+      );
+    },
+
+    offers: async (): Promise<WatchOffer[]> => {
+      const header = watchHeader();
+      if (!header) return [];
+      return unwrap<WatchOffer[]>(await client.GET('/api/v1/watchlist/offers', { params: { header } }));
+    },
+
+    notifications: async (): Promise<WatchNotification[]> => {
+      const header = watchHeader();
+      if (!header) return [];
+      return unwrap<WatchNotification[]>(
+        await client.GET('/api/v1/watchlist/notifications', { params: { header } })
+      );
+    },
+
+    history: async (id: number): Promise<WatchObservation[]> => {
+      const header = watchHeader() ?? { 'X-Watch-Key': '' };
+      return unwrap<WatchObservation[]>(
+        await client.GET('/api/v1/watchlist/offers/{offer_id}/history', {
+          params: { path: { offer_id: id }, header },
+        })
+      );
+    },
+
+    target: async (id: number, target_price: number | null): Promise<void> => {
+      const header = watchHeader() ?? { 'X-Watch-Key': '' };
+      return unwrap<void>(
+        await client.PATCH('/api/v1/watchlist/offers/{offer_id}', {
+          params: { path: { offer_id: id }, header },
+          body: { target_price },
+        })
+      );
+    },
+
+    remove: async (id: number): Promise<void> => {
+      const header = watchHeader() ?? { 'X-Watch-Key': '' };
+      return unwrap<void>(
+        await client.DELETE('/api/v1/watchlist/offers/{offer_id}', {
+          params: { path: { offer_id: id }, header },
+        })
+      );
+    },
+
+    read: async (id: number): Promise<void> => {
+      const header = watchHeader() ?? { 'X-Watch-Key': '' };
+      return unwrap<void>(
+        await client.POST('/api/v1/watchlist/notifications/{notification_id}/read', {
+          params: { path: { notification_id: id }, header },
+        })
+      );
+    },
+  };
+
+  return { client, api, watchApi };
+}
+
+const defaultServices = createApiServices();
+export const api = defaultServices.api;
+export const watchApi = defaultServices.watchApi;

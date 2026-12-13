@@ -312,28 +312,18 @@ python3.11 -m venv /tmp/robo-sdk-codegen
 
 ## npm'e Yayınlama (Trusted Publishing)
 
-`@robo-market-search/sdk`, uzun ömürlü bir `NPM_TOKEN` sırrı tutmadan GitHub Actions OIDC [npm Trusted Publishing](https://github.com/AtaCanYmc/robo-market-search/blob/main/.github/workflows/publish-typescript-sdk.yml) ile yayımlanır.
+`@robo-market-search/sdk`, uzun ömürlü bir `NPM_TOKEN` sırrı tutmadan GitHub Actions OIDC npm Trusted Publishing ile yayımlanır. Sürüm yükseltme, `package.json`/`package-lock.json` güncelleme, `sdks/typescript/CHANGELOG.md` ve `sdk-ts-v*` etiketleri [Release Please](https://github.com/AtaCanYmc/robo-market-search/blob/main/.github/workflows/release-please.yml) tarafından otomatik yönetilir.
 
 ### Tek seferlik kurulum
 
 1. GitHub depo ayarlarında (**Settings → Environments**) `npm` adında bir environment oluşturun.
-2. npmjs.com üzerinde `@robo-market-search/sdk` paketinin **Settings → Trusted Publisher** bölümünden GitHub Actions kaydını ekleyin:
-   - **Owner**: `AtaCanYmc`
-   - **Repository**: `robo-market-search`
-   - **Workflow filename**: `publish-typescript-sdk.yml`
-   - **Environment name**: `npm`
-3. *İlk yayın notu*: Paket npm'de henüz hiç yayımlanmadıysa ilk yayını bir defaya mahsus yerelden (`npm login && npm publish --access public`) yaptıktan sonra Trusted Publisher kaydını bağlayın.
+2. npmjs.com üzerinde `@robo-market-search/sdk` paketinin **Settings → Trusted Publisher** bölümünden GitHub Actions kayıtlarını ekleyin:
+   - **Otomatik yayın (Release Please)**: Owner `AtaCanYmc`, Repository `robo-market-search`, Workflow filename `release-please.yml`, Environment `npm`
+   - **Elle / `dry_run` yayın**: Owner `AtaCanYmc`, Repository `robo-market-search`, Workflow filename `publish-typescript-sdk.yml`, Environment `npm`
 
 ### Sürüm yayımlama
 
-`sdks/typescript/package.json` içindeki `version` alanını güncelleyip commit ettikten sonra eşleşen etiketi gönderin:
-
-```bash
-git tag sdk-ts-v0.1.0
-git push origin sdk-ts-v0.1.0
-```
-
-Etiket `sdk-ts-v<version>` biçiminde olmalıdır; iş akışı etiketin `package.json` sürümüyle eşleştiğini, üretilen tipleri, testleri ve tarball kurulumunu doğruladıktan sonra `--provenance --access public` ile yayımlar. Yayın öncesi kontrol için Actions sekmesinden **Publish TypeScript SDK to npm** iş akışını `dry_run: true` ile elle tetikleyebilirsiniz.
+`sdks/typescript/` altında Conventional Commits ile yapılan değişiklikler `main`'e birleştirildiğinde Release Please otomatik olarak sürüm PR'ı açar; PR birleştirildiğinde `sdk-ts-v<version>` etiketi kesilir ve `release-please.yml` paketi `--provenance --access public` ile npm'e yayımlar. Yayın öncesi kontrol veya kurtarma için Actions sekmesinden **Publish TypeScript SDK to npm** (`publish-typescript-sdk.yml`) iş akışını `dry_run: true` ile elle tetikleyebilirsiniz.
 
 ## Lisans
 
