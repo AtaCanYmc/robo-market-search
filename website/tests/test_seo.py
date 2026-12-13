@@ -154,6 +154,17 @@ class SiteSEO(unittest.TestCase):
         self.assertTrue((ROOT / ".nojekyll").is_file())
         self.assertEqual(urljoin(PUBLISHED_URL, "sitemap.xml"), PUBLISHED_URL + "sitemap.xml")
 
+    def test_plugin_documentation_is_static_and_links_to_real_source_files(self):
+        self.assertIn("plugins", self.page.ids)
+        self.assertIn("#plugins", self.page.anchors)
+        for relative in ("docs/plugin-development.md", "examples/store-plugin", "app/README.md"):
+            self.assertTrue((ROOT.parent / relative).exists())
+            self.assertTrue(any(relative in href for href in self.page.anchors))
+        for term in ("BaseStore", "robo_market_search.stores", "ROBO_STORE_PLUGINS", "--store-plugin"):
+            self.assertIn(term, self.html)
+        self.assertIn("sandbox içinde değildir", self.html)
+        self.assertIn("test verisidir", self.html)
+
     def test_favicons_use_project_relative_paths_and_valid_existing_brand_assets(self):
         for href in self.page.links["icon"] + self.page.links["apple-touch-icon"]:
             self.assertTrue(href.startswith("assets/"), "Avoid the personal site's root favicon")

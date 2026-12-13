@@ -150,6 +150,8 @@ Komutları depo kökünden çalıştırın. API `.env` dosyasındaki `ROBO_STORE
 
 ### Tauri sidecar paketleme
 
+macOS ARM64 build, gerçek native arama/sepet/sağlık kontrolleri ve tekrarlama komutları: [native plugin doğrulama kaydı](../docs/native-plugin-verification.md). Yerel API smoke kontrolü: `scripts/verify_native_plugin_demo.py`.
+
 Dondurulmuş sidecar, başka bir Python ortamına sonradan kurulan paketleri kendiliğinden kullanmaz. Özel masaüstü dağıtımı için plugin'i build ortamına kurup kodunu, verisini ve dağıtım metadata'sını binary'ye dahil edin:
 
 ```sh

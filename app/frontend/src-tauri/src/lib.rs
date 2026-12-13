@@ -1,20 +1,23 @@
-use tauri_plugin_shell::ShellExt;
+use std::sync::Mutex;
+use tauri::{Manager, RunEvent};
+use tauri_plugin_shell::{process::CommandChild, ShellExt};
+
+struct BackendProcess(Mutex<Option<CommandChild>>);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
+        .manage(BackendProcess(Mutex::new(None)))
         .setup(|app| {
-            // Launch the Python FastAPI sidecar
-            // In Tauri v2, sidecar identifier can be 'binaries/robo-backend' or 'robo-backend'
-            let sidecar_result = app
-                .shell()
-                .sidecar("binaries/robo-backend")
-                .or_else(|_| app.shell().sidecar("robo-backend"));
+            // Tauri bundles externalBin beside the main executable, without
+            // the source directory prefix or target triple.
+            let sidecar_result = app.shell().sidecar("robo-backend");
 
             match sidecar_result {
-                Ok(cmd) => match cmd.spawn() {
-                    Ok((mut rx, _child)) => {
+                Ok(cmd) => match cmd.set_process_group(true).kill_on_drop(true).spawn() {
+                    Ok((mut rx, child)) => {
+                        *app.state::<BackendProcess>().0.lock().unwrap() = Some(child);
                         println!("Python sidecar backend started successfully");
                         tauri::async_runtime::spawn(async move {
                             while let Some(event) = rx.recv().await {
@@ -43,6 +46,14 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                if let Some(child) = app.state::<BackendProcess>().0.lock().unwrap().take() {
+                    // Include the PyInstaller worker, not just its bootloader.
+                    let _ = child.kill();
+                }
+            }
+        });
 }

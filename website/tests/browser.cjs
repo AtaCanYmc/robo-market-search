@@ -172,6 +172,27 @@ fs.mkdirSync(output, { recursive: true });
         false
       );
     }
+    const plugins = page.locator("#plugins");
+    assert.match(await plugins.textContent(), /Altı mağaza hazır gelir/);
+    assert.match(await plugins.locator("pre").textContent(), /ROBO_STORE_PLUGINS=examplecomponents/);
+    assert.equal(await plugins.locator('a[href*="docs/plugin-development.md"]').count(), 1);
+    assert.equal(await plugins.locator('a[href*="examples/store-plugin"]').count(), 1);
+    for (const link of await plugins.locator("a").all()) {
+      const disclosure = link.locator("xpath=ancestor::details");
+      if (await disclosure.count()) await disclosure.locator("summary").click();
+      await link.focus();
+      assert.equal(await link.evaluate(element => element === document.activeElement), true);
+      // Verify keyboard activation and exact destination without visiting GitHub.
+      await link.evaluate(element => element.addEventListener("click", event => {
+        event.preventDefault();
+        window.pluginDestination = element.href;
+      }, { once: true }));
+      await link.press("Enter");
+      assert.equal(await page.evaluate(() => window.pluginDestination), await link.getAttribute("href"));
+      if (await disclosure.count()) await disclosure.locator("summary").click();
+    }
+    const sectionScreenshotStyle = ".site-header, .skip-link { visibility: hidden !important; }";
+    await plugins.screenshot({ path: path.join(output, "plugins-desktop.png"), style: sectionScreenshotStyle });
     const links = await page
       .locator("a")
       .evaluateAll((items) => items.map((a) => a.getAttribute("href")));
@@ -196,6 +217,9 @@ fs.mkdirSync(output, { recursive: true });
       await page.locator(".result").first().waitFor();
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.emulateMedia({ reducedMotion: "reduce" });
+      if (width === 390) {
+        await page.locator("#plugins").screenshot({ path: path.join(output, "plugins-mobile.png"), style: sectionScreenshotStyle });
+      }
       assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth
@@ -234,6 +258,13 @@ fs.mkdirSync(output, { recursive: true });
       await page.evaluate(() => document.activeElement.id),
       "showcase"
     );
+    await menu.click();
+    await page.locator('#navigation a[href="#plugins"]').click();
+    assert.equal(await page.locator("#navigation").isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "plugins");
+    const pluginTitleBox = await page.locator("#plugins-title").boundingBox();
+    const headerBox = await page.locator(".site-header").boundingBox();
+    assert.ok(pluginTitleBox.y >= headerBox.y + headerBox.height, "Plugin heading must clear the sticky mobile header");
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.locator("#navigation").waitFor({ state: "visible" });
     assert.equal(await page.locator("#navigation").isVisible(), true);

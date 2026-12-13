@@ -535,6 +535,68 @@ h1 .serif {
 .section-space {
   padding-block: 100px;
 }
+.plugins {
+  border-top: 1px solid var(--line);
+}
+.plugin-layout {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 64px;
+  margin-top: 48px;
+}
+.plugin-layout > * {
+  min-width: 0;
+}
+.plugin-explanation dl {
+  margin: 0 0 24px;
+}
+.plugin-explanation dl > div {
+  padding: 0 0 24px;
+}
+.plugin-explanation dt {
+  font-size: 20px;
+  font-weight: 500;
+}
+.plugin-explanation dd {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.plugins code {
+  overflow-wrap: anywhere;
+}
+.plugin-example .code-panel {
+  min-height: 0;
+}
+.plugin-fixture-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 18px 0;
+}
+.plugin-notes {
+  border-top: 1px solid var(--line);
+  margin-top: 40px;
+}
+.plugin-notes details {
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.plugin-notes summary {
+  font-size: 18px;
+  padding-block: 8px;
+}
+.plugin-notes details p {
+  max-width: 880px;
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .plugin-layout {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
 .light-heading > p {
   color: var(--muted);
 }

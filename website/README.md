@@ -35,7 +35,11 @@ Test; kargo sıralamasını, tüm örnekleri, boş/bilinmeyen/HTML girdisini, g�
 
 Tasarım gerekçeleri, bulgular, sonraki işler ve teslim kontrolü: [site incelemesi](../docs/website-review.md).
 
+Plugin bölümünün klavye, mobil, gerçek bağlantı hedefleri ve tasarım teslim kontrolü: [plugin web doğrulaması](../docs/plugin-web-delivery.md).
+
 ## SEO
+
+`#plugins` bölümü yerleşik mağazalar ile harici Python paketlerini ayırır; çalıştırılabilir çevrimdışı örnek, açık etkinleştirme, yeniden başlatma ve native sidecar paketleme sınırlarını açıklar. İçerik JS kapalıyken de görünür. Geliştirme ve masaüstü kurulum ayrıntıları depodaki gerçek belgelere bağlanır. Kaynak depodaki SDK örneği, yayımlanmış her eski masaüstü sürümünde plugin bulunduğu anlamına gelmez.
 
 Yayın adresi `https://atacanymc.com.tr/robo-market-search/` olarak GitHub Pages ayarlarından doğrulanmıştır. Canonical, sitemap ve JSON-LD aynı adresi kullanır. Alan adı değişirse bu dosyalar ve SEO testindeki `PUBLISHED_URL` birlikte güncellenmelidir.
 

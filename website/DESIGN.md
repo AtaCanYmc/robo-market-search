@@ -15,3 +15,5 @@ Kullanıcı brief'i: içerik, UI ve UX iyileştirmesi; Awwwards esintili premium
 - İçerik: örnek tutarlar görünür şekilde kurgusal olarak işaretlenir. Fiyat, stok, kargo veya AI doğruluğu için garanti verilmez. Mağazalar müşteri ya da iş ortağı olarak gösterilmez.
 
 Açık tema bilinçli seçimdir: metin ve kurulum ağırlıklı tanıtım sitesinin okunabilirliğini destekler. Tema seçici eklenmemiştir. İçerik Türkçedir; eksik bir dil seçici yerine tamamlanmış tek dil sunulur.
+
+Plugin bölümü kurulumdan sonra gelir: önce hazır ürünü kullanma, sonra mağaza ekleme. Açıklama listesi paket türlerini ayırır; yanındaki gerçek komutlar çevrimdışı örneği çalıştırır. Ayrı kartlar veya yeni görsel varlık yerine mevcut kâğıt/mürekkep dili ve kod paneli kullanılır. Native paketleme ve açık etkinleştirme ayrıntıları açılır metinde tutulur; böylece ilk okuma kısa, teknik sınırlar erişilebilirdir.
