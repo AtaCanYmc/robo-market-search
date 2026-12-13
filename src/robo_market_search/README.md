@@ -22,7 +22,7 @@ cart = client.cart_search(["ESP32", "DHT22"], quantities=[2, 1])
 | Dizin | Kapsam |
 | :--- | :--- |
 | `robolink`, `robotistan`, `robo90`, `direncnet`, `ozdisan`, `motorobit` | Mağaza istemcileri |
-| `providers` | `BaseStore`, yetenekler ve kayıt defteri |
+| `providers` | `BaseStore`, yetenekler, kayıt defteri ve seçili entry-point yükleme |
 | `shared` | Asıl veri modelleri, HTTP, önbellek, devre kesici, olaylar ve sağlık ölçümleri |
 | `unified` | Paralel arama ve miktar/kargo dikkate alan sepet planlama |
 | `search`, `cart`, `models` | İşlevsel arayüzler ve uyumluluk dışa aktarımları |

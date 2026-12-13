@@ -56,6 +56,7 @@ where = ["src"]
 include = ["robo_market_search*", "robo_market_service*", "robo_market_agent*", "robo_market_api*"]
 
 [tool.setuptools.package-data]
+"robo_market_search" = ["py.typed"]
 "robo_market_agent" = ["prompts/*.txt", "prompts/*"]
 
 [tool.pytest.ini_options]

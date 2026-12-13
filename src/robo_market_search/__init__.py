@@ -3,6 +3,15 @@ from importlib.metadata import PackageNotFoundError, version
 from .direncnet.client import DirencnetClient
 from .motorobit.client import MotorobitClient
 from .ozdisan.client import OzdisanClient
+from .providers import (
+    BaseStore,
+    StoreCapability,
+    StorePluginError,
+    StorePluginInfo,
+    StoreRegistry,
+    discover_store_plugins,
+    load_store_plugins,
+)
 from .robo90.client import Robo90Client
 from .robolink.client import RobolinkClient
 from .robotistan.client import RobotistanClient
@@ -42,6 +51,7 @@ except PackageNotFoundError:
     __version__ = "1.13.0"  # x-release-please-version
 
 __all__ = [
+    "BaseStore",
     "CanonicalComponent",
     "CaptchaDetectedError",
     "CartItemResult",
@@ -67,14 +77,20 @@ __all__ = [
     "SplitCombination",
     "SplitStoreGroup",
     "StockStatus",
+    "StoreCapability",
     "StoreCartSummary",
+    "StorePluginError",
+    "StorePluginInfo",
+    "StoreRegistry",
     "StoreUnavailableError",
     "TimeoutError",
     "UnifiedSearchClient",
     "ValueRange",
     "VendorOffer",
     "__version__",
+    "discover_store_plugins",
     "fetch_tcmb",
+    "load_store_plugins",
     "parse_tcmb",
     "search",
     "search_multiple",

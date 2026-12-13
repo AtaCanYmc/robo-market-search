@@ -19,6 +19,12 @@ by_query = search_multiple(["ESP32", "DHT22"], limit=3, use_cache=False)
 
 `search_multiple` iterates queries sequentially; each query searches stores concurrently. Repeated query strings share a dictionary key. `SearchService.search_concurrent` is also currently sequential across queries.
 
+## External store plugins
+
+`discover_store_plugins()` reads installed `robo_market_search.stores` metadata without importing plugin modules. `load_store_plugins(["mystore"], registry=registry)` explicitly imports and atomically registers selected classes in a `StoreRegistry`; omitting the registry targets the process-wide default. These APIs and `BaseStore`, `StoreCapability`, `StorePluginInfo`, `StorePluginError` and `StoreRegistry` are exported at the package root.
+
+Default clients read `ROBO_STORE_PLUGINS` from the process environment; private-registry clients remain isolated. Providers cannot overwrite SDK methods/state through their identifiers. Re-registering the same class is harmless; replacing a different class requires explicit `registry.register(cls, replace=True)`, which the entry-point loader never does. [Plugin protocol and working offline package](plugin-development.md)
+
 ## Hooks and partial failures
 
 ```python

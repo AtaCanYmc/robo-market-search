@@ -1,0 +1,24 @@
+[
+  {
+    "name": "LM358N DIP-8 (offline fixture)",
+    "price": 12.5,
+    "currency": "TL",
+    "url": "https://example.com/fixture/lm358n",
+    "mpn": "LM358N",
+    "package": "DIP-8",
+    "in_stock": true,
+    "stock_confirmed": true,
+    "stock_status": "in_stock",
+    "stock_quantity": 10
+  },
+  {
+    "name": "BME280 module (offline fixture)",
+    "price": 90.0,
+    "currency": "TL",
+    "url": "https://example.com/fixture/bme280",
+    "in_stock": false,
+    "stock_confirmed": false,
+    "stock_status": "unknown",
+    "stock_quantity": null
+  }
+]

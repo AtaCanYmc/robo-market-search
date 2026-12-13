@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from enum import Enum, auto
-from typing import List, Optional, Set
+from typing import ClassVar, List, Optional, Set
 
 from robo_market_search.shared.models import Product, ShippingInfo
 
@@ -28,6 +28,7 @@ class BaseStore(ABC):
     """
 
     name: str = "BaseStore"
+    provider_api_version: ClassVar[int] = 1
     website: str = ""
     display_name: str = ""
     shipping: Optional[ShippingInfo] = None

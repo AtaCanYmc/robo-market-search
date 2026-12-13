@@ -2,13 +2,15 @@
 
 ## Pull request doğrulaması
 
-[CI](../.github/workflows/test.yml) `main` hedefli PR’larda ve `main` güncellemelerinde çalışır. Yeni bir commit geldiğinde aynı PR veya dal için devam eden CI çalışması iptal edilir. Üç kontrol birbirini beklemeden başlar.
+[CI](../.github/workflows/test.yml) `main` hedefli PR’larda ve `main` güncellemelerinde çalışır. Yeni bir commit geldiğinde aynı PR veya dal için devam eden CI çalışması iptal edilir. Lint, standart Python matrisi ve frontend kontrolü bağımsız başlar; PDF/OCR ve provider SDK işleri lint sonrasında çalışır.
 
 | Kontrol | Kapsam |
 | --- | --- |
 | Lint & Type Check | Python 3.11 ile pre-commit, Ruff, Mypy ve dosya kontrolleri |
 | Test (Python 3.10 / 3.11 / 3.12) | Her sürüm için paket içe aktarma kontrolü ve pytest |
 | Frontend test & build | Node.js 24 ile `npm ci`, `npm test` ve `npm run build` |
+| PDF and OCR integration | Lint sonrasında Python 3.11, Tesseract ve document/OCR API entegrasyon testleri |
+| Store plugin SDK (Python 3.10 / 3.11 / 3.12) | Lint sonrasında çekirdek ve ayrı örnek eklenti wheel'leri; temiz venv ve checkout dışından entry-point/arama/sepet kontrolü |
 
 Mevcut Python kontrol adları korundu. Birleştirmeyi ön yüz hatalarında da engellemek için ilk başarılı çalışmadan sonra GitHub dal kuralına **Frontend test & build** kontrolünü ekleyin. Dependabot güncellemeleri PR olarak gelmeye devam eder ve CI sonucuyla değerlendirilir. Birleştirme kararı incelemeyi yapan kişiye aittir.
 

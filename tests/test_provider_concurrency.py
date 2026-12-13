@@ -213,6 +213,10 @@ def test_sync_async_and_direct_provider_searches_share_the_same_limit(monkeypatc
         instance.events = EventDispatcher()
         for name in ("robolink", "robotistan", "robo90", "direncnet", "ozdisan", "motorobit"):
             setattr(instance, name, SimpleNamespace(search=search if name == "robolink" else lambda *args: []))
+        from robo_market_search.providers import default_registry
+
+        instance._classes = default_registry.get_all()
+        instance._instances = {name: getattr(instance, cls.identifier()) for name, cls in instance._classes.items()}
         return instance
 
     sync_client, async_client = client(), client()

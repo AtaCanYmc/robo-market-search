@@ -18,6 +18,7 @@ from robo_market_api.app.core.logging import setup_logging
 from robo_market_api.app.middleware.logging import RequestLoggingMiddleware
 from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_api.app.services.watchlist import Watchlist
+from robo_market_search.providers import load_store_plugins
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
     Construct and configure FastAPI application instance.
     """
     setup_logging()
+    load_store_plugins(name.strip() for name in settings.ROBO_STORE_PLUGINS.split(",") if name.strip())
 
     app = FastAPI(
         title=settings.API_TITLE,

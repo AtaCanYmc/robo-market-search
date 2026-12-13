@@ -135,6 +135,10 @@ else:
 
 `Client`, `UnifiedSearchClient` sınıfının takma adıdır. Mağazalar her sorgu için paralel taranır. Stok ve fiyat, mağazanın döndürdüğü gözlemdir; satın almadan önce mağazada doğrulayın. Sepet çözümü bulunan adaylarla çalışır ve küresel en düşük maliyeti garanti etmez. [SDK rehberi](docs/sdk.md)
 
+### Harici mağaza eklentileri
+
+Topluluk sağlayıcıları ayrı Python paketlerinde `robo_market_search.stores` entry point'iyle tanımlanabilir. `discover_store_plugins()` yalnızca metadata okur; `load_store_plugins(["mystore"])` seçilen sınıfları doğrulayıp kaydeder. CLI/REST başlangıcında `ROBO_STORE_PLUGINS=mystore` açık seçimi de desteklenir. Kurulu eklentiler kendiliğinden etkinleşmez. [SDK sözleşmesi](docs/plugin-development.md) · [Çevrimdışı örnek paket](examples/store-plugin)
+
 ### REST API
 
 `[api]` kurulumu sonrasında `robo-api` ile sunucuyu başlatın. Ayrı bir terminalden:

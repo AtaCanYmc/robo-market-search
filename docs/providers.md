@@ -23,7 +23,7 @@ print(store.supports(StoreCapability.STOCK_STATUS))
 products = search_provider("motorobit", "ESP32", limit=3)
 ```
 
-Registry names are case-sensitive display identifiers. `search_provider` normalizes its input to a lowercase built-in key. `default_registry.list_stores()` follows registration order; sort it if display order matters.
+Registry names are case-sensitive identifiers. `search_provider` normalizes its input to a lowercase registered key, including explicitly loaded external stores. `default_registry.list_stores()` follows registration order; sort it if display order matters.
 
 ## Scraper behavior
 
@@ -40,6 +40,8 @@ Common search entry points share two concurrent search slots per store and per p
 All six parsers have sanitized HTML/JSON fixtures under [tests/fixtures/stores](../tests/fixtures/stores/README.md), replayed by [test_scraper_fixtures.py](../tests/test_scraper_fixtures.py). They are offline contract examples, not proof of current marketplace markup. JSON container validation distinguishes valid empty results from schema drift. Malformed rows are skipped while valid rows remain available and health telemetry records `partial_response`. Embedded Robo90/Motorobit schema markers that no longer match the expected structure record `schema_drift`. Unknown markup without such evidence is not automatically a confirmed failure.
 
 Provider `website`, `display_name` and `shipping` metadata feed runtime SDK/API discovery and web search store selection. [Plugin contract](plugin-development.md)
+
+Separately installed packages can advertise the `robo_market_search.stores` entry-point group. Use `discover_store_plugins` for metadata and `load_store_plugins` for an explicit selection, or configure `ROBO_STORE_PLUGINS` at startup. Installed plugins are not automatically enabled. [Offline example distribution](../examples/store-plugin)
 
 <!-- explanatory-diagram:start -->
 

@@ -56,6 +56,36 @@ jobs:
         run: python -c 'import robo_market_search, robo_market_service, robo_market_agent, robo_market_api'
       - run: python -m pytest --tb=short
 
+  plugin-sdk:
+    name: Store plugin SDK (Python ${{ matrix.python-version }})
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            examples/store-plugin/pyproject.toml
+      - name: Build core and external plugin wheels
+        run: python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/plugin-wheels" . ./examples/store-plugin
+      - name: Install only core and plugin in an isolated environment
+        run: |
+          python -m venv "$RUNNER_TEMP/plugin-sdk"
+          "$RUNNER_TEMP/plugin-sdk/bin/python" -m pip install "$RUNNER_TEMP"/plugin-wheels/*.whl
+      - name: Verify installed entry points outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: env -u PYTHONPATH -u ROBO_STORE_PLUGINS "$RUNNER_TEMP/plugin-sdk/bin/python" "$GITHUB_WORKSPACE/scripts/verify_store_plugin.py"
+
   documents:
     name: PDF and OCR integration
     needs: lint

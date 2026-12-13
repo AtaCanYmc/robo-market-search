@@ -55,7 +55,7 @@ Bu kapanış REST istekleri, yerleşik sağlayıcıların ayrıştırdığı sto
 
 `optimal` yalnızca alınan adayları, bildirilen stokları ve verilen kargo/kur kurallarını kapsar; mağazanın tüm kataloğunu veya sonradan değişen kasa fiyatını kapsamaz. Her satır tek teklife atanır. En fazla 50 satır ve varsayılan 100.000 global düğüm vardır; sınırda bulunan plan `feasible`, henüz plan bulunamaması `limit_reached` döner. Tek mağaza karşılaştırmaları ayrıca sınırlı aramalar yapar. Metadata eksikliği elektriksel uyumluluk kanıtı değildir.
 
-Registry keşfi modülün içe aktarılmasını gerektirir; kurulu paket entry-point taraması veya yeni CLI bayrağı üretimi içermez. Eşzamanlılık sınırı süreç başınadır; saniye başına HTTP kotası değildir. Doğrudan mağaza sınıfı çağrıları ve kurucu token hazırlığı ortak arama kapısının dışındadır. Fixture’lar canlı mağaza erişim kanıtı değildir. [SDK sözleşmesi](sdk.md) · [REST sözleşmesi](api.md#bounded-exact-cart-contract)
+P1 modül kaydı korunur; kurulu harici paketlerin entry-point keşfi ve seçili yüklenmesi aşağıdaki P3 SDK kapsamında tamamlandı. Yeni CLI bayrağı üretimi yapılmaz. Eşzamanlılık sınırı süreç başınadır; saniye başına HTTP kotası değildir. Doğrudan mağaza sınıfı çağrıları ve kurucu token hazırlığı ortak arama kapısının dışındadır. Fixture’lar canlı mağaza erişim kanıtı değildir. [SDK sözleşmesi](sdk.md) · [REST sözleşmesi](api.md#bounded-exact-cart-contract)
 
 #### P2. Market Intelligence, Workspace & Agent Intelligence
 Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:
@@ -84,7 +84,11 @@ Checkpoint dilimi SDK ve CLI için tamamlandı. JSON/SSE sunucu işlerini kalıc
 Cross-platform SDKs, provider extensibility, and multi-objective solvers:
 - [ ] **[P3] TypeScript SDK**. *Integration*: Type-safe TypeScript/JavaScript client SDK generated from OpenAPI specs.
 - [ ] **[P3] Çok amaçlı Pareto optimizer**. *Optimizer*: Multi-objective Pareto frontier solver balancing price, shipping speed, and package consolidation.
-- [ ] **[P3] Harici provider SDK**. *Integration*: Third-party plugin SDK allowing community developers to write and register custom store scrapers.
+- [x] **[P3] Harici provider SDK**. Ayrı Python dağıtımlarında `robo_market_search.stores` entry point'i; import etmeden metadata keşfi, açık ad listesiyle yükleme, protokol/sözleşme kontrolü, atomik kayıt ve çakışma koruması. SDK/REST/CLI başlangıcında seçili yükleme; sync/async arama, kargo ve mevcut metadata akışlarıyla entegrasyon. [Geliştirme rehberi](plugin-development.md) · [Çevrimdışı örnek paket](../examples/store-plugin) · [Regresyonlar](../tests/test_store_plugins.py) · [Kurulu wheel kontrolü](../scripts/verify_store_plugin.py)
+
+##### P3 provider SDK sınırları
+
+Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenilen Python kodudur; import yan etkileri sandbox içinde değildir ve geri alınamaz. Kısmi kayıt yapılmaz; aynı adla farklı sınıfın örtük olarak üzerine yazılması reddedilir. Factory/instance entry point'leri, uzaktan paket yükleme, hot-reload, process izolasyonu ve otomatik CLI bayrağı üretimi kapsam dışıdır. Python 3.10–3.12 CI işi çekirdek ve örnek eklenti wheel'lerini ayrı bir ortamda, checkout dışından doğrular. Bu çalışma yeni yerleşik veya uluslararası mağaza eklemez.
 
 ---
 

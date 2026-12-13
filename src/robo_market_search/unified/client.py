@@ -15,6 +15,7 @@ import time
 from typing import Callable, Dict, List, Mapping, Optional, Tuple
 
 from robo_market_search.providers.base import BaseStore
+from robo_market_search.providers.plugins import load_configured_store_plugins
 from robo_market_search.providers.registry import StoreRegistry, default_registry
 from robo_market_search.shared.cache import make_cache
 from robo_market_search.shared.components import SearchFilters, filter_products
@@ -62,8 +63,11 @@ class UnifiedSearchClient:
     def __init__(
         self, use_cache: bool = True, cache_ttl_seconds: int = 7200, *, registry: Optional[StoreRegistry] = None
     ) -> None:
+        if registry is None:
+            load_configured_store_plugins()
         self.registry = registry or default_registry
-        self._classes: dict[str, type] = {}
+        self._classes: dict[str, type[BaseStore]] = {}
+        self._instances: Dict[str, BaseStore] = {}
         self._client_lock = Lock()
         self.use_cache = use_cache
         self.cache = make_cache(default_ttl_seconds=cache_ttl_seconds) if use_cache else None
@@ -75,15 +79,26 @@ class UnifiedSearchClient:
 
     def _discover_clients(self) -> Dict[str, BaseStore]:
         registry = getattr(self, "registry", default_registry)
+        registered = registry.get_all()
+        instances = self._instances
+        for name in list(instances):
+            if name not in registered:
+                removed = instances.pop(name)
+                key = self._classes.pop(name).identifier()
+                if getattr(self, key, None) is removed:
+                    delattr(self, key)
         clients: Dict[str, BaseStore] = {}
-        for name, cls in registry.get_all().items():
+        for name, cls in registered.items():
             key = cls.identifier()
-            instance = getattr(self, key, None)
-            classes = getattr(self, "_classes", {})
-            if instance is None or (name in classes and classes[name] is not cls):
+            instance = instances.get(name)
+            if instance is None or self._classes.get(name) is not cls:
+                previous = instance
                 instance = cls()
-                setattr(self, key, instance)
-                classes[name] = cls
+                instances[name] = instance
+                # Legacy convenience aliases must never shadow SDK methods/state.
+                if not hasattr(self, key) or (previous is not None and getattr(self, key) is previous):
+                    setattr(self, key, instance)
+                self._classes[name] = cls
             clients[name] = instance
         return clients
 

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robo-example-store"
+version = "0.1.0"
+description = "Offline third-party store plugin example for Robo Market Search"
+requires-python = ">=3.10"
+dependencies = ["robo-market-search"]
+
+[project.entry-points."robo_market_search.stores"]
+examplecomponents = "robo_example_store:ExampleComponents"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+robo_example_store = ["data/*.json"]

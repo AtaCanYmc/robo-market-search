@@ -39,6 +39,12 @@ REST agent analysis and BOM generation use `SearchService(use_cache=False)` so L
 
 REST cart calculations and watchlist checks obtain fresh store results. For an SDK call requiring fresh results, set `use_cache=False` on the client or supported call.
 
+## External store plugins
+
+`ROBO_STORE_PLUGINS` is an explicit comma-separated entry-point allowlist, for example `mystore,anotherstore`. It defaults to empty. Default `UnifiedSearchClient`/`Client` construction reads the process environment; clients given a private registry ignore it. The REST factory also reads this setting from process environment or its `.env` file. The value is a string, not a JSON array.
+
+Install trusted provider packages first. A missing, ambiguous or invalid selected plugin raises `StorePluginError`; it is not silently skipped. Installing a package or discovering metadata alone does not execute its provider module. Registration is additive and process-local; removing a name from configuration requires a restart or explicit unregister to remove an already-loaded provider. [Authoring, loading and limits](plugin-development.md)
+
 ## Optional document tools
 
 `[documents]` installs Pillow and pypdfium2; `[all]` includes them too. The base package and `[api]` do not require these libraries. Install a local `tesseract` executable with English language data for OCR. It is discovered on `PATH`; the REST API cannot select an arbitrary executable or input filesystem path. No OCR/API key is required. Missing optional tools return HTTP 503 on document routes while other routes remain available.

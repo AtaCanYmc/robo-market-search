@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     PORT: int = 8000
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
+    ROBO_STORE_PLUGINS: str = ""
 
     API_TITLE: str = "Robo Market Search REST API"
     API_DESCRIPTION: str = (
