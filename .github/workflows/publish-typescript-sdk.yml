@@ -140,6 +140,13 @@ jobs:
           DIST_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.dist_tag || 'latest' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
         run: |
+          VERSION=$(node -p "require('./package.json').version")
+          PACKAGE=$(node -p "require('./package.json').name")
+          if [ "$DRY_RUN" != "true" ] && npm view "$PACKAGE@$VERSION" version >/dev/null 2>&1; then
+            echo "::notice::${PACKAGE}@${VERSION} is already published; skipping."
+            exit 0
+          fi
+
           ARGS=(publish --provenance --access public --tag "$DIST_TAG")
           if [ "$DRY_RUN" = "true" ]; then
             ARGS+=(--dry-run)
