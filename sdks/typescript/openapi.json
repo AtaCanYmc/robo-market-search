@@ -3173,14 +3173,7 @@
             "title": "Price"
           },
           "store": {
-            "enum": [
-              "robotistan",
-              "robolink",
-              "robo90",
-              "direncnet",
-              "ozdisan",
-              "motorobit"
-            ],
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
             "title": "Store",
             "type": "string"
           },
@@ -3227,14 +3220,7 @@
             "type": "string"
           },
           "store": {
-            "enum": [
-              "robotistan",
-              "robolink",
-              "robo90",
-              "direncnet",
-              "ozdisan",
-              "motorobit"
-            ],
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
             "title": "Store",
             "type": "string"
           },

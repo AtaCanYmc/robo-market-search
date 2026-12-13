@@ -104,6 +104,45 @@ jobs:
       - run: python -m pip install -e ".[api,documents,dev]"
       - run: python -m pytest tests/test_document_inputs.py tests/test_schematic_extraction.py tests/test_document_api.py -q
 
+  typescript-sdk:
+    name: TypeScript SDK (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22", "24"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: sdks/typescript/package-lock.json
+      - name: Install the pinned OpenAPI code generation environment
+        run: python -m pip install -c sdks/typescript/codegen-constraints.txt -e ".[api,dev]"
+      - name: Check isolated OpenAPI snapshot against FastAPI
+        run: python scripts/export_openapi.py --check
+      - run: npm ci
+        working-directory: sdks/typescript
+      - name: Check generated types and client contracts
+        working-directory: sdks/typescript
+        run: |
+          npm run generate:check
+          npm test
+      - name: Verify SDK against an offline FastAPI fixture server
+        run: python scripts/verify_typescript_sdk.py
+      - name: Install and typecheck the actual npm tarball outside checkout
+        working-directory: sdks/typescript
+        run: npm run test:package
+
   frontend:
     name: Frontend test & build
     runs-on: ubuntu-latest
@@ -121,6 +160,8 @@ jobs:
           cache: npm
           cache-dependency-path: app/frontend/package-lock.json
       - run: npm ci
+      - name: Check Tauri npm and Rust dependency compatibility
+        run: npm run check:tauri
       - name: Test frontend including plugin catalog and shipping
         run: npm test
       - run: npm run build

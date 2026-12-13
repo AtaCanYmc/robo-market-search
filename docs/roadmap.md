@@ -88,7 +88,7 @@ Checkpoint dilimi SDK ve CLI için tamamlandı. JSON/SSE sunucu işlerini kalıc
 
 #### P3. Extended Platforms & Advanced Solvers
 Cross-platform SDKs, provider extensibility, and multi-objective solvers:
-- [ ] **[P3] TypeScript SDK**. *Integration*: Type-safe TypeScript/JavaScript client SDK generated from OpenAPI specs.
+- [x] **[P3] TypeScript SDK**. OpenAPI'den üretilen 28 işlem için tipler ve ESM HTTP istemcisi; plugin kimlikleri, BYOK/takip başlıkları, iptal, hata zarfı, 204 ve ham SSE desteği. İzole schema/type drift kontrolü, gerçek FastAPI fixture entegrasyonu ve checkout dışında npm tarball doğrulaması; Node.js 22/24 CI. İlk paket yerel/özel dağıtımdır, npm yayını yapılmadı. Tipli SSE event parser'ı ve React adaptörünün taşınması bu kapanışa dahil değildir. [SDK ve kullanım](../sdks/typescript/README.md) · [Sözleşme testleri](../tests/test_openapi_contract.py)
 - [ ] **[P3] Çok amaçlı Pareto optimizer**. *Optimizer*: Multi-objective Pareto frontier solver balancing price, shipping speed, and package consolidation.
 - [x] **[P3] Harici provider SDK**. Ayrı Python dağıtımlarında `robo_market_search.stores` entry point'i; import etmeden metadata keşfi, açık ad listesiyle yükleme, protokol/sözleşme kontrolü, atomik kayıt ve çakışma koruması. SDK/REST/CLI başlangıcında seçili yükleme; sync/async arama, kargo ve mevcut metadata akışlarıyla entegrasyon. [Geliştirme rehberi](plugin-development.md) · [Çevrimdışı örnek paket](../examples/store-plugin) · [Regresyonlar](../tests/test_store_plugins.py) · [Kurulu wheel kontrolü](../scripts/verify_store_plugin.py)
 
@@ -101,7 +101,7 @@ Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenile
 
 ## Yeni vizyon önerileri
 
-V1–V3 tematik gruplardır; mevcut P0–P3 önceliklerinin yerine geçen bir sürüm sırası değildir. Tüm maddeler henüz uygulanmamıştır. Mevcut TypeScript SDK ve Pareto optimizer önerileri P3 altında kalır.
+V1–V3 tematik gruplardır; mevcut P0–P3 önceliklerinin yerine geçen bir sürüm sırası değildir. Tüm maddeler henüz uygulanmamıştır. Tamamlanan TypeScript SDK ve önerilen Pareto optimizer P3 altında izlenir.
 
 ### V1. Kanıtlanabilir ve dayanıklı tedarik
 

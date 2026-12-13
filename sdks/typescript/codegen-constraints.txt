@@ -1,0 +1,5 @@
+# OpenAPI code generation only; not runtime constraints for API deployments.
+# Update deliberately and regenerate openapi.json and src/schema.ts together.
+fastapi==0.163.1
+pydantic==2.14.3
+pydantic-settings==2.16.3

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --port 3000 --host",
     "build": "tsc && vite build",
-    "test": "node --test tests/bom.test.mjs tests/cart-export.test.mjs tests/bom-projects.test.mjs tests/inventory.test.mjs tests/inventory-history.test.mjs tests/search-prices.test.mjs tests/providers.test.mjs",
+    "test": "node --test tests/bom.test.mjs tests/cart-export.test.mjs tests/bom-projects.test.mjs tests/inventory.test.mjs tests/inventory-history.test.mjs tests/search-prices.test.mjs tests/providers.test.mjs tests/tauri-versions.test.mjs",
+    "check:tauri": "node scripts/check-tauri-versions.mjs",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview --port 3000",
     "tauri": "tauri",
@@ -21,9 +22,9 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/api": "~2.12.5",
     "@tauri-apps/cli": "^2.13.0",
-    "@tauri-apps/plugin-shell": "^2.6.0",
+    "@tauri-apps/plugin-shell": "2.6.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

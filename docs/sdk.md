@@ -1,5 +1,7 @@
 # Python SDK
 
+TypeScript/JavaScript HTTP istemcisi için [TypeScript SDK rehberine](../sdks/typescript/README.md) bakın. OpenAPI'den üretilen bu paket REST API kullanır; aşağıdaki Python scraping SDK'sından ayrı dağıtılır.
+
 Install the core with `pip install robo-market-search`. `Client` is an alias for `UnifiedSearchClient`; neither requires an LLM or a web framework.
 
 ## Search

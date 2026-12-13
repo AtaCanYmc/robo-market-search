@@ -8,7 +8,8 @@
 | --- | --- |
 | Lint & Type Check | Python 3.11 ile pre-commit, Ruff, Mypy ve dosya kontrolleri |
 | Test (Python 3.10 / 3.11 / 3.12) | Her sürüm için paket içe aktarma kontrolü ve pytest |
-| Frontend test & build | Node.js 24 ile `npm ci`, plugin katalog/kargo regresyonlarını da içeren `npm test` ve `npm run build` |
+| Frontend test & build | Node.js 24 ile temiz `npm ci`, npm/Cargo Tauri uyumluluk kontrolü, plugin katalog/kargo regresyonlarını da içeren `npm test` ve `npm run build` |
+| TypeScript SDK (Node 22 / 24) | İzole OpenAPI snapshot ve üretilen tiplerin güncelliği; olumlu/olumsuz tip testleri, HTTP/SSE, fixture FastAPI entegrasyonu ve checkout dışında npm tarball kurulumu |
 | PDF and OCR integration | Lint sonrasında Python 3.11, Tesseract ve document/OCR API entegrasyon testleri |
 | Store plugin SDK (Python 3.10 / 3.11 / 3.12) | Lint sonrasında çekirdek ve ayrı örnek eklenti wheel'leri; temiz venv ve checkout dışından altı yerleşik sağlayıcının ortak sözleşmesi ile harici entry-point/arama/sepet kontrolü |
 

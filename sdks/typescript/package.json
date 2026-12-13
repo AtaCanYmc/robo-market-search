@@ -6,7 +6,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "exports": {
     ".": {
@@ -27,10 +27,11 @@
   ],
   "scripts": {
     "generate": "openapi-typescript openapi.json --output src/schema.ts --default-non-nullable false",
-    "generate:check": "node scripts/check-generated.mjs",
+    "generate:check": "openapi-typescript openapi.json --output src/schema.ts --default-non-nullable false --check",
     "build": "tsc -p tsconfig.json",
     "test:types": "tsc -p tsconfig.tests.json",
     "test": "npm run build && npm run test:types && node --test tests/*.test.mjs",
+    "test:package": "npm run generate:check && npm run build && node scripts/verify-package.mjs",
     "prepack": "npm run generate:check && npm run build"
   },
   "repository": {

@@ -8,6 +8,8 @@ Install `robo-market-search[api]` and start `robo-api`. Agent calls additionally
 
 ## Route overview
 
+OpenAPI'den üretilen [TypeScript/JavaScript SDK](../sdks/typescript/README.md), standart `/api/v1` yollarını ve kök `/health` işlemini kapsar. Şemadaki hata yanıtları, API'nin `ErrorResponse` zarfıyla eşleşir; BOM akışı `text/event-stream` olarak tanımlıdır. Çevrimdışı schema snapshot'ı `scripts/export_openapi.py` ile üretilir.
+
 | Method | Path | Purpose |
 | :--- | :--- | :--- |
 | GET | `/health`, `/api/v1/health` | Process health and installed package version |
@@ -153,6 +155,8 @@ OpenAI, Anthropic, Gemini, Groq and Ollama send incremental deltas. The stream e
 ## Saved offers and notifications
 
 Every watchlist request uses `X-Watch-Key` with a client-generated random UUID. Reuse the same key on later requests to access the same list. The web app creates and stores its key in the browser profile.
+
+Offer creation accepts registered lowercase provider identifiers, including explicitly enabled plugins. Unknown providers are rejected and URLs must still match the selected provider's website. Previously saved offers remain readable after a plugin is unloaded; unloading does not delete the watchlist.
 
 | Method and path | Behavior |
 | --- | --- |

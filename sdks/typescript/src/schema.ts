@@ -1777,11 +1777,8 @@ export interface components {
             observed_at: number | null;
             /** Price */
             price: number | null;
-            /**
-             * Store
-             * @enum {string}
-             */
-            store: "robotistan" | "robolink" | "robo90" | "direncnet" | "ozdisan" | "motorobit";
+            /** Store */
+            store: string;
             /** Target Price */
             target_price: number | null;
             /** Title */
@@ -1793,11 +1790,8 @@ export interface components {
         WatchRequest: {
             /** Query */
             query: string;
-            /**
-             * Store
-             * @enum {string}
-             */
-            store: "robotistan" | "robolink" | "robo90" | "direncnet" | "ozdisan" | "motorobit";
+            /** Store */
+            store: string;
             /** Target Price */
             target_price?: number | null;
             /** Title */

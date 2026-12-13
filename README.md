@@ -259,7 +259,7 @@ Teknik rehberlerde SVG diyagramları, açılabilir Mermaid kaynakları ve bağı
 | Konu | Rehber |
 | :--- | :--- |
 | Başlangıç | [Başlangıç](docs/getting-started.md), [kurulum](docs/installation.md) |
-| Arayüzler | [CLI](docs/cli.md), [Python SDK](docs/sdk.md), [REST API](docs/api.md), [MCP](docs/mcp.md), [Telegram](docs/telegram.md) |
+| Arayüzler | [CLI](docs/cli.md), [Python SDK](docs/sdk.md), [TypeScript SDK](sdks/typescript/README.md), [REST API](docs/api.md), [MCP](docs/mcp.md), [Telegram](docs/telegram.md) |
 | Satın alma | [BOM, envanter ve siparişler](docs/bom-workflow.md), [entegrasyonlar](docs/integrations.md) |
 | Ayarlar ve çalıştırma | [Yapılandırma](docs/configuration.md), [barındırma](docs/hosting.md), [sorun giderme](docs/troubleshooting.md), [SSS](docs/faq.md) |
 | Mağazalar | [Sağlayıcılar](docs/providers.md), [eklenti geliştirme](docs/plugin-development.md), [sağlık paneli](docs/provider-health.md) |
