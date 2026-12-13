@@ -22,6 +22,7 @@ from robo_market_search import (
     discover_store_plugins,
     load_store_plugins,
     search_provider,
+    validate_store_class,
 )
 from robo_market_search.providers import plugins
 from robo_market_search.providers.registry import default_registry
@@ -259,3 +260,31 @@ def test_real_metadata_entry_point_resolves_a_class_without_self_registration(mo
     catalog(monkeypatch, entry)
     registry = StoreRegistry()
     assert load_store_plugins(["pluginfixture"], registry=registry) == [PluginStore]
+
+
+@pytest.mark.parametrize("version", [2, True, "1", None, 1.0])
+def test_version_contract_is_identical_for_direct_batch_and_decorator_registration(version):
+    from robo_market_search.providers import register_store
+
+    incompatible = type("Incompatible", (PluginStore,), {"name": "Incompatible", "provider_api_version": version})
+    original = default_registry.get_all()
+    registry = StoreRegistry()
+    for register in (validate_store_class, registry.register, register_store):
+        with pytest.raises(ValueError, match="provider API version"):
+            register(incompatible)
+    with pytest.raises(ValueError, match="provider API version"):
+        registry.register_many([PluginStore, incompatible])
+    assert registry.get_all() == {}
+    assert default_registry.get_all() == original
+
+
+def test_public_contract_validation_does_not_construct_or_register():
+    class NoConstruction(PluginStore):
+        def __init__(self):
+            pytest.fail("Contract validation constructed a provider")
+
+    original = default_registry.get_all()
+    assert validate_store_class(NoConstruction) is None
+    registry = StoreRegistry()
+    assert registry.register(NoConstruction) is NoConstruction
+    assert default_registry.get_all() == original

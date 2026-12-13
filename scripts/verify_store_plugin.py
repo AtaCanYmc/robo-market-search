@@ -11,7 +11,7 @@ import sys
 
 import robo_market_search
 from robo_market_search import Client, StoreRegistry, discover_store_plugins, load_store_plugins, search_provider
-from robo_market_search.providers import default_registry
+from robo_market_search.providers import PROVIDER_API_VERSION, default_registry, validate_store_class
 
 
 def main() -> None:
@@ -22,6 +22,20 @@ def main() -> None:
     assert files("robo_market_search").joinpath("py.typed").is_file()
     assert util.find_spec("fastapi") is None and util.find_spec("openai") is None, "Expected a core-only environment"
     original = default_registry.get_all()
+    assert {cls.identifier() for cls in original.values()} == {
+        "robolink",
+        "robotistan",
+        "robo90",
+        "direncnet",
+        "ozdisan",
+        "motorobit",
+    }, "All six bundled providers must be available without external plugin loading"
+    bundled = StoreRegistry()
+    for cls in original.values():
+        validate_store_class(cls)  # No constructor/network access during validation.
+        assert cls.provider_api_version == PROVIDER_API_VERSION
+    bundled.register_many(original.values())
+    assert bundled.get_all() == original
     plugins = discover_store_plugins()
     assert any(plugin.name == "examplecomponents" and plugin.distribution == "robo-example-store" for plugin in plugins)
     assert "robo_example_store" not in sys.modules, "Discovery imported plugin code"
@@ -54,7 +68,9 @@ def main() -> None:
         os.environ.pop("ROBO_STORE_PLUGINS", None)
         default_registry.unregister("ExampleComponents")
     assert default_registry.get_all() == original
-    print("PASS: installed plugin discovery, opt-in loading, sync/async search, stock, shipping and cart")
+    print(
+        "PASS: six bundled provider contracts, installed plugin discovery, opt-in loading, sync/async search, stock, shipping and cart"
+    )
 
 
 if __name__ == "__main__":

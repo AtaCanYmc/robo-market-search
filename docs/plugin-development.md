@@ -2,6 +2,20 @@
 
 Harici sağlayıcılar ayrı Python paketleri olarak dağıtılabilir. SDK, kurulu paketlerin `robo_market_search.stores` entry point'lerini keşfeder ve yalnızca açıkça seçilen adları yükler. Çekirdeği değiştirmek veya mağaza sınıfını çekirdek depoya eklemek gerekmez. Ek framework/AI bağımlılığı yoktur.
 
+## Yerleşik mağazalar ve ortak sözleşme
+
+Robolink, Robotistan, Robo90, Direnç.net, Özdisan ve Motorobit çekirdek paketle birlikte gelir; ek kurulum veya `ROBO_STORE_PLUGINS` seçimi gerekmez. Mevcut sınıf importları, adlar ve dekoratör kaydı korunur. Bu mağazalar ayrı dağıtımlara bölünmez.
+
+Yerleşik dekoratör kaydı, özel `StoreRegistry` ve harici entry-point yüklemesi aynı `validate_store_class` kontrolünü kullanır. API sürümü, kurucu/arama imzası, kimlik, yetenekler ve kargo metadata'sı her yolda doğrulanır. Desteklenen sürüm `robo_market_search.providers.PROVIDER_API_VERSION` ile tanımlanır; `BaseStore` bu sürümü varsayılan olarak sağlar.
+
+```python
+from robo_market_search import RobolinkClient, validate_store_class
+
+validate_store_class(RobolinkClient)  # Instance oluşturmaz veya kayıt yapmaz.
+```
+
+Doğrudan/dekoratör kayıt hatası `ValueError`, harici yükleme hatası ise nedenini koruyan `StorePluginError` üretir. Geçersiz bir sürüm artık doğrudan kayıtta da reddedilir.
+
 ## Çalışan örnek paket
 
 [examples/store-plugin](../examples/store-plugin), gerçek bir Python dağıtımı ve paket verisi içeren çevrimdışı bir örnektir. Ürünler ve kargo tutarları fixture verisidir; örnek herhangi bir mağazaya bağlanmaz.
@@ -86,9 +100,9 @@ Build backend ve `src` layout ayarları için [örnek pyproject](../examples/sto
 | :--- | :--- |
 | `name` | ASCII harf/rakamla başlayan, yalnızca harf/rakam/alt çizgi/tire içeren benzersiz ad. `identifier()` bunun küçük harfli karşılığıdır. `get(name)` exact; `get_by_key(id)` normalize edilmiş anahtarı kullanır. |
 | Entry-point adı | Sınıfın `identifier()` değeriyle aynı küçük harfli ad; örnekte `mystore`. |
-| `provider_api_version` | Tamsayı `1`; desteklenmeyen sürüm yüklenmez. |
+| `provider_api_version` | Tamsayı `1`; desteklenmeyen sürüm hiçbir kayıt yolunda kabul edilmez. |
 | Kurucu | Argümansız çağrılabilir. Kurucuda ağ çağrısı yapmayın; istemci registry'deki sağlayıcıları ilk aramada oluşturur. |
-| `search(self, query, limit=10)` | Pozisyonel `query` ve `limit` kabul eder; `list[Product]` döndürür. Ürün `store` alanı sınıfın `name` değeri olmalıdır. |
+| `search(self, query, limit=10)` | Pozisyonel `query` ve `limit` kabul eder; `list[Product]` döndürür. Ürün `store` alanı sınıfın `name` değeri olmalıdır. Sonuç sayısı pozitif limiti aşmaz; boş sorgu veya sıfır/negatif limit arama isteği göndermeden `[]` döndürür. |
 | `capabilities` | `StoreCapability` kümesi; `SEARCH` zorunlu. Yalnızca gerçekten uygulanan yetenekleri ekleyin. |
 | `website` / `display_name` | String metadata. Gerçek mağazada canonical HTTPS storefront ve kullanıcıya gösterilecek ad kullanın. URL host'u teklif takibi doğrulamasında kullanılır. |
 | `shipping` | `None` veya sonlu, negatif olmayan `ShippingInfo`. `None` aramayı engellemez, ancak sağlayıcı sepet planına alınmaz. Bilinmeyen kargo ücretini uydurmayın. |
@@ -142,9 +156,11 @@ make check
 make test
 ```
 
+[Yerleşik sözleşme testleri](../tests/test_store_contract.py), altı mağazanın aynı özel registry üzerinden sync/async aramasını, ürün/kargo metadata'sını ve boş sorgu/limit davranışını ortak çevrimdışı fixture'larla doğrular. Eski `search_component` metotları kendi uyumluluk davranışlarını korur.
+
 [SDK regresyon testleri](../tests/test_store_plugins.py); keşif/yükleme ayrımını, seçimi, çakışmayı, atomik/eşzamanlı kaydı, SDK alan adlarıyla çakışmayı, sync/async/cache/sepet ve API metadata entegrasyonunu kapsar.
 
-[CI](../.github/workflows/test.yml) ayrıca Python 3.10, 3.11 ve 3.12'de çekirdek ve örnek eklenti wheel'lerini üretir, yalnızca bu paketleri/çekirdek bağımlılıklarını yeni bir venv'e kurar ve checkout dışından [kurulu paket kontrolünü](../scripts/verify_store_plugin.py) çalıştırır. Böylece yalnızca source-path monkeypatch testine dayanılmaz; gerçek entry point, JSON paket verisi ve temel bağımlılık sınırı doğrulanır. Smoke test ürün/AI servisine bağlanmaz. [Yerel wheel doğrulaması](../examples/store-plugin/README.md)
+[CI](../.github/workflows/test.yml) ayrıca Python 3.10, 3.11 ve 3.12'de çekirdek ve örnek eklenti wheel'lerini üretir, yalnızca bu paketleri/çekirdek bağımlılıklarını yeni bir venv'e kurar ve checkout dışından [kurulu paket kontrolünü](../scripts/verify_store_plugin.py) çalıştırır. Kurulu çekirdekte altı yerleşik sağlayıcının harici yükleme olmadan bulunması ve aynı sözleşmeden geçmesi de denetlenir. Böylece yalnızca source-path monkeypatch testine dayanılmaz; gerçek entry point, JSON paket verisi ve temel bağımlılık sınırı doğrulanır. Smoke test ürün/AI servisine bağlanmaz. [Yerel wheel doğrulaması](../examples/store-plugin/README.md)
 
 ## Mevcut modül kaydı
 

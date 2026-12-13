@@ -11,6 +11,7 @@ from .providers import (
     StoreRegistry,
     discover_store_plugins,
     load_store_plugins,
+    validate_store_class,
 )
 from .robo90.client import Robo90Client
 from .robolink.client import RobolinkClient
@@ -95,4 +96,5 @@ __all__ = [
     "search",
     "search_multiple",
     "search_provider",
+    "validate_store_class",
 ]

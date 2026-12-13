@@ -68,6 +68,8 @@ class RobotistanClient(BaseStore):
         return fallback_token
 
     def search(self, query: str, limit: int = 10) -> List[Product]:
+        if limit <= 0 or not query.strip():
+            return []
         return self.search_component(query=query, limit=limit, page=1)
 
     def search_component(self, query: str, limit: int = 200, page: int = 1) -> List[Product]:

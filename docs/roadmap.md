@@ -86,6 +86,8 @@ Cross-platform SDKs, provider extensibility, and multi-objective solvers:
 - [ ] **[P3] Çok amaçlı Pareto optimizer**. *Optimizer*: Multi-objective Pareto frontier solver balancing price, shipping speed, and package consolidation.
 - [x] **[P3] Harici provider SDK**. Ayrı Python dağıtımlarında `robo_market_search.stores` entry point'i; import etmeden metadata keşfi, açık ad listesiyle yükleme, protokol/sözleşme kontrolü, atomik kayıt ve çakışma koruması. SDK/REST/CLI başlangıcında seçili yükleme; sync/async arama, kargo ve mevcut metadata akışlarıyla entegrasyon. [Geliştirme rehberi](plugin-development.md) · [Çevrimdışı örnek paket](../examples/store-plugin) · [Regresyonlar](../tests/test_store_plugins.py) · [Kurulu wheel kontrolü](../scripts/verify_store_plugin.py)
 
+- [x] **Yerleşik sağlayıcıların ortak plugin sözleşmesi**. Altı mağaza çekirdek paket içinde korunur; dekoratör, özel registry ve harici yükleyici aynı sürüm/metadata/imza doğrulamasını kullanır. Ortak çevrimdışı parser/SDK sözleşmeleri, boş sorgu ve limit davranışı, Python 3.10–3.12 kurulu wheel doğrulaması. [Testler](../tests/test_store_contract.py)
+
 ##### P3 provider SDK sınırları
 
 Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenilen Python kodudur; import yan etkileri sandbox içinde değildir ve geri alınamaz. Kısmi kayıt yapılmaz; aynı adla farklı sınıfın örtük olarak üzerine yazılması reddedilir. Factory/instance entry point'leri, uzaktan paket yükleme, hot-reload, process izolasyonu ve otomatik CLI bayrağı üretimi kapsam dışıdır. Python 3.10–3.12 CI işi çekirdek ve örnek eklenti wheel'lerini ayrı bir ortamda, checkout dışından doğrular. Bu çalışma yeni yerleşik veya uluslararası mağaza eklemez.

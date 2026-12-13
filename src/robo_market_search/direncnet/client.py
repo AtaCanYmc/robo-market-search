@@ -54,6 +54,8 @@ class DirencnetClient(BaseStore):
         }
 
     def search(self, query: str, limit: int = 10) -> List[Product]:
+        if limit <= 0 or not query.strip():
+            return []
         return self.search_component(query=query, limit=limit)
 
     def _normalize_url(self, raw_url: str) -> str:

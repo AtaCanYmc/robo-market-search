@@ -37,6 +37,8 @@ class MotorobitClient(BaseStore):
         self.headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
 
     def search(self, query: str, limit: int = 10) -> List[Product]:
+        if limit <= 0 or not query.strip():
+            return []
         results = self.search_component(query=query, page=1)
         return results[:limit]
 

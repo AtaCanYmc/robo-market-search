@@ -10,6 +10,8 @@ from typing import ClassVar, List, Optional, Set
 
 from robo_market_search.shared.models import Product, ShippingInfo
 
+PROVIDER_API_VERSION = 1
+
 
 class StoreCapability(Enum):
     """Capabilities supported by a store provider."""
@@ -28,7 +30,7 @@ class BaseStore(ABC):
     """
 
     name: str = "BaseStore"
-    provider_api_version: ClassVar[int] = 1
+    provider_api_version: ClassVar[int] = PROVIDER_API_VERSION
     website: str = ""
     display_name: str = ""
     shipping: Optional[ShippingInfo] = None
@@ -45,7 +47,8 @@ class BaseStore(ABC):
         Execute product search against the store.
 
         :param query: Search string/keyword.
-        :param limit: Maximum number of products to return.
+        :param limit: Maximum number of products to return; nonpositive means no results.
+        Blank queries return no results without sending a search request.
         :return: List of normalized Product objects.
         """
         pass

@@ -25,7 +25,7 @@ assert client.cart_search(["LM358N"], quantities=[2]).best_overall()[1] == 35.0
 
 ## Wheel smoke test
 
-The CI `Store plugin SDK` job builds and installs both distributions into a clean venv on Python 3.10–3.12, then executes `scripts/verify_store_plugin.py` outside the checkout. The check confirms actual installed metadata/entry-point loading, packaged JSON data, opt-in/private registration, repeated loading, sync/async searches, unconfirmed stock and shipping-aware cart totals.
+The CI `Store plugin SDK` job builds and installs both distributions into a clean venv on Python 3.10–3.12, then executes `scripts/verify_store_plugin.py` outside the checkout. The check first validates that all six bundled stores are present without external loading and pass the same public contract. It then confirms actual installed metadata/entry-point loading, packaged JSON data, opt-in/private registration, repeated loading, sync/async searches, unconfirmed stock and shipping-aware cart totals.
 
 Equivalent local commands (POSIX, from the repo root):
 

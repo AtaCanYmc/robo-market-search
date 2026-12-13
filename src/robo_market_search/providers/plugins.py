@@ -7,7 +7,9 @@ from importlib import metadata
 import os
 from typing import TYPE_CHECKING, Optional
 
+from robo_market_search.providers.base import PROVIDER_API_VERSION as PROVIDER_API_VERSION
 from robo_market_search.providers.base import BaseStore
+from robo_market_search.providers.contracts import validate_store_class
 from robo_market_search.providers.registry import StoreRegistry, default_registry
 from robo_market_search.shared.exceptions import RoboMarketError
 
@@ -15,7 +17,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
 STORE_ENTRY_POINT_GROUP = "robo_market_search.stores"
-PROVIDER_API_VERSION = 1
 
 
 class StorePluginError(RoboMarketError):
@@ -94,10 +95,7 @@ def load_store_plugins(names: Iterable[str], *, registry: Optional[StoreRegistry
     for name in sorted(requested):
         try:
             cls = available[name][0].load()
-            if not isinstance(cls, type) or not issubclass(cls, BaseStore):
-                raise ValueError("entry point must export a BaseStore class")
-            if type(cls.provider_api_version) is not int or cls.provider_api_version != PROVIDER_API_VERSION:
-                raise ValueError(f"unsupported provider API version; expected {PROVIDER_API_VERSION}")
+            validate_store_class(cls)
             if cls.identifier() != name:
                 raise ValueError("entry-point name must match the store identifier")
             classes.append(cls)

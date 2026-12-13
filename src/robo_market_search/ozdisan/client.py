@@ -44,6 +44,8 @@ class OzdisanClient(BaseStore):
         }
 
     def search(self, query: str, limit: int = 10) -> List[Product]:
+        if limit <= 0 or not query.strip():
+            return []
         return self.search_component(query=query, limit=limit)
 
     def _resolve_category_slug(self, category: dict) -> str:

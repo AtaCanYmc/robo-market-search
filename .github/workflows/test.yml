@@ -82,7 +82,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/plugin-sdk"
           "$RUNNER_TEMP/plugin-sdk/bin/python" -m pip install "$RUNNER_TEMP"/plugin-wheels/*.whl
-      - name: Verify installed entry points outside the checkout
+      - name: Verify bundled contracts and installed entry points outside the checkout
         working-directory: ${{ runner.temp }}
         run: env -u PYTHONPATH -u ROBO_STORE_PLUGINS "$RUNNER_TEMP/plugin-sdk/bin/python" "$GITHUB_WORKSPACE/scripts/verify_store_plugin.py"
 

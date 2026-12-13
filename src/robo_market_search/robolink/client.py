@@ -67,7 +67,9 @@ class RobolinkClient(BaseStore):
         return ROBOLINK_FALLBACK_TOKEN
 
     def search(self, query: str, limit: int = 10) -> List[Product]:
-        return self.search_component(query=query, limit=limit)
+        if limit <= 0 or not query.strip():
+            return []
+        return self.search_component(query=query, limit=limit)[:limit]
 
     def search_component(self, query: str, limit: int = 5) -> List[Product]:
         """
