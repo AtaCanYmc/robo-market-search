@@ -1,6 +1,6 @@
 // Install the actual npm tarball outside this checkout, then run JS and TS users.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -16,6 +16,7 @@ try {
   }
   assert.ok(!paths.some(path => path.startsWith("src/") || path.startsWith("tests/")));
   writeFileSync(join(directory, "package.json"), JSON.stringify({ type: "module", private: true }));
+  cpSync(resolve("node_modules"), join(directory, "node_modules"), { recursive: true });
   execFileSync(process.execPath, [npm, "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false", join(directory, report.filename)], { cwd: directory, stdio: "pipe" });
   writeFileSync(join(directory, "consumer.mjs"), `
 import assert from 'node:assert/strict';
