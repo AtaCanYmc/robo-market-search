@@ -391,7 +391,7 @@ export const translations: Record<Language, Translations> = {
 
     // Search Tab
     searchTitle: "Elektronik Parça Arama",
-    searchSubtitle: "Robotistan, Robolink, Robo90, Direnç.net, Özdisan ve Motorobit mağazalarında eşzamanlı canlı arama.",
+    searchSubtitle: "Etkin mağazalarda ve mağaza eklentilerinde eşzamanlı canlı arama.",
     searchPlaceholder: "Parça adı veya kod girin (örn. ESP32, STM32, 5V Röle, OLED ekran)...",
     execute: "Ara",
     quickIndex: "Hızlı Arama:",
@@ -544,7 +544,7 @@ export const translations: Record<Language, Translations> = {
     cartStockUnknown: "Stok adedi mağaza tarafından bildirilmedi.",
     cartIncomplete: "Tüm satırları karşılayan sepet bulunamadı.",
     cartError: "Sepet hesaplanamadı. Tekrar deneyin.",
-    cartShippingError: "Varsayılan kargo kuralları görüntülenemedi. Kaydedilen ayarlar hesaplamada uygulanır.",
+    cartShippingError: "Kargo kuralları yüklenemedi. Hesaplamaya devam etmek için tekrar deneyin.",
     cartSubtitle: "Mağazaların ücretsiz kargo limitlerini analiz ederek en ucuz sepet kombinasyonunu bulun.",
     freightTitle: "Ücretsiz Kargo Limitleri & Ayarları",
     reset: "Sıfırla",
@@ -693,7 +693,7 @@ export const translations: Record<Language, Translations> = {
 
     // Search Tab
     searchTitle: "Electronic Component Search",
-    searchSubtitle: "Search live across Robotistan, Robolink, Robo90, Direnç.net, Özdisan, and Motorobit in parallel.",
+    searchSubtitle: "Search live across enabled stores and store plugins in parallel.",
     searchPlaceholder: "Search by component name or part number (e.g. ESP32, STM32, 5V Relay)...",
     execute: "Search",
     quickIndex: "Quick Search:",
@@ -846,7 +846,7 @@ export const translations: Record<Language, Translations> = {
     cartStockUnknown: "The store did not report the stock quantity.",
     cartIncomplete: "No cart covering every line was found.",
     cartError: "Could not calculate the cart. Try again.",
-    cartShippingError: "Could not display the default shipping rules. Saved settings still apply.",
+    cartShippingError: "Could not load shipping rules. Retry to continue calculating.",
     cartSubtitle: "Calculate the cheapest multi-store order combination considering free shipping thresholds.",
     freightTitle: "Free Shipping Thresholds & Settings",
     reset: "Reset",

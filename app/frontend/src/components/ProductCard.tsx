@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Check, ShoppingBag } from 'lucide-react';
+import { useProviders } from '../context/ProviderContext';
+import { productImageSource, providerLabel } from '../providers/catalog';
 import { Product } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { WatchButton } from './WatchButton';
@@ -12,25 +14,6 @@ interface ProductCardProps {
   watchQuery?: string;
   onAddToCart?: (product: Product) => void;
 }
-const STORES: Record<string, { name: string; domain: string }> = {
-  robotistan: { name: 'Robotistan', domain: 'https://www.robotistan.com' },
-  robolink: { name: 'Robolink', domain: 'https://www.robolinkmarket.com' },
-  robo90: { name: 'Robo90', domain: 'https://www.robo90.com' },
-  direncnet: { name: 'Direnç.net', domain: 'https://www.direnc.net' },
-  ozdisan: { name: 'Özdisan', domain: 'https://www.ozdisan.com' },
-  motorobit: { name: 'Motorobit', domain: 'https://www.motorobit.com' },
-};
-function imageSource(product: Product): string | null {
-  if (!product.image_url?.trim()) return null;
-  try {
-    const url = new URL(product.image_url.trim(), STORES[product.store.toLowerCase()]?.domain || product.url);
-    if (!['http:', 'https:'].includes(url.protocol)) return null;
-    url.protocol = 'https:';
-    return url.href;
-  } catch {
-    return null;
-  }
-}
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   isBestPrice = false,
@@ -40,7 +23,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const { t, lang } = useTheme();
   const [imageError, setImageError] = useState(false);
   const [added, setAdded] = useState(false);
-  const imageUrl = imageSource(product);
+  const { stores } = useProviders();
+  const imageUrl = productImageSource(product, stores);
   useEffect(() => setImageError(false), [imageUrl]);
   const title = (product.title || '').split('||')[0].trim();
   const available = confirmedInStock(product);
@@ -56,7 +40,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <article className="product-card">
       <div className="product-vendor">
-        <span>{STORES[product.store.toLowerCase()]?.name || product.store}</span>
+        <span>{providerLabel(stores, product.store)}</span>
         <span className="product-stock">{stock}</span>
       </div>
       <div className="product-image">

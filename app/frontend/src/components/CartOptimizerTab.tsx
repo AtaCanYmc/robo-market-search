@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Calculator, Download, Loader2, Plus, RotateCcw, Sliders, Trash2 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
+import { useProviders } from '../context/ProviderContext';
+import { activeShippingOverrides, providerLabel, readShippingOverrides } from '../providers/catalog';
 import { CART_MAX_LINES, CART_MAX_QUANTITY, CART_MAX_QUERY_LENGTH } from '../cart/bom';
 import { buildCartCsv, recommendedGroups } from '../cart/export';
 import { downloadCsv } from '../cart/csv';
@@ -19,15 +21,6 @@ import { PurchaseDeliveries, RegisterPurchase } from './PurchaseDeliveries';
 import { AlternativeButton } from './AlternativeButton';
 import type { OptimizationResponse, ShippingRule } from '../types';
 
-const stores = {
-  robotistan: 'Robotistan',
-  robolink: 'Robolink',
-  robo90: 'Robo90',
-  direncnet: 'Direnç.net',
-  ozdisan: 'Özdisan',
-  motorobit: 'Motorobit',
-};
-
 const shippingKey = 'ROBO_CART_SHIPPING_OVERRIDES';
 const panelClass = 'min-w-0 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#131822]';
 const inputClass = 'min-w-0 rounded border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-[#0B0F17]';
@@ -36,18 +29,7 @@ const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY
 
 function loadShippingOverrides(): Record<string, ShippingRule> {
   try {
-    const saved = localStorage.getItem(shippingKey);
-    const legacy = saved === null;
-    const values = JSON.parse(saved ?? localStorage.getItem('ROBO_SHIPPING_THRESHOLDS') ?? '{}');
-    const rules: Record<string, ShippingRule> = {};
-    for (const id of Object.keys(stores)) {
-      const rate = legacy ? values.shippingFee : values[id]?.flat_rate;
-      const minimum = legacy ? values[id] : values[id]?.free_shipping_min;
-      if (Number.isFinite(rate) && Number.isFinite(minimum) && rate >= 0 && minimum >= 0) {
-        rules[id] = { flat_rate: rate, free_shipping_min: minimum };
-      }
-    }
-    return rules;
+    return readShippingOverrides(localStorage.getItem(shippingKey), localStorage.getItem('ROBO_SHIPPING_THRESHOLDS'));
   } catch {
     return {};
   }
@@ -55,6 +37,7 @@ function loadShippingOverrides(): Record<string, ShippingRule> {
 
 export const CartOptimizerTab: React.FC = () => {
   const { t, lang } = useTheme();
+  const { stores } = useProviders();
   const [items, setItems] = useState<CartRow[]>([
     { id: 'sample-esp32', query: 'ESP32-WROOM', quantity: 1 },
     { id: 'sample-relay', query: '5V Çift Kanal Röle Kartı', quantity: 1 },
@@ -68,6 +51,8 @@ export const CartOptimizerTab: React.FC = () => {
   const [defaults, setDefaults] = useState<Record<string, ShippingRule> | null>(null);
   const [overrides, setOverrides] = useState(loadShippingOverrides);
   const [shippingError, setShippingError] = useState(false);
+  const [shippingLoading, setShippingLoading] = useState(true);
+  const [shippingRevision, setShippingRevision] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [inventoryState, setInventoryState] = useState<InventoryState>({ entries: [], deliveries: [], movements: [] });
   const inventory = inventoryState.entries;
@@ -137,13 +122,16 @@ export const CartOptimizerTab: React.FC = () => {
 
   useEffect(() => {
     let active = true;
+    setShippingLoading(true);
     api.getCartShipping().then((rules) => {
-      if (active) setDefaults(rules);
+      if (active) { setDefaults(rules); setShippingError(false); }
     }).catch(() => {
       if (active) setShippingError(true);
+    }).finally(() => {
+      if (active) setShippingLoading(false);
     });
     return () => { active = false; };
-  }, []);
+  }, [stores, shippingRevision]);
 
   const saveOverrides = (rules: Record<string, ShippingRule>) => {
     setOverrides(rules);
@@ -167,7 +155,7 @@ export const CartOptimizerTab: React.FC = () => {
   };
 
   const optimize = async (rows: CartRow[]) => {
-    if (optimizationPending.current || !validBomRows(rows)) return;
+    if (optimizationPending.current || !validBomRows(rows) || shippingLoading || shippingError || !defaults) return;
     const missing = allocateInventory(rows, inventory).purchases;
     const revision = inventoryRevision.current;
     setError(false);
@@ -179,7 +167,7 @@ export const CartOptimizerTab: React.FC = () => {
     try {
       const response = await api.optimizeCart({
         items: cartRequestItems(missing),
-        shipping_overrides: overrides,
+        shipping_overrides: activeShippingOverrides(overrides, defaults),
       });
       if (revision === inventoryRevision.current) setResult(response);
     } catch {
@@ -220,10 +208,14 @@ export const CartOptimizerTab: React.FC = () => {
             </button>
           </div>
         </div>
-        {shippingError && <p role="status" className="mt-2">{t('cartShippingError')}</p>}
+        {shippingLoading && <p role="status" className="mt-2 text-sm">{lang === 'tr' ? 'Kargo kuralları yükleniyor…' : 'Loading shipping rules…'}</p>}
+        {shippingError && !shippingLoading && <p role="status" className="mt-2 text-sm">{t('cartShippingError')}{' '}
+          <button type="button" className="underline" onClick={() => setShippingRevision(value => value + 1)}>{lang === 'tr' ? 'Kargo kurallarını tekrar yükle' : 'Retry shipping rules'}</button>
+        </p>}
         {showSettings && defaults && (
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {Object.entries(stores).map(([id, name]) => {
+            {Object.keys(defaults).map((id) => {
+              const name = providerLabel(stores, id);
               const rule = overrides[id] ?? defaults[id];
               if (!rule) return null;
               return (
@@ -334,7 +326,7 @@ export const CartOptimizerTab: React.FC = () => {
             ))}
           </ol>
 
-          <button type="button" className={buttonClass} onClick={() => void optimize(items)} disabled={!canOptimize || loading || fullyCovered}>
+          <button type="button" className={buttonClass} onClick={() => void optimize(items)} disabled={!canOptimize || loading || fullyCovered || shippingLoading || shippingError || !defaults}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Calculator className="h-4 w-4" aria-hidden="true" />}
             {t('optimizeCart')}
           </button>
@@ -379,7 +371,7 @@ export const CartOptimizerTab: React.FC = () => {
               <p>{t('optimalCost')} <strong className="ml-1 text-base">{money.format(result.total_cost)}</strong></p>
               {recommendedGroups(result).map((group) => (
                 <div key={group.store} className="space-y-2 rounded bg-slate-50 p-3 dark:bg-[#0B0F17]">
-                  <h3 className="font-semibold">{stores[group.store.toLowerCase() as keyof typeof stores] ?? group.store}</h3>
+                  <h3 className="font-semibold">{providerLabel(stores, group.store)}</h3>
                   <ul className="space-y-2">
                     {group.items.map(({ product, line_index, query, quantity, price }) => product && (
                       <li key={line_index}>

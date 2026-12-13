@@ -9,6 +9,7 @@ import { AgentTab } from './components/AgentTab';
 import { ProviderHealthTab } from './components/ProviderHealthTab';
 import { WatchlistTab } from './components/WatchlistTab';
 import { ServerStatusModal } from './components/ServerStatusModal';
+import { ProviderCatalogProvider } from './context/ProviderContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { api, watchApi } from './services/api';
 import type { WatchNotification } from './types';
@@ -86,6 +87,7 @@ const MainContent: React.FC = () => {
     const timeout = window.setTimeout(() => controller.abort(), 10000);
     try {
       await api.checkHealth(controller.signal);
+      if (previousHealth.current !== true) window.dispatchEvent(new Event('robo:api-online'));
       previousHealth.current = true;
       setApiOnline(true);
     } catch {
@@ -212,7 +214,7 @@ const MainContent: React.FC = () => {
 };
 export const App: React.FC = () => (
   <ThemeProvider>
-    <MainContent />
+    <ProviderCatalogProvider><MainContent /></ProviderCatalogProvider>
   </ThemeProvider>
 );
 export default App;

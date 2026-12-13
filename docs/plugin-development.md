@@ -147,6 +147,10 @@ Bu komut yerleşik sağlayıcıları da kullanır; izole çevrimdışı deneme i
 
 `BaseStore`, modeller, registry ve yükleme yardımcıları çekirdek SDK'dadır. AI veya FastAPI gerektirmez. `STORE_NAMES` ve `SHIPPING_DEFAULTS` eski uyumluluk snapshot'larıdır; yeni dinamik entegrasyon için registry ve `shipping_defaults()` kullanın. Yeni CLI bayrağı üretimi, hot-install/reload, entry-point üzerinden factory/instance alma ve process izolasyonu bu sözleşmeye dahil değildir.
 
+## Uygulama entegrasyonu
+
+Tauri/React uygulaması etkin API kataloğunu arama, ürün kartları, mağaza sağlık ekranı ve kargo ayarları için ortak kullanır. Kargo kuralı olmayan sağlayıcılar kargo ayarlarında gösterilmez. Sağlık ekranından liste yenilenebilir; yeni Python paketleri backend yeniden başlatıldığında yüklenir. Dondurulmuş Tauri sidecar için plugin build sırasında `scripts/build_sidecar.py --store-plugin NAME` ile açıkça dahil edilmelidir; runtime seçimi ayrıca gereklidir. [Uygulama kurulumu ve sınırları](../app/README.md#mağaza-eklentileri)
+
 ## Test ve CI
 
 Eklenti paketinizde başarılı, boş, bozuk ve kısmi yanıtlar için temizlenmiş HTML/JSON fixture testleri yazın. Ağ gerektirmeyen örnek: [paket verisi](../examples/store-plugin/src/robo_example_store/data/products.json).

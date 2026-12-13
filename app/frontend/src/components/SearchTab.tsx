@@ -23,35 +23,17 @@ import { WatchButton } from './WatchButton';
 import { AlternativeButton } from './AlternativeButton';
 import { Product } from '../types';
 import { api } from '../services/api';
+import { useProviders } from '../context/ProviderContext';
 import { priceCurrency, compareOfferPrices, lowestComparablePrice, confirmedInStock } from '../search/prices';
 import { useTheme } from '../context/ThemeContext';
 
-const STORES_LIST = [
-  { id: 'robotistan', name: 'Robotistan', dotColor: 'bg-rose-500' },
-  { id: 'robolink', name: 'Robolink', dotColor: 'bg-sky-500' },
-  { id: 'robo90', name: 'Robo90', dotColor: 'bg-teal-500' },
-  { id: 'direncnet', name: 'Direnç.net', dotColor: 'bg-orange-500' },
-  { id: 'ozdisan', name: 'Özdisan', dotColor: 'bg-blue-600' },
-  { id: 'motorobit', name: 'Motorobit', dotColor: 'bg-amber-500' },
-];
-
 export const SearchTab: React.FC = () => {
   const { t, lang } = useTheme();
-  const [stores, setStores] = useState(STORES_LIST);
-  const selectionTouched = useRef(false);
+  const { stores, failed: catalogFailed, refresh: refreshProviders } = useProviders();
+  const [allStores, setAllStores] = useState(true);
   useEffect(() => {
-    let active = true;
-    api.getProviders().then(({ providers }) => {
-      if (!active) return;
-      const discovered = providers.map((provider) => ({
-        id: provider.name, name: provider.display_name,
-        dotColor: STORES_LIST.find((store) => store.id === provider.name)?.dotColor ?? 'bg-slate-500',
-      }));
-      setStores(discovered);
-      setSelectedStores(previous => selectionTouched.current ? previous.filter(id => discovered.some(store => store.id === id)) : discovered.map(store => store.id));
-    }).catch(() => { /* Keep the built-in list while metadata is unavailable. */ });
-    return () => { active = false; };
-  }, []);
+    setSelectedStores(previous => allStores ? stores.map(store => store.id) : previous.filter(id => stores.some(store => store.id === id)));
+  }, [stores, allStores]);
   const stockLabel = (product: Product) => {
     if (product.stock_status === 'preorder') return t('stockPreorder');
     if (product.stock_status === 'unknown' || product.stock_confirmed === false) return t('stockUnknown');
@@ -66,14 +48,7 @@ export const SearchTab: React.FC = () => {
   const [sortBy, setSortBy] = useState<'price_asc' | 'price_desc' | 'name_asc'>('price_asc');
   const [stockOnly, setStockOnly] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
-  const [selectedStores, setSelectedStores] = useState<string[]>([
-    'robotistan',
-    'robolink',
-    'robo90',
-    'direncnet',
-    'ozdisan',
-    'motorobit',
-  ]);
+  const [selectedStores, setSelectedStores] = useState<string[]>(stores.map(store => store.id));
 
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
@@ -163,19 +138,19 @@ export const SearchTab: React.FC = () => {
   }, [showExportMenu]);
 
   const toggleStore = (storeId: string) => {
-    selectionTouched.current = true;
+    setAllStores(false);
     setSelectedStores((prev) =>
       prev.includes(storeId) ? prev.filter((s) => s !== storeId) : [...prev, storeId]
     );
   };
 
   const selectAllStores = () => {
-    selectionTouched.current = true;
+    setAllStores(true);
     setSelectedStores(stores.map((s) => s.id));
   };
 
   const clearStores = () => {
-    selectionTouched.current = true;
+    setAllStores(false);
     setSelectedStores([]);
   };
 
@@ -193,7 +168,7 @@ export const SearchTab: React.FC = () => {
   const filteredProducts = useMemo(() => {
     let list = products.filter((p) => {
       const pStore = (p.store || '').toLowerCase();
-      if (!selectedStores.includes(pStore)) {
+      if (!allStores && !selectedStores.includes(pStore)) {
         return false;
       }
       if (stockOnly && !confirmedInStock(p)) {
@@ -211,7 +186,7 @@ export const SearchTab: React.FC = () => {
     }
 
     return list;
-  }, [products, selectedStores, stockOnly, sortBy]);
+  }, [products, allStores, selectedStores, stockOnly, sortBy]);
 
   // Best Price calculation
   const bestPrice = useMemo(() => {
@@ -393,6 +368,10 @@ export const SearchTab: React.FC = () => {
             </div>
           </div>
 
+          {catalogFailed && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">
+            {lang === 'tr' ? 'Mağaza listesi güncellenemedi.' : 'The store list could not be refreshed.'}{' '}
+            <button type="button" onClick={refreshProviders} className="underline">{lang === 'tr' ? 'Tekrar dene' : 'Retry'}</button>
+          </p>}
           {/* Store Toggle Chips */}
           <div className="flex items-center gap-2 flex-wrap">
             {stores.map((s) => {
@@ -411,7 +390,7 @@ export const SearchTab: React.FC = () => {
                   }`}
                 >
                   {checked ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <span className="w-3.5 h-3.5 border border-slate-400" aria-hidden="true" />}
-                  <span>{s.name}</span>
+                  <span>{s.display_name}</span>
                   {searched && (
                     <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-white/80 dark:bg-slate-800/80 font-mono text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700/60">
                       {count}
@@ -639,7 +618,7 @@ export const SearchTab: React.FC = () => {
                         <td className="py-3 px-3 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                             <span className={`w-1.5 h-1.5 rounded-full ${storeObj?.dotColor || 'bg-slate-400'}`} />
-                            {storeObj?.name || product.store}
+                            {storeObj?.display_name || product.store}
                           </span>
                         </td>
                         <td className="py-3 px-3 text-center whitespace-nowrap">

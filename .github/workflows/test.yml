@@ -121,5 +121,6 @@ jobs:
           cache: npm
           cache-dependency-path: app/frontend/package-lock.json
       - run: npm ci
-      - run: npm test
+      - name: Test frontend including plugin catalog and shipping
+        run: npm test
       - run: npm run build

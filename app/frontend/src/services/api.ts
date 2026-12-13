@@ -81,8 +81,8 @@ export const api = {
     body: JSON.stringify({ identifier, supply_v, required_quantity }),
   }),
 
-  getProviders: async (): Promise<ProviderListResponse> => {
-    return fetchJSON<ProviderListResponse>('/providers');
+  getProviders: async (signal?: AbortSignal): Promise<ProviderListResponse> => {
+    return fetchJSON<ProviderListResponse>('/providers', { signal });
   },
 
   searchProvider: async (provider: string, query: string, limit?: number): Promise<SearchResponse> => {

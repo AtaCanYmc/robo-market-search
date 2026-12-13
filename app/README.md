@@ -135,6 +135,29 @@ FastAPI REST API `app/backend/Dockerfile` veya `app/docker-compose.yml` yapılan
 - **Docker Compose**: `docker compose up -d`
 - **Healthcheck Endpoint**: `/health`
 
+## Mağaza eklentileri
+
+Uygulama, etkin sağlayıcıları API'nin `/api/v1/providers` kataloğundan alır. Plugin adları arama filtrelerinde, ürün kartlarında, tablo ve sağlık ekranında kullanılır. Sepetteki kargo ayarları `/api/v1/optimize/shipping` yanıtından üretilir; kargo metadata'sı olmayan bir plugin için ücretsiz kargo varsayılmaz. Kargo kuralları yüklenemezse hesaplama bekletilir ve tekrar yükleme seçeneği gösterilir. Plugin kargo değişiklikleri yerel profilde saklanır; kaldırılan sağlayıcıların eski ayarları optimizasyon isteğine eklenmez.
+
+Python backend ortamına güvenilen plugin paketini kurun ve backend'i açık seçim listesiyle başlatın. Örnek plugin çevrimdışı fixture ürünleri döndürür:
+
+```sh
+uv pip install --python .venv/bin/python ./examples/store-plugin
+ROBO_STORE_PLUGINS=examplecomponents .venv/bin/robo-api
+```
+
+Komutları depo kökünden çalıştırın. API `.env` dosyasındaki `ROBO_STORE_PLUGINS=examplecomponents` ayarını da okur. Başlangıçta yükleme yapıldığı için seçim değişikliğinden sonra backend'i yeniden başlatın. Sağlık ekranındaki **Mağaza listesini yenile** düğmesi kataloğu tekrar okur; uygulama odağa geldiğinde ve API yeniden bağlandığında da katalog yenilenir. UI üzerinden Python paketi kurma veya kod yükleme yapılmaz. [Plugin sözleşmesi](../docs/plugin-development.md)
+
+### Tauri sidecar paketleme
+
+Dondurulmuş sidecar, başka bir Python ortamına sonradan kurulan paketleri kendiliğinden kullanmaz. Özel masaüstü dağıtımı için plugin'i build ortamına kurup kodunu, verisini ve dağıtım metadata'sını binary'ye dahil edin:
+
+```sh
+.venv/bin/python scripts/build_sidecar.py --store-plugin examplecomponents
+```
+
+Birden fazla plugin için `--store-plugin` tekrarlanabilir. Seçili paket eksik veya sözleşmesi uyumsuzsa build başlamadan hata verir. Parametre verilmezse standart altı mağazalı build korunur. Paketleme tek başına etkinleştirmez; sidecar sürecine de `ROBO_STORE_PLUGINS` ayarı verilmelidir. Standart release işi harici plugin eklemez. Ek native bağımlılığı olan pluginler hedef işletim sisteminde ayrıca doğrulanmalıdır.
+
 ## Veri ve doğrulama sınırları
 
 BOM projeleri, envanter, teslimatlar ve iadeler tarayıcı profilinde tutulur. Takip listesi anahtarı da istemcidedir; teklif geçmişi ve bildirimler sunucudaki SQLite veritabanındadır. Tarayıcı verisini silmekle sunucu verisini silmek aynı işlem değildir.
@@ -147,6 +170,8 @@ npm ci
 npm test
 npm run build
 ```
+
+Plugin katalog/kargo birim testleri `npm test` kapsamındadır. Playwright kurulu bir test ortamında, çalışan Vite sunucusuna karşı `node tests/plugins-browser.cjs` ile çevrimdışı UI regresyonu çalıştırılabilir. `APP_TEST_URL`, `PLAYWRIGHT_MODULE` ve `CHROME_PATH` ortam değişkenleri test sunucusu ve tarayıcıyı seçer. Test; ilk katalog hatasında plugin sonuçlarının korunmasını, filtre seçimini, görselleri, kargo ayarlarını ve yenileme sonrası kaldırılan pluginleri denetler.
 
 Tauri geliştirmesi ayrıca Rust, işletim sisteminin Tauri derleme gereksinimleri ve sidecar ister. `src-tauri/tauri.conf.json` ile `scripts/build_sidecar.py` derleme kaynaklarıdır. [Linux bağımlılık takibi](../docs/desktop-security.md)
 

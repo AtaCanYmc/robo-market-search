@@ -5,6 +5,7 @@ Compiles app/backend/main.py with PyInstaller and places the target binary
 into app/frontend/src-tauri/binaries/robo-backend-<triple>[.exe].
 """
 
+import argparse
 import os
 from pathlib import Path
 import platform
@@ -35,7 +36,32 @@ def get_target_triple() -> str:
         raise RuntimeError(f"Unsupported system: {system}")
 
 
-def build_sidecar() -> None:
+def plugin_collection_args(names: list[str]) -> list[str]:
+    """Include explicitly selected installed plugins and entry-point metadata."""
+    if not names:
+        return []
+    from robo_market_search.providers import StoreRegistry, discover_store_plugins, load_store_plugins
+
+    load_store_plugins(names, registry=StoreRegistry())
+    selected = {name.strip().lower() for name in names}
+    entries = [entry for entry in discover_store_plugins() if entry.name in selected]
+    modules = set()
+    distributions = set()
+    for entry in entries:
+        if not entry.distribution:
+            raise ValueError(f"Plugin '{entry.name}' has no distribution metadata")
+        modules.add(entry.value.split(":", 1)[0].split(".", 1)[0])
+        distributions.add(entry.distribution)
+    args = []
+    for module in sorted(modules):
+        args.extend(["--collect-all", module])
+    for distribution in sorted(distributions):
+        args.extend(["--copy-metadata", distribution])
+    return args
+
+
+def build_sidecar(plugin_names: list[str] | None = None) -> None:
+    plugin_args = plugin_collection_args(plugin_names or [])
     triple = get_target_triple()
     is_windows = platform.system().lower() == "windows"
     ext = ".exe" if is_windows else ""
@@ -93,6 +119,7 @@ def build_sidecar() -> None:
         "curl_cffi",
         "--copy-metadata",
         "robo_market_search",
+        *plugin_args,
         str(ENTRYPOINT),
     ]
 
@@ -122,4 +149,12 @@ def build_sidecar() -> None:
 
 
 if __name__ == "__main__":
-    build_sidecar()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--store-plugin",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="Bundle a trusted installed store plugin; repeat for multiple plugins. Runtime enabling remains explicit.",
+    )
+    build_sidecar(parser.parse_args().store_plugin)
