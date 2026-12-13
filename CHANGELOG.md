@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.16.0](https://github.com/AtaCanYmc/robo-market-search/compare/v1.15.0...v1.16.0) (2026-12-13)
+
+
+### ✨ Features
+
+* **sdk:** bump package versions and enhance version consistency checks ([3d0048e](https://github.com/AtaCanYmc/robo-market-search/commit/3d0048ed58e3a384d1c85334a246f2704f9f153f))
+
 ## [1.15.0](https://github.com/AtaCanYmc/robo-market-search/compare/v1.14.0...v1.15.0) (2026-12-13)
 
 

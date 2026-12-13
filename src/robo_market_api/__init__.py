@@ -10,4 +10,4 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("robo-market-search")
 except PackageNotFoundError:
-    __version__ = "1.15.0"  # x-release-please-version
+    __version__ = "1.16.0"  # x-release-please-version
