@@ -80,14 +80,19 @@ Enhanced user workspace workflows, EDA integrations, and LLM agent capabilities:
 
 Checkpoint dilimi SDK ve CLI için tamamlandı. JSON/SSE sunucu işlerini kalıcı olarak sürdürme bu sözleşmeye dahil değildir. Kural motoru ve katalog genişletmesi tamamlandı. PDF/OCR ve ortogonal görsel bağlantı çıkarımı da tanımlı sınırlarıyla tamamlandı. Bu kapanış; genel sembol tanıma, eğik/el çizimi şemalar, OCR hatalarının otomatik düzeltilmesi veya koşullu elektrik tablolarının otomatik garanti verisine dönüştürülmesi anlamına gelmez. [Metin çıkarımı testleri](../tests/test_datasheet_extraction.py) · [API/katalog entegrasyonu](../tests/test_engineering_api.py)
 
-#### P3. Global Ecosystem, Extended Platforms & Advanced Solvers
-Cross-platform SDKs, global marketplace integration, and multi-objective solvers:
+#### P3. Extended Platforms & Advanced Solvers
+Cross-platform SDKs, provider extensibility, and multi-objective solvers:
 - [ ] **[P3] TypeScript SDK**. *Integration*: Type-safe TypeScript/JavaScript client SDK generated from OpenAPI specs.
-- [ ] **[P3] Uluslararası sağlayıcılar**. *Integration*: Support for global electronic distributors (Mouser, DigiKey, LCSC, Farnell).
 - [ ] **[P3] Çok amaçlı Pareto optimizer**. *Optimizer*: Multi-objective Pareto frontier solver balancing price, shipping speed, and package consolidation.
 - [ ] **[P3] Harici provider SDK**. *Integration*: Third-party plugin SDK allowing community developers to write and register custom store scrapers.
 
 ---
+
+## Uzun vadede değerlendirilebilecek fikirler
+
+Aşağıdaki fikirler için şu anda geliştirme planı veya takvim bulunmuyor.
+
+- **Uluslararası sağlayıcılar**. Mouser, DigiKey, LCSC ve Farnell gibi küresel elektronik distribütörleriyle entegrasyon, ileride ihtiyaç oluşursa yeniden değerlendirilebilir.
 
 ## Planning and release
 
