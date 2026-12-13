@@ -21,7 +21,7 @@ Kanıtlar: `python website/tests/test_seo.py` ile 8 kontrol; `website/tests/brow
 - R-34 PASS: tanıtım sitesi tasarım yönüne göre tek açık tema; çalışmayan tema seçici eklenmedi.
 - R-35 PASS: yerel site çalıştırıldı; yeni anchor, iki açıklama ve üç rehber bağlantısı tarayıcı regresyonunda etkinleştirildi.
 - R-36 PASS: güvenlik/performans garantisi yok; sandbox olmadığı ve örneğin test verisi kullandığı açıkça yazıyor.
-- R-37 PASS: mevcut DESIGN yönü ve 3/3/2 dilleri geliştirme öncesinde uygulandı.
+- R-37 PASS: mevcut DESIGN yönü ve 3/3/2 düzeyleri geliştirme öncesinde uygulandı.
 - R-38 PASS: `BaseStore`, entry point, ortam ayarı ve build parametresi gerçek kaynaklarla eşleşiyor; fixture niteliği görünür.
 - R-39 PASS: native bağlantı/summary, mevcut focus/hover stilleri, Türkçe belge dili ve azaltılmış hareket davranışı korundu; tarayıcı kontrolleri geçti.
 - R-40 PASS: bölüm yeni medya veya üçüncü taraf script yüklemiyor; mevcut hero boyutları/önceliği SEO testinde doğrulandı. Ölçülmemiş hız puanı raporlanmadı.

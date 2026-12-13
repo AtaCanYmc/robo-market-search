@@ -11,20 +11,20 @@ uv pip install --python .venv/bin/python --no-deps ./examples/store-plugin
 PYINSTALLER_CONFIG_DIR=/tmp/robo-native-pyinstaller .venv/bin/python scripts/build_sidecar.py --store-plugin examplecomponents
 cd app/frontend
 npm ci
-npm run tauri -- build --bundles app,dmg --ci
+VITE_API_URL=http://127.0.0.1:8000 npm run tauri -- build --bundles app,dmg --ci --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
 ```
 
 Yerel standart çıktı `app/frontend/src-tauri/target/release/bundle/macos/RoboMarketSearch.app`, disk görüntüsü `app/frontend/src-tauri/target/release/bundle/dmg/RoboMarketSearch_1.13.0_aarch64.dmg` konumundadır. Dosya adındaki sürüm build sırasında release-please tarafından yönetilen mevcut sürümden alınır; sürüm elle artırılmadı. Bunlar yerel build çıktılarıdır; GitHub Release'e yüklenmedi ve Apple notarization uygulanmadı.
 
-Uygulama başlatılırken plugin seçimini sidecar'ın ortamına aktarın. Depo kökünden macOS örneği:
+Son `.app` paketi yerel ad-hoc imzalıdır; `codesign --verify --deep --strict` kontrolünden geçti. DMG, `hdiutil verify` ile doğrulandı. Noter onayı olmaması nedeniyle bunlar bir Apple Developer ID dağıtımının yerini tutmaz.
 
 Bu yerel DMG'nin SHA-256 değeri:
 
 ```text
-e5ab59b64ae989980558b1d8c0116301703f9df3a1a3580ead2feb8d174d2abf
+58261f5e10e6eb4264ec4bfb391a514a4283df093f02bdf521ddf9632b39aed3
 ```
 
-Plugin etkin başlatma:
+Plugin etkin başlatma için seçimi sidecar'ın ortamına aktarın. Depo kökünden macOS örneği:
 
 ```sh
 HOST=127.0.0.1 ROBO_STORE_PLUGINS=examplecomponents \
