@@ -2,8 +2,30 @@
   "name": "@robo-market-search/sdk",
   "version": "0.1.0",
   "description": "OpenAPI-generated TypeScript types and HTTP client for Robo Market Search",
+  "author": "Ata Can <atacanymc@gmail.com>",
   "type": "module",
+  "sideEffects": false,
   "license": "Apache-2.0",
+  "homepage": "https://github.com/AtaCanYmc/robo-market-search/tree/main/sdks/typescript#readme",
+  "bugs": {
+    "url": "https://github.com/AtaCanYmc/robo-market-search/issues"
+  },
+  "keywords": [
+    "robo-market-search",
+    "robotics",
+    "electronics",
+    "bom",
+    "sdk",
+    "typescript",
+    "openapi",
+    "turkey",
+    "robotistan",
+    "robolink",
+    "robo90",
+    "direncnet",
+    "ozdisan",
+    "motorobit"
+  ],
   "publishConfig": {
     "access": "public"
   },
@@ -38,7 +60,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/AtaCanYmc/robo-market-search.git",
+    "url": "git+https://github.com/AtaCanYmc/robo-market-search.git",
     "directory": "sdks/typescript"
   },
   "dependencies": {

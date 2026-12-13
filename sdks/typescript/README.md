@@ -1,98 +1,220 @@
-# Robo Market Search TypeScript SDK
+# @robo-market-search/sdk
 
-FastAPI OpenAPI sözleşmesinden üretilen TypeScript tipleri ve `fetch` tabanlı HTTP istemcisi. Standart API'nin 28 işlemini kapsar: arama, sağlayıcı/plugin metadata'sı, sepet, ajan, mühendislik, takip listesi ve sağlık. Python çekirdeğine JavaScript bağımlılığı eklemez.
+[![npm version](https://img.shields.io/npm/v/@robo-market-search/sdk.svg)](https://www.npmjs.com/package/@robo-market-search/sdk)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/AtaCanYmc/robo-market-search/blob/main/LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](https://nodejs.org/)
+[![CI](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/test.yml/badge.svg)](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/test.yml)
 
-Paket adı `@robo-market-search/sdk`, bağımsız sürümü `0.1.0`'dır. Python sürümünü veya Release Please dosyalarını değiştirmez; npm'e [Trusted Publishing](../../.github/workflows/publish-typescript-sdk.yml) ile yayımlanır. Node.js 22+ ve modern tarayıcı/bundler ortamları hedeflenir; çıktı ESM JavaScript ve `.d.ts` dosyalarıdır. CommonJS çıktısı üretilmez.
+[Robo Market Search](https://github.com/AtaCanYmc/robo-market-search) FastAPI OpenAPI sözleşmesinden üretilen TypeScript tipleri ve `openapi-fetch` tabanlı HTTP istemcisi.
 
-## Yerel kurulum
+Standart REST API'nin **28 işlemini** tam tip güvenliğiyle kapsar: 6 Türk elektronik/robotik mağazasında arama (Robolink, Robotistan, Robo90, Direnç.net, Özdisan, Motorobit), harici mağaza eklentileri, kargo dahil sepet optimizasyonu, BYOK donanım ajanı ve SSE akışı, teklif takip listesi (watchlist) ile deterministik mühendislik/belge doğrulama uç noktaları.
 
-Depo kökünde Python API geliştirme ortamı hazırken:
+Paket yalnızca ESM JavaScript, `.d.ts` bildirimleri ve OpenAPI şema snapshot'ı içerir; kullanım için Python veya kod üreticisi gerekmez, çalışan bir Robo Market Search REST API sunucusu gerekir.
 
-```sh
-.venv/bin/python scripts/export_openapi.py
-cd sdks/typescript
-npm ci
-npm run generate
-npm test
-npm pack --pack-destination /tmp
+## İçindekiler
+
+- [Kurulum ve Gereksinimler](#kurulum-ve-gereksinimler)
+- [Hızlı Başlangıç](#hızlı-başlangıç)
+- [Paket Dışa Aktarımları (Exports)](#paket-dışa-aktarımları-exports)
+- [API Kapsamı (28 İşlem)](#api-kapsamı-28-i̇şlem)
+- [Kullanım Örnekleri](#kullanım-örnekleri)
+  - [Tekli ve toplu arama](#tekli-ve-toplu-arama)
+  - [Hata yönetimi, iptal ve middleware](#hata-yönetimi-iptal-ve-middleware)
+  - [Sağlayıcılar, harici eklentiler ve mağaza sağlığı](#sağlayıcılar-harici-eklentiler-ve-mağaza-sağlığı)
+  - [Sepet optimizasyonu ve kargo kuralları](#sepet-optimizasyonu-ve-kargo-kuralları)
+  - [Donanım ajanı, BYOK ve SSE akışı](#donanım-ajanı-byok-ve-sse-akışı)
+  - [Teklif takip listesi (Watchlist)](#teklif-takip-listesi-watchlist)
+  - [Mühendislik ve belge uç noktaları](#mühendislik-ve-belge-uç-noktaları)
+- [Güvenlik, BYOK ve Tarayıcı Notları](#güvenlik-byok-ve-tarayıcı-notları)
+- [Yerel Geliştirme, Şema Üretimi ve Doğrulama](#yerel-geliştirme-şema-üretimi-ve-doğrulama)
+- [npm'e Yayınlama (Trusted Publishing)](#npme-yayınlama-trusted-publishing)
+- [Lisans](#lisans)
+
+## Kurulum ve Gereksinimler
+
+```bash
+npm install @robo-market-search/sdk
+# veya
+pnpm add @robo-market-search/sdk
+yarn add @robo-market-search/sdk
+bun add @robo-market-search/sdk
 ```
 
-Başka bir JavaScript/TypeScript projesinde:
+- **Çalışma zamanı**: Node.js `>=22` (yerleşik `fetch`) veya modern tarayıcı/bundler ortamı.
+- **Modül biçimi**: Yalnızca ESM (`"type": "module"`). CommonJS (`require`) çıktısı üretilmez.
+- **API sunucusu**: Çalışan bir `robo-api` örneği (ör. `http://127.0.0.1:8000` veya Docker Compose). Sunucunun varsayılan ön eki `/api/v1`'dir; farklı bir `API_V1_PREFIX` kullanıyorsanız şemayı o sunucudan yeniden üretmeniz gerekir.
+- **Tarayıcı kullanımı**: API sunucusundaki `CORS_ORIGINS` ayarı tarayıcı origin'inize izin vermelidir.
 
-```sh
-npm install /tmp/robo-market-search-sdk-0.1.0.tgz
+## Hızlı Başlangıç
+
+```ts
+import { createRoboMarketClient } from "@robo-market-search/sdk";
+
+const client = createRoboMarketClient({
+  baseUrl: "http://127.0.0.1:8000",
+});
+
+// 1. Sunucu sağlık kontrolü
+const health = await client.GET("/health");
+console.log(health.data);
+
+// 2. 6 mağazada paralel ürün arama
+const { data, error, response } = await client.POST("/api/v1/search", {
+  body: {
+    query: "ESP32-WROOM",
+    limit: 5,
+    use_cache: true,
+  },
+});
+
+if (error) {
+  console.error(response.status, error.message);
+} else {
+  for (const product of data.products ?? []) {
+    console.log(product.store, product.title, product.price);
+  }
+}
 ```
 
-Paket kullanılırken Python veya bir kod üreticisi gerekmez; çalışan REST API gerekir. Tarball, derlenmiş istemciyi, tipleri, OpenAPI snapshot'ını ve lisansı içerir. CORS ayarı tarayıcıdan erişime izin vermelidir. Sunucunun varsayılan sözleşmesi `/api/v1`'dir; farklı `API_V1_PREFIX` kullanılıyorsa o sözleşmeden yeniden tip üretilmelidir.
+> `baseUrl`, API sunucusunun kökü veya reverse proxy ön ekidir. Sonuna `/api/v1` eklemeyin; üretilen yollar `/api/v1` ön ekini zaten içerir.
 
-## Arama ve hata yönetimi
+## Paket Dışa Aktarımları (Exports)
+
+| Giriş noktası | İçerik |
+| :--- | :--- |
+| `@robo-market-search/sdk` | `createRoboMarketClient`, `RoboMarketClient`, `RoboMarketClientOptions`, `Middleware`, `paths`, `components`, `operations` |
+| `@robo-market-search/sdk/schema` | Yalnızca OpenAPI'den üretilen TypeScript şema tipleri (`paths`, `components`, `operations`) |
+| `@robo-market-search/sdk/openapi.json` | Bu paketin üretildiği normalize edilmiş OpenAPI 3.x JSON snapshot'ı |
+
+## API Kapsamı (28 İşlem)
+
+| Kategori | Uç noktalar |
+| :--- | :--- |
+| **Sağlık** | `GET /health`, `GET /api/v1/health` |
+| **Arama** | `POST /api/v1/search`, `POST /api/v1/search/batch` |
+| **Sağlayıcılar** | `GET /api/v1/providers/`, `GET /api/v1/providers/health`, `POST /api/v1/providers/{provider}` |
+| **Sepet & Kargo** | `POST /api/v1/optimize`, `GET /api/v1/optimize/shipping` |
+| **Donanım Ajanı** | `POST /api/v1/agent/analyze`, `POST /api/v1/agent/bom`, `POST /api/v1/agent/bom/stream`, `POST /api/v1/agent/search`, `POST /api/v1/agent/optimize` |
+| **Takip Listesi (Watchlist)** | `GET /api/v1/watchlist/offers`, `POST /api/v1/watchlist/offers`, `PATCH /api/v1/watchlist/offers/{offer_id}`, `DELETE /api/v1/watchlist/offers/{offer_id}`, `GET /api/v1/watchlist/offers/{offer_id}/history`, `GET /api/v1/watchlist/notifications`, `POST /api/v1/watchlist/notifications/{notification_id}/read` |
+| **Mühendislik & Belgeler** | `POST /api/v1/alternatives`, `POST /api/v1/compatibility/check`, `POST /api/v1/datasheets/extract`, `POST /api/v1/datasheets/extract/pdf`, `POST /api/v1/documents/ocr`, `POST /api/v1/schematics/extract`, `POST /api/v1/schematics/review` |
+
+Tam REST API sözleşmesi için [API dokümantasyonuna](https://github.com/AtaCanYmc/robo-market-search/blob/main/docs/api.md) bakın.
+
+## Kullanım Örnekleri
+
+### Tekli ve toplu arama
+
+İstek gövdesindeki fazladan (şema dışı) alanları derleme zamanında yakalamak için `satisfies` kullanın:
 
 ```ts
 import { createRoboMarketClient } from "@robo-market-search/sdk";
 import type { components } from "@robo-market-search/sdk";
 
-const client = createRoboMarketClient({
-  baseUrl: "http://127.0.0.1:8000",
-});
+const client = createRoboMarketClient({ baseUrl: "http://127.0.0.1:8000" });
+
 const body = {
   query: "LM358N",
   limit: 5,
   use_cache: false,
 } satisfies components["schemas"]["SearchRequest"];
 
-const { data, error, response } = await client.POST("/api/v1/search", { body });
-if (error) {
-  console.error(response.status, error.message);
-} else {
-  console.log(data.products);
+const single = await client.POST("/api/v1/search", { body });
+
+const batch = await client.POST("/api/v1/search/batch", {
+  body: {
+    queries: ["ESP32", "DHT22", "0.96 OLED"],
+    limit: 3,
+  },
+});
+```
+
+### Hata yönetimi, iptal ve middleware
+
+- `2xx` yanıtları `{ data, response }`, `4xx`/`5xx` yanıtları `{ error, response }` olarak döner.
+- Boş `204` yanıtları JSON olarak ayrıştırılmaz.
+- Ağ hataları ve iptal (`AbortController`), promise rejection fırlatır.
+- HTTP `200` içinde dönen `success: false` durumları uygulama tarafından ayrıca kontrol edilmelidir.
+- İstemci otomatik retry yapmaz.
+
+```ts
+import { createRoboMarketClient, type Middleware } from "@robo-market-search/sdk";
+
+const client = createRoboMarketClient({ baseUrl: "http://127.0.0.1:8000" });
+
+// İsteğe bağlı middleware (ör. istek süre ölçümü veya özel başlık)
+const timingMiddleware: Middleware = {
+  async onRequest({ request }) {
+    return request;
+  },
+  async onResponse({ response }) {
+    return response;
+  },
+};
+client.use(timingMiddleware);
+
+// AbortController ile zaman aşımı / iptal
+const controller = new AbortController();
+const pending = client.POST("/api/v1/search", {
+  body: { query: "LM358N" },
+  signal: controller.signal,
+});
+controller.abort();
+
+try {
+  await pending;
+} catch (err) {
+  console.warn("İstek iptal edildi veya ağ hatası oluştu:", err);
 }
 ```
 
-`baseUrl`, API sunucusunun kökü veya reverse proxy prefix'idir. Sonuna `/api/v1` eklemeyin; üretilen yollar bunu zaten içerir. Payload içindeki `base_url` ise LLM sağlayıcısının adresidir ve backend kurallarına tabidir; SDK'nın `baseUrl` seçeneğiyle farklı amaçlara hizmet eder.
+### Sağlayıcılar, harici eklentiler ve mağaza sağlığı
 
-4xx/5xx yanıtları `{ error, response }`, 2xx yanıtları `{ data, response }` olarak döner. Boş 204 yanıtı JSON olarak ayrıştırılmaz. Ağ hataları ve iptal, promise rejection üretir. HTTP 200 içindeki `success: false` ayrıca uygulama tarafından ele alınmalıdır. İstemci otomatik retry yapmaz.
-
-JavaScript'te aynı import ve çağrılar kullanılabilir; tip açıklamaları zorunlu değildir. TypeScript'te yol, HTTP metodu, parametreler, alan tipleri ve yanıtlar şemadan çıkarılır. Ek literal alanlarını da denetlemek için yukarıdaki gibi `satisfies` kullanın. Sayısal limitler, UUID biçimi ve iş kuralları sunucuda doğrulanır; üretilen tipler runtime JSON doğrulaması yapmaz. OpenAPI'de serbest JSON olarak tanımlanan ajan verisi ve hata detayları `unknown` alanlar içerebilir.
-
-## Pluginler ve sepet
+Sağlayıcı anahtarları sabit bir TypeScript enum'una kilitlenmez; backend'de etkin olan harici mağaza eklentileri de aynı uç noktadan sorgulanabilir:
 
 ```ts
 const providers = await client.GET("/api/v1/providers/");
-const plugin = await client.POST("/api/v1/providers/{provider}", {
-  params: { path: { provider: "examplecomponents" } },
-  body: { query: "LM358N", limit: 1 },
-});
-const cart = await client.POST("/api/v1/optimize", {
-  body: { items: [{ query: "LM358N", quantity: 2 }] },
+const health = await client.GET("/api/v1/providers/health");
+
+const pluginSearch = await client.POST("/api/v1/providers/{provider}", {
+  params: { path: { provider: "robolink" } },
+  body: { query: "LM358N", limit: 3 },
 });
 ```
 
-Sağlayıcılar sabit bir TypeScript enum'una kilitlenmez; backend'de etkin pluginler katalogdan alınır. SDK plugin kurmaz veya yüklemez. [Backend plugin kurulumu](../../docs/plugin-development.md)
+Harici mağaza eklentisi kurulumu için [Eklenti Geliştirme Rehberi](https://github.com/AtaCanYmc/robo-market-search/blob/main/docs/plugin-development.md) sayfasına bakın.
 
-## BYOK, takip anahtarı ve iptal
+### Sepet optimizasyonu ve kargo kuralları
 
-`requestKey` ve `ownerUuid`, uygulamanızın çağrıya sağladığı değerlerdir. Aynı takip listesine erişmek için aynı UUID'yi tekrar kullanın.
+```ts
+const shippingRules = await client.GET("/api/v1/optimize/shipping");
+
+const cart = await client.POST("/api/v1/optimize", {
+  body: {
+    items: [
+      { query: "ESP32", quantity: 2 },
+      { query: "DHT22", quantity: 1 },
+    ],
+  },
+});
+```
+
+### Donanım ajanı, BYOK ve SSE akışı
+
+LLM anahtarlarını çağrı bazında BYOK başlıklarıyla geçin:
 
 ```ts
 await client.POST("/api/v1/agent/analyze", {
-  params: { header: { "X-Provider": "openai", "X-API-Key": requestKey } },
+  params: {
+    header: {
+      "X-Provider": "openai",
+      "X-API-Key": requestKey,
+    },
+  },
   body: { prompt: "WiFi destekli sıcaklık ölçümü" },
 });
-
-const owner = { params: { header: { "X-Watch-Key": ownerUuid } } };
-const offers = await client.GET("/api/v1/watchlist/offers", owner);
-
-const controller = new AbortController();
-const pending = client.POST("/api/v1/search", {
-  body: { query: "LM358N" }, signal: controller.signal,
-});
-controller.abort();
-try { await pending; } catch (error) { /* İptal veya ağ hatasını göster. */ }
 ```
 
-SDK anahtar üretmez, ortamdan anahtar okumaz ve tarayıcı depolamasına yazmaz. Paylaşılan istemcilerde kullanıcıya özel başlıkları çağrı bazında verin. BYOK, tüm API'ye erişim kimlik doğrulaması değildir; takip listesi ayrı `X-Watch-Key` UUID'si kullanır. [REST başlık sözleşmesi](../../docs/api.md#byok-headers)
-
-## SSE
+SSE akışı ham `ReadableStream<Uint8Array>` olarak döner. Ağ chunk'ları bir event veya JSON sınırı değildir; uygulama katmanı SSE event ayrıştırması yapmalıdır:
 
 ```ts
 const streamController = new AbortController();
@@ -101,7 +223,9 @@ const { data, error } = await client.POST("/api/v1/agent/bom/stream", {
   parseAs: "stream",
   signal: streamController.signal,
 });
+
 if (error) throw new Error(error.message);
+
 if (data) {
   const reader = data.getReader();
   const decoder = new TextDecoder();
@@ -118,39 +242,77 @@ if (data) {
 }
 ```
 
-SSE ham `ReadableStream` olarak döner. Ağ chunk'ları bir event veya JSON sınırı değildir; uygulama event ayrıştırması yapmalıdır. Akış başladıktan sonraki hata bir SSE event'i olabilir. Tipli SSE event payload kataloğu, parser ve otomatik yeniden bağlanma bu ilk paketin kapsamında değildir. `mock`, LLM çağrısını engeller; normal BOM akışının mağaza araması yapabileceğini unutmayın.
+### Teklif takip listesi (Watchlist)
 
-## Üretim ve doğrulama
+Takip listesi uç noktaları kullanıcıya özel `X-Watch-Key` UUID başlığı gerektirir; aynı takip listesine erişmek için aynı UUID'yi tekrar kullanın:
+
+```ts
+const owner = { params: { header: { "X-Watch-Key": ownerUuid } } };
+
+const offers = await client.GET("/api/v1/watchlist/offers", owner);
+const notifications = await client.GET("/api/v1/watchlist/notifications", owner);
+
+await client.DELETE("/api/v1/watchlist/offers/{offer_id}", {
+  params: {
+    path: { offer_id: 1 },
+    header: { "X-Watch-Key": ownerUuid },
+  },
+});
+```
+
+### Mühendislik ve belge uç noktaları
+
+```ts
+const alternatives = await client.POST("/api/v1/alternatives", {
+  body: { part_number: "74HC595" },
+});
+```
+
+## Güvenlik, BYOK ve Tarayıcı Notları
+
+- **Sıfır gizli anahtar saklama**: SDK anahtar üretmez, ortam değişkenlerinden anahtar okumaz ve `localStorage`/`sessionStorage` kullanmaz.
+- **Paylaşılan istemci güvenliği**: Birden fazla kullanıcıya hizmet veren bir sunucuda tek bir `client` örneği paylaşıyorsanız `X-API-Key` ve `X-Watch-Key` başlıklarını her zaman çağrı bazında (`params.header`) verin.
+- **`baseUrl` vs `base_url`**: `createRoboMarketClient({ baseUrl })` Robo Market Search REST API sunucusunu gösterir; ajan payload'ındaki `base_url` ise LLM sağlayıcısının adresidir.
+- **Runtime doğrulama**: Üretilen TypeScript tipleri derleme zamanı sözleşmesidir; sayısal sınırlar, UUID biçimi ve iş kuralları sunucuda doğrulanır. Ajan yanıtları ve serbest hata detayları `unknown` alanlar içerebilir.
+- **BYOK başlık önceliği**: Ayrıntılar için [REST başlık sözleşmesine](https://github.com/AtaCanYmc/robo-market-search/blob/main/docs/api.md#byok-headers) bakın.
+
+## Yerel Geliştirme, Şema Üretimi ve Doğrulama
 
 Kaynak zinciri: FastAPI router/model'leri → `scripts/export_openapi.py` → `openapi.json` → `src/schema.ts` → `dist/`.
 
-```sh
-# Depo kökü, Python API bağımlılıkları kurulu:
+```bash
+# Depo kökünde (Python API bağımlılıkları kurulu):
 .venv/bin/python scripts/export_openapi.py --check
 
 # sdks/typescript içinde:
+npm ci
 npm run generate:check
 npm test
 npm run test:package
 
-# Depo kökü; gerçek FastAPI + offline fixture, yerel port açar:
+# Depo kökünde (gerçek FastAPI + offline fixture):
 .venv/bin/python scripts/verify_typescript_sdk.py
 ```
 
-Exporter boş çalışma dizini, temiz ortam ve izole Python kullanır; kullanıcı `.env` dosyasını, plugin seçimini ve anahtarlarını snapshot'a taşımaz. API lifespan'ını başlatmaz. Release Please sürüm değişikliklerinin anlamsız tip farkı üretmemesi için yalnızca `info.version` alanı `schema-snapshot` olarak normalize edilir; sunucunun gerçek sürümü `/health` üzerinden alınır.
+Yerel tarball oluşturup başka bir projede test etmek için:
 
-CI kod üretimi Python 3.11 ve `codegen-constraints.txt` içindeki FastAPI/Pydantic sürümlerini kullanır. Bunlar API deployment'ına eklenen runtime kısıtları değildir. Şema üretiminde başka sürümler farklı metadata üretebilir. Aynı sonucu üretmek için ayrı bir ortam kurabilirsiniz:
+```bash
+cd sdks/typescript
+npm pack --pack-destination /tmp
+npm install /tmp/robo-market-search-sdk-0.1.0.tgz
+```
 
-```sh
-# Depo kökünde:
+CI kod üretimi Python 3.11 ve `codegen-constraints.txt` içindeki sabitlenmiş FastAPI/Pydantic sürümlerini kullanır. Aynı snapshot'ı üretmek için:
+
+```bash
 python3.11 -m venv /tmp/robo-sdk-codegen
 /tmp/robo-sdk-codegen/bin/python -m pip install -c sdks/typescript/codegen-constraints.txt -e ".[api,dev]"
 /tmp/robo-sdk-codegen/bin/python scripts/export_openapi.py
 ```
 
-## npm'e yayınlama (Trusted Publishing)
+## npm'e Yayınlama (Trusted Publishing)
 
-`@robo-market-search/sdk`, uzun ömürlü bir `NPM_TOKEN` sırrı tutmadan GitHub Actions OIDC [npm Trusted Publishing](../../.github/workflows/publish-typescript-sdk.yml) ile yayımlanır.
+`@robo-market-search/sdk`, uzun ömürlü bir `NPM_TOKEN` sırrı tutmadan GitHub Actions OIDC [npm Trusted Publishing](https://github.com/AtaCanYmc/robo-market-search/blob/main/.github/workflows/publish-typescript-sdk.yml) ile yayımlanır.
 
 ### Tek seferlik kurulum
 
@@ -160,19 +322,19 @@ python3.11 -m venv /tmp/robo-sdk-codegen
    - **Repository**: `robo-market-search`
    - **Workflow filename**: `publish-typescript-sdk.yml`
    - **Environment name**: `npm`
-3. *İlk yayın notu*: npmjs.com paket ayarlarında Trusted Publisher tanımlayabilmek için `@robo-market-search` kapsamının/paketinin npm'de mevcut olması gerekir; ilk yayın henüz yapılmadıysa önce kapsamı/paketi oluşturup ardından Trusted Publisher kaydını bağlayın.
+3. *İlk yayın notu*: Paket npm'de henüz hiç yayımlanmadıysa ilk yayını bir defaya mahsus yerelden (`npm login && npm publish --access public`) yaptıktan sonra Trusted Publisher kaydını bağlayın.
 
 ### Sürüm yayımlama
 
 `sdks/typescript/package.json` içindeki `version` alanını güncelleyip commit ettikten sonra eşleşen etiketi gönderin:
 
-```sh
+```bash
 git tag sdk-ts-v0.1.0
 git push origin sdk-ts-v0.1.0
 ```
 
 Etiket `sdk-ts-v<version>` biçiminde olmalıdır; iş akışı etiketin `package.json` sürümüyle eşleştiğini, üretilen tipleri, testleri ve tarball kurulumunu doğruladıktan sonra `--provenance --access public` ile yayımlar. Yayın öncesi kontrol için Actions sekmesinden **Publish TypeScript SDK to npm** iş akışını `dry_run: true` ile elle tetikleyebilirsiniz.
 
-CI, Node.js 22/24 üzerinde schema/type drift, pozitif/negatif derleme sözleşmeleri, HTTP/SSE taşıma testleri, gerçek FastAPI entegrasyonu ve checkout dışından tarball kurulumunu doğrular. Tarball testi yalnızca fixture `fetch` kullanır. FastAPI smoke sunucusu yalnızca fixture sağlayıcısını arar; gerçek mağaza ve LLM çağrısı yapmaz.
+## Lisans
 
-Üretici: [openapi-typescript](https://openapi-ts.dev/introduction). HTTP taşıması ve middleware seçenekleri: [openapi-fetch](https://openapi-ts.dev/openapi-fetch/). Uygulamanın mevcut React API adaptörünün bu pakete taşınması ve npm yayını ayrı işlerdir.
+[Apache-2.0](https://github.com/AtaCanYmc/robo-market-search/blob/main/LICENSE)
