@@ -50,3 +50,12 @@ test('ambiguous or missing Rust packages cannot silently pass', () => {
   assert.throws(() => tauriVersionErrors(manifest, lock(), ''), /Expected one locked tauri crate/);
   assert.throws(() => tauriVersionErrors(manifest, lock(), cargo + '\n[[package]]\nname = "tauri"\nversion = "2.13.0"\n'), /found 2/);
 });
+
+test('Cargo.toml and Cargo.lock workspace package versions must stay in sync for --locked builds', () => {
+  const cargoWithApp = cargo + '\n[[package]]\nname = "robo-market-search-desktop"\nversion = "1.13.0"\n';
+  const matchingToml = '[package]\nname = "robo-market-search-desktop"\nversion = "1.13.0"\n';
+  const bumpedToml = '[package]\nname = "robo-market-search-desktop"\nversion = "1.14.0"\n';
+  assert.deepEqual(tauriVersionErrors(manifest, lock(), cargoWithApp, {}, matchingToml), []);
+  const errors = tauriVersionErrors(manifest, lock(), cargoWithApp, {}, bumpedToml);
+  assert.ok(errors.some(error => error.includes('Cargo.toml package robo-market-search-desktop 1.14.0 differs from Cargo.lock 1.13.0')));
+});

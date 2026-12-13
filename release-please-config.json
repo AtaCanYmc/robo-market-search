@@ -26,6 +26,11 @@
           "path": "app/frontend/src-tauri/Cargo.toml",
           "jsonpath": "$.package.version"
         },
+        {
+          "type": "toml",
+          "path": "app/frontend/src-tauri/Cargo.lock",
+          "jsonpath": "$.package[?(@.name=='robo-market-search-desktop')].version"
+        },
         "src/robo_market_search/__init__.py",
         "src/robo_market_api/__init__.py",
         "src/robo_market_api/app/core/config.py",

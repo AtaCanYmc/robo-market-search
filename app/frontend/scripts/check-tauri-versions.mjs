@@ -20,7 +20,15 @@ function crateVersion(lock, name) {
   return found[0];
 }
 
-export function tauriVersionErrors(manifest, npmLock, cargoLock, installed = {}) {
+function cargoPackageMeta(cargoManifest) {
+  const section = cargoManifest.split(/^\[package\]\s*$/m)[1]?.split(/^\[/m)[0] ?? '';
+  const name = section.match(/^name\s*=\s*"([^"]+)"\s*$/m)?.[1];
+  const version = section.match(/^version\s*=\s*"([^"]+)"\s*$/m)?.[1];
+  if (!name || !version) throw new Error('Expected [package] name and version in Cargo.toml');
+  return { name, version };
+}
+
+export function tauriVersionErrors(manifest, npmLock, cargoLock, installed = {}, cargoManifest = null) {
   const errors = [];
   for (const pair of pairs) {
     const npm = npmLock.packages?.[`node_modules/${pair.npm}`]?.version;
@@ -39,6 +47,13 @@ export function tauriVersionErrors(manifest, npmLock, cargoLock, installed = {})
     const locked = npmLock.packages?.[`node_modules/${name}`]?.version;
     if (installed[name] && installed[name] !== locked) errors.push(`${name}: installed ${installed[name]} differs from lockfile ${locked}; run npm ci`);
   }
+  if (cargoManifest !== null) {
+    const pkg = cargoPackageMeta(cargoManifest);
+    const locked = crateVersion(cargoLock, pkg.name);
+    if (pkg.version !== locked) {
+      errors.push(`Cargo.toml package ${pkg.name} ${pkg.version} differs from Cargo.lock ${locked}; update Cargo.lock for --locked builds`);
+    }
+  }
   return errors;
 }
 
@@ -50,7 +65,13 @@ function main() {
     const path = resolve(root, 'node_modules', name, 'package.json');
     if (existsSync(path)) installed[name] = JSON.parse(readFileSync(path, 'utf8')).version;
   }
-  const errors = tauriVersionErrors(readJSON('package.json'), readJSON('package-lock.json'), readFileSync(resolve(root, 'src-tauri/Cargo.lock'), 'utf8'), installed);
+  const errors = tauriVersionErrors(
+    readJSON('package.json'),
+    readJSON('package-lock.json'),
+    readFileSync(resolve(root, 'src-tauri/Cargo.lock'), 'utf8'),
+    installed,
+    readFileSync(resolve(root, 'src-tauri/Cargo.toml'), 'utf8'),
+  );
   if (errors.length) throw new Error(`Tauri dependency versions are inconsistent:\n${errors.join('\n')}\nUpdate npm and Cargo manifests/lockfiles together; do not bypass Tauri's version check.`);
   console.log('PASS: Tauri npm/Cargo lockfiles and installed packages are compatible');
 }
