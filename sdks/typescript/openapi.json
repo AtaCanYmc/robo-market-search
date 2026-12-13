@@ -1,0 +1,5562 @@
+{
+  "components": {
+    "schemas": {
+      "AgentRequest": {
+        "description": "AI Agent analysis or BOM generation request with Bring Your Own API Key (BYOK) support.\nSupports standard OpenAI connection schema (base_url, api_key, model_name, etc.).",
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bring Your Own API Key (OpenAI, OpenRouter, DeepSeek, Groq, etc.)",
+            "example": "sk-proj-...",
+            "title": "Api Key"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "OpenAI-compatible API Base URL (e.g. https://api.openai.com/v1, https://openrouter.ai/api/v1, http://localhost:11434/v1)",
+            "example": "https://api.openai.com/v1",
+            "title": "Base Url"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Target budget in TRY",
+            "example": 500.0,
+            "title": "Budget"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Model name override (e.g. gpt-4o, deepseek-chat, llama-3.3-70b-versatile)",
+            "example": "gpt-4o",
+            "title": "Model Name"
+          },
+          "openai_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional full OpenAI connection schema configuration object",
+            "title": "Openai Config"
+          },
+          "project_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional project category",
+            "example": "IoT / Smart Home",
+            "title": "Project Type"
+          },
+          "prompt": {
+            "description": "Natural language hardware requirement or project description",
+            "example": "I want to build a smart plant watering system with WiFi.",
+            "minLength": 3,
+            "title": "Prompt",
+            "type": "string"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "LLM Provider: openai (default when omitted, supports any OpenAI-compatible endpoint), deepseek, groq, gemini, anthropic, ollama, mock",
+            "example": "openai",
+            "title": "Provider"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "maximum": 2.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sampling temperature for LLM generation",
+            "example": 0.2,
+            "title": "Temperature"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "title": "AgentRequest",
+        "type": "object"
+      },
+      "AgentResponse": {
+        "description": "AI Agent endpoint response model.",
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "AI agent analysis or BOM output",
+            "title": "Data"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "message": {
+            "example": "Analysis completed successfully",
+            "title": "Message",
+            "type": "string"
+          },
+          "success": {
+            "example": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "AgentResponse",
+        "type": "object"
+      },
+      "AlternativeCandidate": {
+        "properties": {
+          "component": {
+            "$ref": "#/components/schemas/Component"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/AlternativeOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "stock_status": {
+            "enum": [
+              "in_stock",
+              "unverified",
+              "lookup_failed"
+            ],
+            "title": "Stock Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "component",
+          "offers",
+          "stock_status"
+        ],
+        "title": "AlternativeCandidate",
+        "type": "object"
+      },
+      "AlternativeOffer": {
+        "properties": {
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "stock_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Quantity"
+          },
+          "store": {
+            "title": "Store",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "store",
+          "title",
+          "url",
+          "price",
+          "stock_quantity"
+        ],
+        "title": "AlternativeOffer",
+        "type": "object"
+      },
+      "AlternativesRequest": {
+        "properties": {
+          "identifier": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Identifier",
+            "type": "string"
+          },
+          "required_quantity": {
+            "default": 1,
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Required Quantity",
+            "type": "integer"
+          },
+          "supply_v": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply V"
+          }
+        },
+        "required": [
+          "identifier"
+        ],
+        "title": "AlternativesRequest",
+        "type": "object"
+      },
+      "AlternativesResponse": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/AlternativeCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Component"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "required_quantity": {
+            "title": "Required Quantity",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "matched",
+              "unknown_part",
+              "ambiguous_part",
+              "voltage_outside_reference",
+              "no_match"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "supply_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply V"
+          },
+          "uncertainties": {
+            "items": {
+              "enum": [
+                "board_supply",
+                "logic_thresholds",
+                "output_drive",
+                "timing",
+                "temperature",
+                "footprint_tolerances"
+              ],
+              "type": "string"
+            },
+            "title": "Uncertainties",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "reference",
+          "supply_v",
+          "required_quantity",
+          "candidates",
+          "uncertainties"
+        ],
+        "title": "AlternativesResponse",
+        "type": "object"
+      },
+      "ApplicationReference": {
+        "properties": {
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "line"
+        ],
+        "title": "ApplicationReference",
+        "type": "object"
+      },
+      "BatchSearchRequest": {
+        "description": "Batch search request payload for multiple products.",
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 5,
+            "description": "Max results per query per store",
+            "example": 5,
+            "title": "Limit"
+          },
+          "queries": {
+            "description": "List of search queries",
+            "example": [
+              "ESP32",
+              "Relay 5V",
+              "OLED 0.96"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Queries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "queries"
+        ],
+        "title": "BatchSearchRequest",
+        "type": "object"
+      },
+      "BatchSearchResponse": {
+        "description": "Batch search response model.",
+        "properties": {
+          "count": {
+            "description": "Total queries processed",
+            "title": "Count",
+            "type": "integer"
+          },
+          "results": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/ProductModel"
+              },
+              "type": "array"
+            },
+            "description": "Map of query to product list",
+            "title": "Results",
+            "type": "object"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "BatchSearchResponse",
+        "type": "object"
+      },
+      "BinaryInput": {
+        "properties": {
+          "content_base64": {
+            "maxLength": 11184812,
+            "minLength": 4,
+            "title": "Content Base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content_base64"
+        ],
+        "title": "BinaryInput",
+        "type": "object"
+      },
+      "CanonicalComponent": {
+        "properties": {
+          "footprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footprint"
+          },
+          "identifier": {
+            "title": "Identifier",
+            "type": "string"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "mpn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpn"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "specifications": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Specifications",
+            "type": "object"
+          }
+        },
+        "required": [
+          "identifier"
+        ],
+        "title": "CanonicalComponent",
+        "type": "object"
+      },
+      "CartItemResult": {
+        "description": "Best price found for a single query/item in a specific store.",
+        "properties": {
+          "found": {
+            "default": false,
+            "title": "Found",
+            "type": "boolean"
+          },
+          "line_index": {
+            "default": 0,
+            "title": "Line Index",
+            "type": "integer"
+          },
+          "price": {
+            "default": 0.0,
+            "title": "Price",
+            "type": "number"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Product"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "default": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "CartItemResult",
+        "type": "object"
+      },
+      "CartLineRequest": {
+        "properties": {
+          "exact_mpn": {
+            "default": false,
+            "description": "Require a verified offer for this catalog order code",
+            "title": "Exact Mpn",
+            "type": "boolean"
+          },
+          "optional": {
+            "default": false,
+            "title": "Optional",
+            "type": "boolean"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "CartLineRequest",
+        "type": "object"
+      },
+      "CartSearchResult": {
+        "description": "Overall cart search result across all stores.",
+        "properties": {
+          "best_split": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SplitCombination"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "cheapest_store": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoreCartSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explored_nodes": {
+            "default": 0,
+            "title": "Explored Nodes",
+            "type": "integer"
+          },
+          "omitted_optional_line_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Omitted Optional Line Indices",
+            "type": "array"
+          },
+          "optimization_status": {
+            "default": "feasible",
+            "enum": [
+              "optimal",
+              "feasible",
+              "infeasible",
+              "limit_reached"
+            ],
+            "title": "Optimization Status",
+            "type": "string"
+          },
+          "queries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Queries",
+            "type": "array"
+          },
+          "store_summaries": {
+            "items": {
+              "$ref": "#/components/schemas/StoreCartSummary"
+            },
+            "title": "Store Summaries",
+            "type": "array"
+          },
+          "unassigned_line_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Unassigned Line Indices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "queries",
+          "store_summaries"
+        ],
+        "title": "CartSearchResult",
+        "type": "object"
+      },
+      "CartShippingRequest": {
+        "properties": {
+          "flat_rate": {
+            "minimum": 0.0,
+            "title": "Flat Rate",
+            "type": "number"
+          },
+          "free_shipping_min": {
+            "minimum": 0.0,
+            "title": "Free Shipping Min",
+            "type": "number"
+          }
+        },
+        "required": [
+          "flat_rate",
+          "free_shipping_min"
+        ],
+        "title": "CartShippingRequest",
+        "type": "object"
+      },
+      "CircuitFinding": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "sources": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "refs",
+          "message"
+        ],
+        "title": "CircuitFinding",
+        "type": "object"
+      },
+      "CircuitPart": {
+        "properties": {
+          "levels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LogicLevels"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mpn": {
+            "title": "Mpn",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "supply_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply V"
+          }
+        },
+        "required": [
+          "ref",
+          "mpn"
+        ],
+        "title": "CircuitPart",
+        "type": "object"
+      },
+      "CircuitReport": {
+        "properties": {
+          "checked_connections": {
+            "title": "Checked Connections",
+            "type": "integer"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/CircuitFinding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "compatible",
+              "incompatible",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "findings",
+          "checked_connections"
+        ],
+        "title": "CircuitReport",
+        "type": "object"
+      },
+      "CircuitSpec": {
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/SignalConnection"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/CircuitPart"
+            },
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parts"
+        ],
+        "title": "CircuitSpec",
+        "type": "object"
+      },
+      "Component": {
+        "properties": {
+          "aliases": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "datasheet_url": {
+            "title": "Datasheet Url",
+            "type": "string"
+          },
+          "family": {
+            "enum": [
+              "hc595_shift_register",
+              "hc14_schmitt_inverter",
+              "hc00_nand",
+              "hc04_inverter"
+            ],
+            "title": "Family",
+            "type": "string"
+          },
+          "logic": {
+            "enum": [
+              "HC",
+              "HCT"
+            ],
+            "title": "Logic",
+            "type": "string"
+          },
+          "manufacturer": {
+            "title": "Manufacturer",
+            "type": "string"
+          },
+          "max_supply_v": {
+            "title": "Max Supply V",
+            "type": "number"
+          },
+          "min_supply_v": {
+            "title": "Min Supply V",
+            "type": "number"
+          },
+          "mpn": {
+            "title": "Mpn",
+            "type": "string"
+          },
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "pinout": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pinout",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mpn",
+          "manufacturer",
+          "family",
+          "logic",
+          "package",
+          "pinout",
+          "min_supply_v",
+          "max_supply_v",
+          "datasheet_url"
+        ],
+        "title": "Component",
+        "type": "object"
+      },
+      "DatasheetExtraction": {
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationReference"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "conflicts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "max_supply_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Supply V"
+          },
+          "min_supply_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Supply V"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "mpn": {
+            "title": "Mpn",
+            "type": "string"
+          },
+          "pinout": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinout"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "partial",
+              "conflict"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mpn",
+          "source_url",
+          "content_sha256",
+          "status",
+          "min_supply_v",
+          "max_supply_v",
+          "pinout",
+          "applications",
+          "evidence",
+          "missing",
+          "conflicts"
+        ],
+        "title": "DatasheetExtraction",
+        "type": "object"
+      },
+      "DatasheetRequest": {
+        "properties": {
+          "mpn": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Mpn",
+            "type": "string"
+          },
+          "source_url": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Url",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mpn",
+          "source_url",
+          "text"
+        ],
+        "title": "DatasheetRequest",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "Standardized error response payload.",
+        "properties": {
+          "details": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "error": {
+            "example": "INVALID_PROVIDER",
+            "title": "Error",
+            "type": "string"
+          },
+          "message": {
+            "example": "Invalid provider specified",
+            "title": "Message",
+            "type": "string"
+          },
+          "success": {
+            "default": false,
+            "example": false,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message",
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "Evidence": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "line",
+          "text"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "description": "Health check response.",
+        "properties": {
+          "status": {
+            "default": "ok",
+            "example": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "default": "1.10.0",
+            "example": "1.10.0",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "ImageRegion": {
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "top": {
+            "title": "Top",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "left",
+          "top",
+          "width",
+          "height"
+        ],
+        "title": "ImageRegion",
+        "type": "object"
+      },
+      "LogicLevels": {
+        "properties": {
+          "at_supply_v": {
+            "title": "At Supply V",
+            "type": "number"
+          },
+          "input_max_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Max V"
+          },
+          "input_min_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Min V"
+          },
+          "max_output_ma": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Output Ma"
+          },
+          "output_max_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Max V"
+          },
+          "output_min_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Min V"
+          },
+          "vih_min_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vih Min V"
+          },
+          "vil_max_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vil Max V"
+          },
+          "voh_min_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voh Min V"
+          },
+          "vol_max_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vol Max V"
+          }
+        },
+        "required": [
+          "at_supply_v"
+        ],
+        "title": "LogicLevels",
+        "type": "object"
+      },
+      "NetCandidate": {
+        "properties": {
+          "pins": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedPin"
+            },
+            "title": "Pins",
+            "type": "array"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/WireSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pins",
+          "segments"
+        ],
+        "title": "NetCandidate",
+        "type": "object"
+      },
+      "OCRResult": {
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "review_required": {
+            "const": true,
+            "default": true,
+            "title": "Review Required",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/OCRToken"
+            },
+            "title": "Tokens",
+            "type": "array"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "width",
+          "height",
+          "tokens"
+        ],
+        "title": "OCRResult",
+        "type": "object"
+      },
+      "OCRToken": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "top": {
+            "title": "Top",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "confidence",
+          "left",
+          "top",
+          "width",
+          "height",
+          "line"
+        ],
+        "title": "OCRToken",
+        "type": "object"
+      },
+      "ObservedPin": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "origin": {
+            "enum": [
+              "anchor",
+              "ocr"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "pin": {
+            "title": "Pin",
+            "type": "integer"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ref",
+          "pin",
+          "x",
+          "y",
+          "origin"
+        ],
+        "title": "ObservedPin",
+        "type": "object"
+      },
+      "OptimizationResponse": {
+        "description": "Cart optimization response model.",
+        "properties": {
+          "details": {
+            "$ref": "#/components/schemas/CartSearchResult"
+          },
+          "message": {
+            "default": "Cart optimization completed",
+            "title": "Message",
+            "type": "string"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "enum": [
+                  "single_store",
+                  "split"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          },
+          "total_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total optimized cart cost in TRY",
+            "title": "Total Cost"
+          }
+        },
+        "required": [
+          "details"
+        ],
+        "title": "OptimizationResponse",
+        "type": "object"
+      },
+      "OptimizeRequest": {
+        "description": "Cart lines, with support for the original list of names and quantity map.",
+        "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "exchange_rate_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate Date"
+          },
+          "exchange_rates": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rates"
+          },
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CartLineRequest"
+                },
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              ]
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "max_nodes": {
+            "default": 100000,
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Max Nodes",
+            "type": "integer"
+          },
+          "quantities": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maximum": 1000000.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "propertyNames": {
+                  "maxLength": 200,
+                  "minLength": 1
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantities"
+          },
+          "shipping_overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CartShippingRequest"
+            },
+            "title": "Shipping Overrides",
+            "type": "object"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "OptimizeRequest",
+        "type": "object"
+      },
+      "PDFDatasheetExtraction": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/PDFText"
+          },
+          "facts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatasheetExtraction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/PageEvidence"
+            },
+            "title": "Page Evidence",
+            "type": "array"
+          },
+          "review_required": {
+            "title": "Review Required",
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "document",
+          "facts",
+          "page_evidence",
+          "review_required",
+          "warnings"
+        ],
+        "title": "PDFDatasheetExtraction",
+        "type": "object"
+      },
+      "PDFDatasheetRequest": {
+        "properties": {
+          "content_base64": {
+            "maxLength": 11184812,
+            "minLength": 4,
+            "title": "Content Base64",
+            "type": "string"
+          },
+          "mpn": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Mpn",
+            "type": "string"
+          },
+          "ocr": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "always",
+              "never"
+            ],
+            "title": "Ocr",
+            "type": "string"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 200.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "source_url": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content_base64",
+          "mpn",
+          "source_url"
+        ],
+        "title": "PDFDatasheetRequest",
+        "type": "object"
+      },
+      "PDFPage": {
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "native",
+              "ocr",
+              "empty"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "tokens": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OCRToken"
+            },
+            "title": "Tokens",
+            "type": "array"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "method",
+          "text",
+          "width",
+          "height"
+        ],
+        "title": "PDFPage",
+        "type": "object"
+      },
+      "PDFText": {
+        "properties": {
+          "dpi": {
+            "title": "Dpi",
+            "type": "integer"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PDFPage"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "review_required": {
+            "title": "Review Required",
+            "type": "boolean"
+          },
+          "source_sha256": {
+            "title": "Source Sha256",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "total_pages": {
+            "title": "Total Pages",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source_sha256",
+          "total_pages",
+          "dpi",
+          "pages",
+          "text",
+          "review_required",
+          "warnings"
+        ],
+        "title": "PDFText",
+        "type": "object"
+      },
+      "PageEvidence": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "page",
+          "line",
+          "text"
+        ],
+        "title": "PageEvidence",
+        "type": "object"
+      },
+      "PinAnchor": {
+        "properties": {
+          "pin": {
+            "title": "Pin",
+            "type": "integer"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ref",
+          "pin",
+          "x",
+          "y"
+        ],
+        "title": "PinAnchor",
+        "type": "object"
+      },
+      "Product": {
+        "properties": {
+          "component": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CanonicalComponent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "exchange_rate_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate Date"
+          },
+          "footprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footprint"
+          },
+          "image_url": {
+            "default": "",
+            "title": "Image Url",
+            "type": "string"
+          },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "minimum_order_quantity": {
+            "default": 1,
+            "title": "Minimum Order Quantity",
+            "type": "integer"
+          },
+          "mpn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpn"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "order_multiple": {
+            "default": 1,
+            "title": "Order Multiple",
+            "type": "integer"
+          },
+          "original_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Currency"
+          },
+          "original_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Price"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "specifications": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Specifications",
+            "type": "object"
+          },
+          "stock_confirmed": {
+            "default": true,
+            "title": "Stock Confirmed",
+            "type": "boolean"
+          },
+          "stock_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Quantity"
+          },
+          "stock_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "in_stock",
+                  "out_of_stock",
+                  "preorder",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Status"
+          },
+          "store": {
+            "title": "Store",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "price",
+          "currency",
+          "url",
+          "store"
+        ],
+        "title": "Product",
+        "type": "object"
+      },
+      "ProductModel": {
+        "description": "Standard product item response model.",
+        "properties": {
+          "component": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CanonicalComponent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "default": "TL",
+            "title": "Currency",
+            "type": "string"
+          },
+          "footprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footprint"
+          },
+          "formatted_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Formatted price string",
+            "example": "145,50 TL",
+            "title": "Formatted Price"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Product image URL",
+            "title": "Image Url"
+          },
+          "in_stock": {
+            "default": true,
+            "description": "Stock availability flag",
+            "title": "In Stock",
+            "type": "boolean"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "minimum_order_quantity": {
+            "default": 1,
+            "title": "Minimum Order Quantity",
+            "type": "integer"
+          },
+          "mpn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpn"
+          },
+          "order_multiple": {
+            "default": 1,
+            "title": "Order Multiple",
+            "type": "integer"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "price": {
+            "description": "Unit price in the currency field",
+            "example": 145.5,
+            "title": "Price",
+            "type": "number"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Store SKU or product code",
+            "title": "Sku"
+          },
+          "specifications": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Specifications",
+            "type": "object"
+          },
+          "stock_confirmed": {
+            "default": false,
+            "title": "Stock Confirmed",
+            "type": "boolean"
+          },
+          "stock_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Quantity"
+          },
+          "stock_status": {
+            "default": "unknown",
+            "enum": [
+              "in_stock",
+              "out_of_stock",
+              "preorder",
+              "unknown"
+            ],
+            "title": "Stock Status",
+            "type": "string"
+          },
+          "store": {
+            "description": "Store provider identifier (robotistan, robolink, robo90, direncnet)",
+            "example": "robotistan",
+            "title": "Store",
+            "type": "string"
+          },
+          "title": {
+            "description": "Product title / name",
+            "example": "ESP32 WiFi + Bluetooth Geliştirme Kartı",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "description": "Direct store product URL",
+            "example": "https://www.robotistan.com/esp32-wifi-bluetooth",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "price",
+          "url",
+          "store"
+        ],
+        "title": "ProductModel",
+        "type": "object"
+      },
+      "ProviderHealth": {
+        "properties": {
+          "average_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Latency Ms"
+          },
+          "circuit": {
+            "title": "Circuit",
+            "type": "string"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt At"
+          },
+          "last_error_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "network",
+                  "parsing",
+                  "schema_drift",
+                  "partial_response",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Kind"
+          },
+          "last_outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "success",
+                  "failure",
+                  "skipped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Outcome"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          },
+          "successes": {
+            "title": "Successes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider",
+          "circuit",
+          "successes",
+          "failures",
+          "skipped",
+          "success_rate",
+          "average_latency_ms",
+          "last_outcome",
+          "last_attempt_at"
+        ],
+        "title": "ProviderHealth",
+        "type": "object"
+      },
+      "ProviderInfo": {
+        "description": "Metadata information for a supported store provider.",
+        "properties": {
+          "base_url": {
+            "example": "https://www.robotistan.com",
+            "title": "Base Url",
+            "type": "string"
+          },
+          "display_name": {
+            "example": "Robotistan",
+            "title": "Display Name",
+            "type": "string"
+          },
+          "name": {
+            "example": "robotistan",
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "default": "active",
+            "example": "active",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "display_name",
+          "base_url"
+        ],
+        "title": "ProviderInfo",
+        "type": "object"
+      },
+      "ProviderListResponse": {
+        "description": "Response containing supported store providers.",
+        "properties": {
+          "count": {
+            "example": 4,
+            "title": "Count",
+            "type": "integer"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderInfo"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "ProviderListResponse",
+        "type": "object"
+      },
+      "ProviderSearchRequest": {
+        "description": "Search request targeting a specific store provider.",
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum items to retrieve",
+            "example": 5,
+            "title": "Limit"
+          },
+          "query": {
+            "description": "Search term for the targeted store provider",
+            "example": "ESP32",
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "ProviderSearchRequest",
+        "type": "object"
+      },
+      "ProviderSearchResponse": {
+        "description": "Search response targeting a specific provider.",
+        "properties": {
+          "count": {
+            "example": 5,
+            "title": "Count",
+            "type": "integer"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductModel"
+            },
+            "title": "Products",
+            "type": "array"
+          },
+          "provider": {
+            "example": "robotistan",
+            "title": "Provider",
+            "type": "string"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider",
+          "count"
+        ],
+        "title": "ProviderSearchResponse",
+        "type": "object"
+      },
+      "ReviewRequest": {
+        "properties": {
+          "accepted_nets": {
+            "items": {
+              "maximum": 199.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Accepted Nets",
+            "type": "array"
+          },
+          "extraction": {
+            "$ref": "#/components/schemas/SchematicExtraction"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/CircuitPart"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "extraction",
+          "parts",
+          "accepted_nets"
+        ],
+        "title": "ReviewRequest",
+        "type": "object"
+      },
+      "ReviewedCircuit": {
+        "properties": {
+          "circuit": {
+            "$ref": "#/components/schemas/CircuitSpec"
+          },
+          "report": {
+            "$ref": "#/components/schemas/CircuitReport"
+          }
+        },
+        "required": [
+          "circuit",
+          "report"
+        ],
+        "title": "ReviewedCircuit",
+        "type": "object"
+      },
+      "SchematicExtraction": {
+        "properties": {
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "dpi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpi"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "nets": {
+            "items": {
+              "$ref": "#/components/schemas/NetCandidate"
+            },
+            "title": "Nets",
+            "type": "array"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "source_pdf_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Pdf Sha256"
+          },
+          "status": {
+            "enum": [
+              "review_required",
+              "partial"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/OCRToken"
+            },
+            "title": "Tokens",
+            "type": "array"
+          },
+          "unassigned_pins": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedPin"
+            },
+            "title": "Unassigned Pins",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content_sha256",
+          "width",
+          "height",
+          "status",
+          "nets",
+          "unassigned_pins",
+          "warnings",
+          "tokens"
+        ],
+        "title": "SchematicExtraction",
+        "type": "object"
+      },
+      "SchematicRequest": {
+        "properties": {
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/PinAnchor"
+            },
+            "maxItems": 200,
+            "title": "Anchors",
+            "type": "array"
+          },
+          "content_base64": {
+            "maxLength": 11184812,
+            "minLength": 4,
+            "title": "Content Base64",
+            "type": "string"
+          },
+          "media_type": {
+            "default": "image/png",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "application/pdf"
+            ],
+            "title": "Media Type",
+            "type": "string"
+          },
+          "page": {
+            "default": 1,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "symbol_masks": {
+            "items": {
+              "$ref": "#/components/schemas/ImageRegion"
+            },
+            "maxItems": 100,
+            "title": "Symbol Masks",
+            "type": "array"
+          },
+          "use_ocr": {
+            "default": true,
+            "title": "Use Ocr",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "content_base64"
+        ],
+        "title": "SchematicRequest",
+        "type": "object"
+      },
+      "SearchFilters": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "mpn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpn"
+          },
+          "mpn_mode": {
+            "default": "exact",
+            "enum": [
+              "exact",
+              "fuzzy"
+            ],
+            "title": "Mpn Mode",
+            "type": "string"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "specifications": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ValueRange"
+            },
+            "title": "Specifications",
+            "type": "object"
+          }
+        },
+        "title": "SearchFilters",
+        "type": "object"
+      },
+      "SearchRequest": {
+        "description": "Search request payload for unified or multi-store product queries.",
+        "properties": {
+          "expand_synonyms": {
+            "default": true,
+            "description": "Whether to perform electronic term synonym expansion",
+            "example": true,
+            "title": "Expand Synonyms",
+            "type": "boolean"
+          },
+          "filters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchFilters"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum number of results to return per store",
+            "example": 5,
+            "title": "Limit"
+          },
+          "query": {
+            "description": "Product search keyword (e.g. 'ESP32-WROOM', 'Arduino Uno')",
+            "example": "ESP32",
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "sort_by_price": {
+            "default": true,
+            "description": "Whether to sort results by price in ascending order",
+            "example": true,
+            "title": "Sort By Price",
+            "type": "boolean"
+          },
+          "use_cache": {
+            "default": true,
+            "description": "Whether to utilize SQLite search cache in service layer",
+            "example": true,
+            "title": "Use Cache",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "SearchRequest",
+        "type": "object"
+      },
+      "SearchResponse": {
+        "description": "Standard search query response model.",
+        "properties": {
+          "count": {
+            "description": "Total products found",
+            "title": "Count",
+            "type": "integer"
+          },
+          "products": {
+            "description": "List of matched products",
+            "items": {
+              "$ref": "#/components/schemas/ProductModel"
+            },
+            "title": "Products",
+            "type": "array"
+          },
+          "query": {
+            "description": "Query string searched",
+            "title": "Query",
+            "type": "string"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "query",
+          "count"
+        ],
+        "title": "SearchResponse",
+        "type": "object"
+      },
+      "ShippingInfo": {
+        "properties": {
+          "flat_rate": {
+            "default": 0.0,
+            "title": "Flat Rate",
+            "type": "number"
+          },
+          "free_shipping_min": {
+            "default": 0.0,
+            "title": "Free Shipping Min",
+            "type": "number"
+          }
+        },
+        "title": "ShippingInfo",
+        "type": "object"
+      },
+      "SignalConnection": {
+        "properties": {
+          "current_ma": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Ma"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_pin": {
+            "title": "Source Pin",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "target_pin": {
+            "title": "Target Pin",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "source_pin",
+          "target",
+          "target_pin"
+        ],
+        "title": "SignalConnection",
+        "type": "object"
+      },
+      "SplitAssignment": {
+        "description": "One item→store assignment in a split purchase.",
+        "properties": {
+          "line_index": {
+            "default": 0,
+            "title": "Line Index",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "product": {
+            "$ref": "#/components/schemas/Product"
+          },
+          "quantity": {
+            "default": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "store": {
+            "title": "Store",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "store",
+          "price",
+          "product"
+        ],
+        "title": "SplitAssignment",
+        "type": "object"
+      },
+      "SplitCombination": {
+        "description": "A complete split-purchase plan covering all items.",
+        "properties": {
+          "grand_total": {
+            "default": 0.0,
+            "title": "Grand Total",
+            "type": "number"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SplitStoreGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "title": "SplitCombination",
+        "type": "object"
+      },
+      "SplitStoreGroup": {
+        "description": "Group of items bought from the same store in a split.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SplitAssignment"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "shipping": {
+            "default": 0.0,
+            "title": "Shipping",
+            "type": "number"
+          },
+          "store": {
+            "title": "Store",
+            "type": "string"
+          },
+          "subtotal": {
+            "default": 0.0,
+            "title": "Subtotal",
+            "type": "number"
+          },
+          "total": {
+            "default": 0.0,
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "store",
+          "items"
+        ],
+        "title": "SplitStoreGroup",
+        "type": "object"
+      },
+      "StoreCartSummary": {
+        "description": "Breakdown of all items in a single store.",
+        "properties": {
+          "free_shipping_min": {
+            "default": 0.0,
+            "title": "Free Shipping Min",
+            "type": "number"
+          },
+          "has_all_items": {
+            "default": false,
+            "title": "Has All Items",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartItemResult"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "missing_items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Items",
+            "type": "array"
+          },
+          "shipping_cost": {
+            "default": 0.0,
+            "title": "Shipping Cost",
+            "type": "number"
+          },
+          "store": {
+            "title": "Store",
+            "type": "string"
+          },
+          "total_price": {
+            "default": 0.0,
+            "title": "Total Price",
+            "type": "number"
+          },
+          "total_with_shipping": {
+            "default": 0.0,
+            "title": "Total With Shipping",
+            "type": "number"
+          }
+        },
+        "required": [
+          "store",
+          "items"
+        ],
+        "title": "StoreCartSummary",
+        "type": "object"
+      },
+      "ValueRange": {
+        "properties": {
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          }
+        },
+        "title": "ValueRange",
+        "type": "object"
+      },
+      "WatchNotification": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_read": {
+            "title": "Is Read",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "target_price",
+              "restock"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "observed_at": {
+            "title": "Observed At",
+            "type": "integer"
+          },
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "offer_id",
+          "title",
+          "kind",
+          "price",
+          "observed_at",
+          "is_read"
+        ],
+        "title": "WatchNotification",
+        "type": "object"
+      },
+      "WatchObservation": {
+        "properties": {
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "observed_at": {
+            "title": "Observed At",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "observed_at",
+          "price",
+          "in_stock"
+        ],
+        "title": "WatchObservation",
+        "type": "object"
+      },
+      "WatchOffer": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "store": {
+            "enum": [
+              "robotistan",
+              "robolink",
+              "robo90",
+              "direncnet",
+              "ozdisan",
+              "motorobit"
+            ],
+            "title": "Store",
+            "type": "string"
+          },
+          "target_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Price"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "store",
+          "url",
+          "title",
+          "target_price",
+          "checked_at",
+          "observed_at",
+          "price",
+          "in_stock"
+        ],
+        "title": "WatchOffer",
+        "type": "object"
+      },
+      "WatchRequest": {
+        "properties": {
+          "query": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "store": {
+            "enum": [
+              "robotistan",
+              "robolink",
+              "robo90",
+              "direncnet",
+              "ozdisan",
+              "motorobit"
+            ],
+            "title": "Store",
+            "type": "string"
+          },
+          "target_price": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Price"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2048,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "store",
+          "url",
+          "title",
+          "query"
+        ],
+        "title": "WatchRequest",
+        "type": "object"
+      },
+      "WatchTarget": {
+        "properties": {
+          "target_price": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Price"
+          }
+        },
+        "required": [
+          "target_price"
+        ],
+        "title": "WatchTarget",
+        "type": "object"
+      },
+      "WireSegment": {
+        "properties": {
+          "axis": {
+            "enum": [
+              "h",
+              "v"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "fixed": {
+            "title": "Fixed",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          },
+          "thickness": {
+            "title": "Thickness",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "axis",
+          "fixed",
+          "start",
+          "end",
+          "thickness"
+        ],
+        "title": "WireSegment",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Production-ready HTTP REST API providing unified hardware component search, store price comparison, cart optimization, and AI agent integration for Turkish electronics market.",
+    "title": "Robo Market Search REST API",
+    "version": "schema-snapshot"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/agent/analyze": {
+      "post": {
+        "description": "Analyze natural language hardware description and identify required components with OpenAI-format and custom API key support.",
+        "operationId": "agent_analyze_api_v1_agent_analyze_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-OpenAI-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Openai-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-OpenAI-Base-URL",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Openai-Base-Url"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Base-URL",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Base-Url"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-OpenAI-Model",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Openai-Model"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Gemini-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gemini-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Anthropic-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Anthropic-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Provider",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Provider"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "AI Hardware Requirement Analysis",
+        "tags": [
+          "AI Hardware Agent"
+        ]
+      }
+    },
+    "/api/v1/agent/bom": {
+      "post": {
+        "description": "Generate structured Bill of Materials with quantities and compatibility validation.",
+        "operationId": "agent_bom_api_v1_agent_bom_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-OpenAI-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Openai-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-OpenAI-Base-URL",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Openai-Base-Url"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Base-URL",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Base-Url"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-OpenAI-Model",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Openai-Model"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Gemini-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gemini-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Anthropic-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Anthropic-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Provider",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Provider"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Generate AI Bill of Materials (BOM)",
+        "tags": [
+          "AI Hardware Agent"
+        ]
+      }
+    },
+    "/api/v1/agent/bom/stream": {
+      "post": {
+        "operationId": "agent_bom_stream_api_v1_agent_bom_stream_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-OpenAI-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Openai-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-OpenAI-Base-URL",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Openai-Base-Url"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Base-URL",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Base-Url"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-OpenAI-Model",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Openai-Model"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Gemini-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gemini-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Anthropic-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Anthropic-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Provider",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Provider"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "BOM events; event data is JSON, errors may be emitted after streaming begins"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Stream BOM generation using SSE",
+        "tags": [
+          "AI Hardware Agent"
+        ]
+      }
+    },
+    "/api/v1/agent/optimize": {
+      "post": {
+        "description": "Calculate a cart using the shared cart optimizer.",
+        "operationId": "agent_optimize_api_v1_agent_optimize_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptimizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptimizationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Agent Cart Optimization",
+        "tags": [
+          "AI Hardware Agent"
+        ]
+      }
+    },
+    "/api/v1/agent/search": {
+      "post": {
+        "description": "AI-assisted product search with synonym expansion and semantic ranking.",
+        "operationId": "agent_search_api_v1_agent_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Agent-Guided Smart Search",
+        "tags": [
+          "AI Hardware Agent"
+        ]
+      }
+    },
+    "/api/v1/alternatives": {
+      "post": {
+        "operationId": "alternatives_api_v1_alternatives_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlternativesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlternativesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Compare datasheet-backed component alternatives",
+        "tags": [
+          "Component Alternatives"
+        ]
+      }
+    },
+    "/api/v1/compatibility/check": {
+      "post": {
+        "operationId": "check_api_v1_compatibility_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CircuitSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircuitReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Check",
+        "tags": [
+          "Engineering"
+        ]
+      }
+    },
+    "/api/v1/datasheets/extract": {
+      "post": {
+        "operationId": "extract_api_v1_datasheets_extract_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasheetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasheetExtraction"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Extract",
+        "tags": [
+          "Engineering"
+        ]
+      }
+    },
+    "/api/v1/datasheets/extract/pdf": {
+      "post": {
+        "operationId": "extract_pdf_api_v1_datasheets_extract_pdf_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PDFDatasheetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PDFDatasheetExtraction"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Extract Pdf",
+        "tags": [
+          "Engineering"
+        ]
+      }
+    },
+    "/api/v1/documents/ocr": {
+      "post": {
+        "operationId": "image_ocr_api_v1_documents_ocr_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BinaryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OCRResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Image Ocr",
+        "tags": [
+          "Engineering"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "Returns status ok if API service is healthy and operational.",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Service Health Check",
+        "tags": [
+          "Health Check"
+        ]
+      }
+    },
+    "/api/v1/optimize": {
+      "post": {
+        "operationId": "optimize_cart_api_v1_optimize_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptimizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptimizationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Optimize Multi-Item Component Cart Across Stores",
+        "tags": [
+          "Cart Optimization"
+        ]
+      }
+    },
+    "/api/v1/optimize/shipping": {
+      "get": {
+        "operationId": "shipping_defaults_api_v1_optimize_shipping_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/ShippingInfo"
+                  },
+                  "title": "Response Shipping Defaults Api V1 Optimize Shipping Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Get Default Cart Shipping Rules",
+        "tags": [
+          "Cart Optimization"
+        ]
+      }
+    },
+    "/api/v1/providers/": {
+      "get": {
+        "description": "Returns metadata and status for all integrated electronic component stores.",
+        "operationId": "list_providers_api_v1_providers__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "List Supported Store Providers",
+        "tags": [
+          "Store Providers"
+        ]
+      }
+    },
+    "/api/v1/providers/health": {
+      "get": {
+        "operationId": "list_provider_health_api_v1_providers_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderHealth"
+                  },
+                  "title": "Response List Provider Health Api V1 Providers Health Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Live scraper telemetry",
+        "tags": [
+          "Store Providers"
+        ]
+      }
+    },
+    "/api/v1/providers/{provider}": {
+      "post": {
+        "description": "Search products exclusively targeting a single store provider (robotistan, robolink, robo90, direncnet).",
+        "operationId": "search_specific_provider_api_v1_providers__provider__post",
+        "parameters": [
+          {
+            "description": "Store provider identifier",
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "description": "Store provider identifier",
+              "title": "Provider",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Search Specific Store Provider",
+        "tags": [
+          "Store Providers"
+        ]
+      }
+    },
+    "/api/v1/schematics/extract": {
+      "post": {
+        "operationId": "schematic_api_v1_schematics_extract_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchematicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchematicExtraction"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Schematic",
+        "tags": [
+          "Engineering"
+        ]
+      }
+    },
+    "/api/v1/schematics/review": {
+      "post": {
+        "operationId": "review_api_v1_schematics_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewedCircuit"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Review",
+        "tags": [
+          "Engineering"
+        ]
+      }
+    },
+    "/api/v1/search": {
+      "post": {
+        "description": "Unified search querying the registered stores.",
+        "operationId": "search_products_api_v1_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Search Products Across All Turkish Stores",
+        "tags": [
+          "Product Search"
+        ]
+      }
+    },
+    "/api/v1/search/batch": {
+      "post": {
+        "description": "Execute multiple product queries simultaneously across stores.",
+        "operationId": "batch_search_products_api_v1_search_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Batch Search Multiple Components",
+        "tags": [
+          "Product Search"
+        ]
+      }
+    },
+    "/api/v1/watchlist/notifications": {
+      "get": {
+        "operationId": "list_notifications_api_v1_watchlist_notifications_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WatchNotification"
+                  },
+                  "title": "Response List Notifications Api V1 Watchlist Notifications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "List Notifications",
+        "tags": [
+          "Watchlist"
+        ]
+      }
+    },
+    "/api/v1/watchlist/notifications/{notification_id}/read": {
+      "post": {
+        "operationId": "read_notification_api_v1_watchlist_notifications__notification_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "title": "Notification Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Read Notification",
+        "tags": [
+          "Watchlist"
+        ]
+      }
+    },
+    "/api/v1/watchlist/offers": {
+      "get": {
+        "operationId": "list_offers_api_v1_watchlist_offers_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WatchOffer"
+                  },
+                  "title": "Response List Offers Api V1 Watchlist Offers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "List Offers",
+        "tags": [
+          "Watchlist"
+        ]
+      },
+      "post": {
+        "operationId": "save_offer_api_v1_watchlist_offers_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Save Offer Api V1 Watchlist Offers Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Save Offer",
+        "tags": [
+          "Watchlist"
+        ]
+      }
+    },
+    "/api/v1/watchlist/offers/{offer_id}": {
+      "delete": {
+        "operationId": "delete_offer_api_v1_watchlist_offers__offer_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Delete Offer",
+        "tags": [
+          "Watchlist"
+        ]
+      },
+      "patch": {
+        "operationId": "update_offer_api_v1_watchlist_offers__offer_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchTarget"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Update Offer",
+        "tags": [
+          "Watchlist"
+        ]
+      }
+    },
+    "/api/v1/watchlist/offers/{offer_id}/history": {
+      "get": {
+        "operationId": "offer_history_api_v1_watchlist_offers__offer_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WatchObservation"
+                  },
+                  "title": "Response Offer History Api V1 Watchlist Offers  Offer Id  History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Offer History",
+        "tags": [
+          "Watchlist"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Returns status ok if API service is healthy and operational.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Service Health Check",
+        "tags": [
+          "Health Check"
+        ]
+      }
+    }
+  }
+}

@@ -16,6 +16,7 @@ from robo_market_api.app.core.config import settings
 from robo_market_api.app.core.errors import register_exception_handlers
 from robo_market_api.app.core.logging import setup_logging
 from robo_market_api.app.middleware.logging import RequestLoggingMiddleware
+from robo_market_api.app.models.responses import ErrorResponse
 from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_api.app.services.watchlist import Watchlist
 from robo_market_search.providers import load_store_plugins
@@ -72,6 +73,11 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
         openapi_url="/openapi.json",
         lifespan=lifespan,
+        responses={
+            422: {"model": ErrorResponse, "description": "Request validation failed"},
+            500: {"model": ErrorResponse, "description": "Internal server error"},
+            "default": {"model": ErrorResponse, "description": "API error"},
+        },
     )
 
     # CORS Middleware

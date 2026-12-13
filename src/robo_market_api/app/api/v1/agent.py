@@ -118,7 +118,17 @@ async def agent_bom(
     return AgentResponse(success=True, message="BOM generation completed successfully", data=result)
 
 
-@router.post("/bom/stream", response_class=StreamingResponse, summary="Stream BOM generation using SSE")
+@router.post(
+    "/bom/stream",
+    response_class=StreamingResponse,
+    summary="Stream BOM generation using SSE",
+    responses={
+        200: {
+            "description": "BOM events; event data is JSON, errors may be emitted after streaming begins",
+            "content": {"text/event-stream": {"schema": {"type": "string"}}},
+        },
+    },
+)
 async def agent_bom_stream(
     options: dict[str, Any] = Depends(bom_options),
     agent_service: APIAgentService = Depends(get_agent_service),

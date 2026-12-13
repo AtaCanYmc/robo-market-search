@@ -4,7 +4,13 @@ This is a backlog, not a release schedule. Checked items describe implemented be
 
 ## Current capabilities
 
-The code contains six store clients, optional unified Redis caching, SQLite service caching, circuit breakers, quantity-aware cart planning, the seven-step agent, SSE BOM generation, a web/desktop interface, browser-local BOM/inventory workflows and server-side offer monitoring. Some proposed items below extend these existing capabilities rather than introducing them from scratch.
+The code contains six store clients, optional unified Redis caching, SQLite service caching, circuit breakers, quantity-aware cart planning, the seven-step agent, SSE BOM generation, a web/desktop interface, browser-local BOM/inventory workflows and server-side offer monitoring. Built-in stores and explicitly enabled external plugins share the same registration contract; the app consumes the runtime provider catalog. Some proposed items below extend these existing capabilities rather than introducing them from scratch.
+
+## Ürün yönü
+
+Hedef, bir elektronik projesinin hangi parçalarla, hangi maliyetle ve hangi eksik bilgilerle kurulabileceğini izlenebilir biçimde göstermek. Arama, tedarik planı, mühendislik kanıtı ve atölyedeki gerçek parça hareketleri aynı BOM sürümüne bağlanabilmeli.
+
+Aşağıdaki vizyon maddeleri geliştirme önerileridir; kabul edilmiş sprint, sürüm veya teslim tarihi değildir. Mevcut özelliklerin sınırları uygulanmaya devam eder. Bir önerinin ilk dilimi, bağımlılıkları ve kabul koşulları netleştirilmeden geliştirmeye alınmaz.
 
 ## Backlog
 
@@ -87,10 +93,55 @@ Cross-platform SDKs, provider extensibility, and multi-objective solvers:
 - [x] **[P3] Harici provider SDK**. Ayrı Python dağıtımlarında `robo_market_search.stores` entry point'i; import etmeden metadata keşfi, açık ad listesiyle yükleme, protokol/sözleşme kontrolü, atomik kayıt ve çakışma koruması. SDK/REST/CLI başlangıcında seçili yükleme; sync/async arama, kargo ve mevcut metadata akışlarıyla entegrasyon. [Geliştirme rehberi](plugin-development.md) · [Çevrimdışı örnek paket](../examples/store-plugin) · [Regresyonlar](../tests/test_store_plugins.py) · [Kurulu wheel kontrolü](../scripts/verify_store_plugin.py)
 
 - [x] **Yerleşik sağlayıcıların ortak plugin sözleşmesi**. Altı mağaza çekirdek paket içinde korunur; dekoratör, özel registry ve harici yükleyici aynı sürüm/metadata/imza doğrulamasını kullanır. Ortak çevrimdışı parser/SDK sözleşmeleri, boş sorgu ve limit davranışı, Python 3.10–3.12 kurulu wheel doğrulaması. [Testler](../tests/test_store_contract.py)
+- [x] **Uygulamada plugin entegrasyonu ve native doğrulama**. Ortak sağlayıcı kataloğu; arama, ürün kartları, tablo, kargo ayarları ve sağlık ekranına taşındı. Seçili pluginleri sidecar'a paketleme, native başlangıç yolu ve çıkışta süreç grubu temizliği tamamlandı. macOS ARM64 üzerinde plugin açık/kapalı yeniden açılış, arama ve sepet hesabı doğrulandı. Windows/Linux native plugin testi ve Apple notarization bu kapanışa dahil değildir. [Native test kaydı](native-plugin-verification.md) · [Uygulama rehberi](../app/README.md#mağaza-eklentileri)
 
 ##### P3 provider SDK sınırları
 
-Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenilen Python kodudur; import yan etkileri sandbox içinde değildir ve geri alınamaz. Kısmi kayıt yapılmaz; aynı adla farklı sınıfın örtük olarak üzerine yazılması reddedilir. Factory/instance entry point'leri, uzaktan paket yükleme, hot-reload, process izolasyonu ve otomatik CLI bayrağı üretimi kapsam dışıdır. Python 3.10–3.12 CI işi çekirdek ve örnek eklenti wheel'lerini ayrı bir ortamda, checkout dışından doğrular. Bu çalışma yeni yerleşik veya uluslararası mağaza eklemez.
+Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenilen Python kodudur; import yan etkileri sandbox içinde değildir ve geri alınamaz. Kısmi kayıt yapılmaz; aynı adla farklı sınıfın örtük olarak üzerine yazılması reddedilir. Factory/instance entry point'leri, uzaktan paket yükleme, hot-reload, process izolasyonu ve otomatik CLI bayrağı üretimi mevcut SDK kapsamında değildir. Python 3.10–3.12 CI işi çekirdek ve örnek eklenti wheel'lerini ayrı bir ortamda, checkout dışından doğrular. Bu çalışma yeni yerleşik veya uluslararası mağaza eklemez. Aşağıdaki V3.1 önerisi mevcut pluginlere izolasyon sağlamaz.
+
+## Yeni vizyon önerileri
+
+V1–V3 tematik gruplardır; mevcut P0–P3 önceliklerinin yerine geçen bir sürüm sırası değildir. Tüm maddeler henüz uygulanmamıştır. Mevcut TypeScript SDK ve Pareto optimizer önerileri P3 altında kalır.
+
+### V1. Kanıtlanabilir ve dayanıklı tedarik
+
+- [ ] **[V1.1] Teklif ve karar kanıt paketi**. Bir BOM planını; kullanılan teklifler, gözlem zamanı, sağlayıcı sürümü, stok doğrulaması, kargo kuralları ve kur anlık görüntüsüyle dışa aktarma. İlk dilim, sürümlü JSON kaydı ve kaydedilen adaylar üzerinde ağ erişimi olmadan tekrar hesaplamadır. Kabul: aynı kayıt aynı kuruş toplamını üretir; eksik veya eski veri açıkça gösterilir. Kayıt, sonraki kasa fiyatı veya stok garantisi sayılmaz. Mevcut fiyat geçmişinden farkı, kararın tüm girdilerini aynı plana bağlamasıdır.
+
+- [ ] **[V1.2] Tedarik değişikliklerine dayanıklı BOM**. Bir mağazanın stoğu tükenirse hangi satırların etkileneceğini ve geçerli alternatif planları gösterme. İlk dilim, V1.1 kaydında bir teklifin kaldırılması veya adet/fiyatının kullanıcı tarafından değiştirilmesiyle senaryo karşılaştırmasıdır. Kabul: stok, MOQ, paket katı ve bütçe kuralları her senaryoda korunur; etkilenen satırlar ve maliyet farkı açıklanır. Önerilen alternatifler elektriksel eşdeğerlik olarak sunulmaz. Çok amaçlı plan sıralaması P3 Pareto çalışmasına bağlanır.
+
+- [ ] **[V1.3] Sağlayıcı değişiklikleri için bakım asistanı**. Şema değişikliği yaşayan bir sağlayıcıyı, bozulmayı yeniden üreten küçük bir fixture ve sözleşme farkıyla incelemeye hazırlama. İlk dilim; açıkça başlatılan tanılama, temizlenmiş örnek yanıt ve çevrimdışı replay raporudur. Kabul: bozuk yanıt başarı sayılmaz; kimlik bilgileri ve oturum verileri kayda girmez; önerilen parser değişikliği test ve insan incelemesi olmadan uygulanmaz. Mevcut sağlık paneli ve fixture testlerini kullanır; kendi kendine üretime kod yayımlamaz.
+
+### V2. Yaşayan proje ve atölye planı
+
+- [ ] **[V2.1] BOM ve EDA proje grafiği**. Şemadaki referansları, kanonik parçaları, satın alma satırlarını ve BOM sürümlerini ilişkilendirme. İlk dilim, mevcut KiCad içe aktarımını referans bazlı sürüm farkıyla genişletmek; aynı MPN'li farklı referansları ve paket değişikliklerini korumaktır. Kabul: yeniden sıralama gereksiz satın alma oluşturmaz; silinen/değişen referanslar görünür; eşleştirme belirsizse kullanıcıya sorulur. Şemaya geri yazma ve çift yönlü senkronizasyon ayrı bir prototiple değerlendirilir.
+
+- [ ] **[V2.2] Proje hazırlık ve teslim tarihi planı**. Eldeki stok, açık siparişler, eksik parçalar ve teslim süresi kanıtıyla projenin kurulmaya hazır olup olmadığını gösterme. İlk dilim, tek bir BOM sürümüne stok rezervasyonu ve kullanıcı tarafından girilen teslim tarihlerini bağlamaktır. Kabul: aynı fiziksel adet iki projeye birden ayrılmaz; kısmi teslimat hazırlık durumunu günceller; tarihi bilinmeyen tedarik için tahmini gün uydurulmaz. V2.1 kimlik eşlemesi ve mevcut envanter/teslimat akışına dayanır.
+
+- [ ] **[V2.3] İhtiyaca göre yeniden tedarik önerileri**. Kritik stok seviyesini, projelere ayrılmış adetleri ve beklenen teslimatları birlikte değerlendirerek alım listesi hazırlama. İlk dilim, açıkça tanımlanan eşikler için deterministik eksik adet hesabı ve öneriyi mevcut sepette açmadır. Kabul: açık sipariş iki kez sayılmaz; iade/iptal hesabı günceller; kullanıcı önerinin nedenini ve adet dökümünü görebilir. V2.2 rezervasyon verisi gerekir; sipariş veya ödeme kendiliğinden verilmez.
+
+- [ ] **[V2.4] Paylaşılan, yerel çalışabilen proje alanı**. Küçük ekiplerin BOM revizyonlarını, rezervasyonları ve teslimatları aynı proje üzerinden izlemesi. İlk dilim, mevcut yerel projelerin içe/dışa aktarım sözleşmesi ve kimlik doğrulamalı, self-hosted paylaşım prototipidir. Kabul: iki kullanıcının çakışan değişikliği sessizce üzerine yazılmaz; bağlantı kesilince yerel çalışma sürer; BYOK anahtarları proje paketine girmez. Mevcut tarayıcı kayıtları için taşıma yolu, yetkilendirme ve V2.2 rezervasyon tutarlılığı tasarlanmalıdır; bulut senkronizasyonu bugün mevcut değildir.
+
+### V3. Mühendislik verisi ve geliştirici ekosistemi
+
+- [ ] **[V3.1] İncelenebilir plugin kataloğu ve ayrı çalıştırıcı**. Sağlayıcı paketlerinin sürüm, kaynak, yetenek ve sözleşme testi sonuçlarını gösterme; aramayı ayrı bir süreçte çalıştıran prototip hazırlama. İlk dilim, yerel metadata kataloğu ve timeout/çökme durumunda ana uygulamayı koruyan sürümlü worker protokolüdür. Kabul: fixture araması, kısmi hata, sürüm uyumsuzluğu ve worker çökmesi test edilir; plugin yüklemek açık seçim gerektirir. Ayrı süreç tek başına sandbox sayılmaz; dosya/ağ yetkisi kısıtları ayrıca araştırılır. Otomatik paket kurma veya güvenli plugin sertifikası vaadi verilmez.
+
+- [ ] **[V3.2] Kısıtlarla çalışan parça değişikliği asistanı**. Bir parçayı değiştirirken paket, pin eşlemesi, besleme ve lojik sınırları nedeniyle hangi devre bağlantılarının etkilendiğini açıklama. İlk dilim, mevcut doğrulanmış katalog ve deterministik kurallarla tek bir parça değişikliğinin etki raporudur. Kabul: her sonuç kaynak veri/kural kimliğine bağlıdır; eksik veri `unknown` kalır; LLM başarısız bir kuralı geçerli ilan edemez. V2.1 proje grafiği gerekir; genel devre doğrulaması veya otomatik güvenlik onayı kapsam dışıdır.
+
+- [ ] **[V3.3] Atölye testlerinden geri besleme**. Montaj, ölçüm ve hata kayıtlarını BOM sürümüne, kullanılan parça varyantına ve varsa lot bilgisine bağlama. İlk dilim; manuel test adımları, beklenen/ölçülen değer, birim, cihaz referansı ve kanıt dosyası içeren yerel test defteridir. Kabul: yapılmamış test başarı olarak görünmez; değişen BOM revizyonu önceki ölçümleri otomatik devralmaz; kullanıcı gözlemi üretici verisinden ayrı gösterilir. V2.1 ve V3.2 üzerine kurulabilir; tek bir atölye ölçümü genel ürün sertifikasyonu sayılmaz.
+
+### Önerilen başlama sırası ve başarı ölçümü
+
+İlk değerlendirme sırası V1.1 → V1.3 → V1.2 olmalı: tekrar üretilebilir karar kaydı ve çalışan sağlayıcılar, daha ileri önerilerin veri temelidir. Sonraki büyük ürün dilimi V2.1 → V2.2; rezervasyon ve proje hazırlığı doğrulanınca V2.3 ele alınabilir. V2.4 ile V3 çalışmalarının her biri ayrı mimari öneri ve küçük prototip gerektirir. Bu sıra geliştirme taahhüdü değildir.
+
+| Sonuç | Ölçüm yaklaşımı |
+| :--- | :--- |
+| Kararların yeniden üretilebilmesi | Kaydedilen planın çevrimdışı tekrar hesabı ve açıklanamayan toplam farkları |
+| Tedarik değişikliğinin anlaşılması | Bozulan senaryoda doğru işaretlenen satırlar ve kısıtları ihlal etmeyen alternatifler |
+| Envanterin tutarlı kullanılması | Eşzamanlı projelerde çift rezervasyon ve teslimatın iki kez işlenmesi regresyonları |
+| Plugin arızalarının sınırlanması | Timeout/çökme testlerinde ana uygulamanın yanıt vermeye devam etmesi |
+| Mühendislik belirsizliğinin korunması | Kaynaksız doğrulama ve eksik verinin yanlışlıkla başarılı sayıldığı test vakaları |
+
+Sayısal ürün hedefleri için önce başlangıç verisi toplanmalı; bu öneriler kullanıcı sayısı, maliyet tasarrufu veya doğruluk yüzdesi iddiası içermez. Çekirdek katman AI/framework bağımlılığı almamalı; servis katmanı AI'dan bağımsız kalmalı. Yerel kullanım, açık dışa aktarım ve mevcut SDK sözleşmelerine uyumluluk her ilk dilimde korunmalı.
 
 ---
 
