@@ -171,6 +171,9 @@ Offer creation accepts registered lowercase provider identifiers, including expl
 | `POST /api/v1/bom/diff` | Compare two BOM revisions (order-independent, EDA reference-aware) with field-level changes and cost delta. |
 | `POST /api/v1/analytics/procurement` | Generate a procurement cost, shipping-share, and stock-risk report from a cart optimization run. |
 | `POST /api/v1/datasheets/match` | Extract verified datasheet facts and match candidate store offers via the Component Matching Engine. |
+| `POST /api/v1/analytics/forecast` | Project price trend, volatility, and stockout probability from supplied historical observations. |
+| `GET /api/v1/watchlist/offers/{id}/forecast` | Project price trend and stockout probability directly from persisted watchlist observations. |
+| `POST/GET /api/v1/workspaces` | Create and list multi-user workspaces, manage members, mint/revoke SHA-256 hashed `X-Workspace-Key` API keys, and query `/workspaces/{id}/usage` metering summaries. |
 | `DELETE /api/v1/watchlist/offers/{id}` | Remove the offer and its associated history and notifications. |
 | `GET /api/v1/watchlist/notifications` | Return the latest 100 in-app notifications, newest first. |
 | `POST /api/v1/watchlist/notifications/{id}/read` | Mark a notification as read. |

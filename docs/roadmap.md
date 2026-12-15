@@ -123,9 +123,9 @@ Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenile
 
 **P2 — Çok kullanıcılı platform ve ürünleşme**
 
-- [ ] **[RM-08] Çok kullanıcılı API kimlik doğrulama ve çalışma alanı (`Multi-user Workspace & Auth`)**.
-- [ ] **[RM-09] API kullanım ölçümü ve kota (`API Usage Metering`)**.
-- [ ] **[RM-10] Tedarik tahmini (`Procurement Forecasting`)**.
+- [x] **[RM-08] Çok kullanıcılı API kimlik doğrulama ve çalışma alanı (`Multi-user Workspace & Auth`)**. SQLite tabanlı çalışma alanı, üye rolleri (`owner`/`admin`/`member`/`viewer`), SHA-256 hash'li API anahtarları ve iptal akışı (`/api/v1/workspaces/*`). [Testler](../tests/test_api/test_workspaces.py)
+- [x] **[RM-09] API kullanım ölçümü ve kota (`API Usage Metering`)**. İstek bazlı kullanım kaydı, dakikalık oran sınırı ve aylık kota uygulaması (`429`, `Retry-After`, `X-RateLimit-Remaining`, `X-Quota-Remaining`) ve `GET /api/v1/workspaces/{id}/usage`. [Testler](../tests/test_api/test_usage_metering.py)
+- [x] **[RM-10] Tedarik tahmini (`Procurement Forecasting`)**. Gözlenen fiyat ve stok geçmişinden deterministik fiyat eğilimi, volatilite ve stoksuz kalma olasılığı tahmini (`POST /api/v1/analytics/forecast`, `GET /api/v1/watchlist/offers/{id}/forecast`). [Testler](../tests/test_procurement_forecasting.py)
 
 ##### Ekosistem uyumu (`robo-market-search` ↔ `bomTR`)
 
