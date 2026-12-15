@@ -99,6 +99,38 @@ Cross-platform SDKs, provider extensibility, and multi-objective solvers:
 
 Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenilen Python kodudur; import yan etkileri sandbox içinde değildir ve geri alınamaz. Kısmi kayıt yapılmaz; aynı adla farklı sınıfın örtük olarak üzerine yazılması reddedilir. Factory/instance entry point'leri, uzaktan paket yükleme, hot-reload, process izolasyonu ve otomatik CLI bayrağı üretimi mevcut SDK kapsamında değildir. Python 3.10–3.12 CI işi çekirdek ve örnek eklenti wheel'lerini ayrı bir ortamda, checkout dışından doğrular. Bu çalışma yeni yerleşik veya uluslararası mağaza eklemez. Aşağıdaki V3.1 önerisi mevcut pluginlere izolasyon sağlamaz.
 
+#### P4. Platform dayanıklılığı, ortak veri sözleşmesi ve ürünleşme
+
+Çekirdek kütüphaneyi ve REST katmanını çoklu worker dağıtımlarına, ortak `bomTR` veri sözleşmesine ve uzun vadeli tedarik zekâsına hazırlayan öneriler:
+
+**P0 — Temel dayanıklılık ve ortak sözleşme**
+
+- [ ] **[RM-01] Kalıcı provider health**. Süreç içi son-100-olay bellek penceresini SQLite veya Redis kalıcılığına taşıma; başarısızlık türlerini (`SchemaDriftError`, `PartialResponseError`, timeout, HTTP 403/429) ayrı sayaçlarla restart sonrasında koruma.
+- [ ] **[RM-02] Component Matching Engine**. Mevcut P1 `CanonicalComponent`/`VendorOffer` ve MPN eşleştirmesini `ComponentMatch` (`component_id`, `offer_id`, `confidence`, `match_type`: `exact` / `probable` / `ambiguous` / `different`, `evidence`, `requires_review`) modeline genişletme. Yalnızca başlık benzerliğine dayanarak otomatik eşleştirme yapılmaz; üretici, MPN, paket, pin dizilimi ve elektriksel özellikler bağımsız doğrulanır.
+- [ ] **[RM-03] Dağıtık oran sınırlayıcı ve eşzamanlılık kontrolü**. Tek süreçli kurulumlarda mağaza başına mevcut 2 slot sınırını koruyarak, çoklu worker dağıtımları için Redis tabanlı sağlayıcı bazlı admission control ekleme.
+- [ ] **[RM-04] Ortak fiyat gözlem API'si (`Offer` / `PriceObservation`)**. Mevcut sunucu SQLite teklif/fiyat gözlem altyapısını güncel teklif (`Offer`) ile zaman damgalı geçmiş gözlem (`PriceObservation`) ayrımını koruyan ortak OpenAPI sözleşmesiyle `bomTR` ve diğer istemcilere açma (fiyat geçmişi ikinci bir veritabanında tekrar geliştirilmez).
+- [ ] **Sorgu seviyesinde paralellik (`SearchService.search_concurrent`)**. Sıralı çoklu sorgu yürütmesine mağaza başına eşzamanlılık sınırını aşmayan sınırlı worker havuzu ekleme.
+- [ ] **CLI kimlik bilgisi güvenliği**. `robo-agent` CLI'nin `~/.config/robo-market-agent/config.json` düz metin anahtar saklamasından işletim sistemi credential store / keyring kullanımına ve güvenli geçiş yoluna taşınması.
+- [ ] **Kur ve çözücü kapsamı görünürlüğü**. Kur kaynağı, kur zamanı, belirsizlik ve dönüşüm yöntemini; aranan mağaza sayısı, bulunan aday kapsamı ve `optimal`/`feasible`/`limit_reached` durumunu API ve arayüz çıktısında açıkça raporlama.
+- [ ] **Yapılandırma ve veri otoritesi tutarlılığı**. `pyproject.toml` içindeki `requires-python >= 3.10` ile `ruff target-version = "py38"` ayarını hizalama ve kalıcı veri otoritesi sınırlarını (tarayıcı profili, arama önbelleği, servis önbelleği, sunucu SQLite, provider health) tek mimari referansta netleştirme.
+
+**P1 — Tedarik zekâsı ve revizyon analizi**
+
+- [ ] **[RM-05] Tedarikçi güvenilirlik puanı (`Supplier Reliability Score`)**. Kalıcı provider health, stok doğruluğu ve şema kararlılığı metriklerinden türetilen mağaza güvenilirlik puanı.
+- [ ] **[RM-06] Sunucu/API BOM sürüm farkı (`BOM Version Diff`)**. Mevcut yerel BOM sürüm karşılaştırmasını ortak API sözleşmesine taşıma (V2.1 EDA referans grafiğiyle uyumlu).
+- [ ] **[RM-07] Tedarik ve maliyet analitiği (`Procurement Analytics`)**. Maliyet dağılımı, stok sürekliliği ve mağaza bazlı satın alma raporları.
+- [ ] **Datasheet parça çıkarımı entegrasyonu**. Mevcut PDF/OCR ve şema çıkarımını `Component Matching Engine` aday doğrulama hattına bağlama.
+
+**P2 — Çok kullanıcılı platform ve ürünleşme**
+
+- [ ] **[RM-08] Çok kullanıcılı API kimlik doğrulama ve çalışma alanı (`Multi-user Workspace & Auth`)**.
+- [ ] **[RM-09] API kullanım ölçümü ve kota (`API Usage Metering`)**.
+- [ ] **[RM-10] Tedarik tahmini (`Procurement Forecasting`)**.
+
+##### Ekosistem uyumu (`robo-market-search` ↔ `bomTR`)
+
+`robo-market-search` (sunucu tarafı arama, eşleştirme, sepet çözücü, fiyat geçmişi ve AI ajan) ile `bomTR` (Chrome Manifest V3 DOM yakalama ve yerel-öncelikli BOM çalışma alanı) ayrı depolar olarak kalır ve ortak OpenAPI + kanonik `Component` / `Offer` / `PriceObservation` sözleşmesi üzerinden birleşir. Mağaza kimlikleri merkezi olarak standartlaştırılır (`Özdisan` yalnızca `robo-market-search` tarafında, `Robot Sepeti` yalnızca `bomTR` tarafında yer alır; ortak mağazalar aynı kimliği paylaşır). Fiyat ve stok geçmişi tek kaynak olarak sunucu SQLite altyapısında toplanır.
+
 ## Yeni vizyon önerileri
 
 V1–V3 tematik gruplardır; mevcut P0–P3 önceliklerinin yerine geçen bir sürüm sırası değildir. Tüm maddeler henüz uygulanmamıştır. Tamamlanan TypeScript SDK ve önerilen Pareto optimizer P3 altında izlenir.
