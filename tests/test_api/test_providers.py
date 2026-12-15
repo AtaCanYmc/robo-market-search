@@ -72,3 +72,12 @@ def test_health_reports_live_calls_without_active_probes(monkeypatch):
     assert robotistan["success_rate"] == 1
     assert robotistan["last_attempt_at"] is not None
     assert robotistan["error_counts"] == {}
+
+    rel_resp = client.get("/api/v1/providers/reliability")
+    assert rel_resp.status_code == 200
+    assert rel_resp.headers["cache-control"] == "no-store"
+    rel_rows = rel_resp.json()
+    assert len(rel_rows) == 6
+    rel_robo = next(row for row in rel_rows if row["provider"] == "robotistan")
+    assert rel_robo["grade"] == "high"
+    assert rel_robo["score"] == 100.0

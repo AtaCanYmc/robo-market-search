@@ -11,6 +11,7 @@ from robo_market_api.app.models.responses import ErrorResponse, ProviderListResp
 from robo_market_api.app.services.search_service import APISearchService
 from robo_market_search.providers.registry import default_registry
 from robo_market_search.shared.provider_health import ProviderHealth, provider_health
+from robo_market_service.reliability import SupplierReliability, all_supplier_reliability
 
 router = APIRouter(prefix="/providers", tags=["Store Providers"])
 
@@ -35,6 +36,12 @@ async def list_providers(
 def list_provider_health(response: Response) -> list[ProviderHealth]:
     response.headers["Cache-Control"] = "no-store"
     return [provider_health(store) for store in default_registry.list_stores()]
+
+
+@router.get("/reliability", summary="Supplier reliability scores")
+def list_provider_reliability(response: Response) -> list[SupplierReliability]:
+    response.headers["Cache-Control"] = "no-store"
+    return all_supplier_reliability()
 
 
 @router.post(
