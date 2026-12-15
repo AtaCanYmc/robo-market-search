@@ -17,6 +17,12 @@ import typer
 
 from robo_market_agent import RoboMarketAgent
 from robo_market_agent.checkpoints import CheckpointError
+from robo_market_agent.credentials import (
+    KNOWN_PROVIDERS,
+    CredentialStore,
+    default_credential_store,
+    migrate_legacy_config,
+)
 from robo_market_agent.providers import (
     AnthropicProvider,
     DeepSeekProvider,
@@ -38,7 +44,13 @@ app = typer.Typer(
 console = Console()
 
 
+def _get_credential_store() -> CredentialStore:
+    return default_credential_store(CONFIG_DIR)
+
+
 def _load_config() -> Dict[str, str]:
+    store = _get_credential_store()
+    migrate_legacy_config(CONFIG_FILE, store)
     if not CONFIG_FILE.exists():
         return {}
     try:
@@ -71,10 +83,11 @@ def _get_api_key(provider_name: str, passed_key: str) -> str:
     if env_var and os.getenv(env_var):
         return os.getenv(env_var, "")
 
-    # Check saved config
-    config = _load_config()
+    # Check OS credential store (migrating any legacy plaintext keys first)
+    store = _get_credential_store()
+    migrate_legacy_config(CONFIG_FILE, store)
     key_name = f"{provider_name.lower()}_api_key"
-    return config.get(key_name, "")
+    return store.get_secret(key_name) or ""
 
 
 def _get_provider(
@@ -146,9 +159,15 @@ def config_set(
     Belirtilen LLM sağlayıcısının API Key, Base URL ve Model değerlerini lokal hafızaya (~/.config/robo-market-agent/config.json) kaydeder.
     """
     config = _load_config()
+    store = _get_credential_store()
     p_name = provider.lower().strip()
     if api_key is not None:
-        config[f"{p_name}_api_key"] = api_key
+        store.set_secret(f"{p_name}_api_key", api_key)
+        config.pop(f"{p_name}_api_key", None)
+        if store.is_plaintext_fallback:
+            console.print(
+                "[yellow]Uyarı:[/yellow] OS credential store bulunamadı; anahtar 0600 izinli yerel dosyaya kaydedildi."
+            )
     if base_url is not None:
         config[f"{p_name}_base_url"] = base_url
     if model is not None:
@@ -156,8 +175,11 @@ def config_set(
     if default:
         config["default_provider"] = p_name
 
-    _save_config(config)
-    console.print(f"[bold green]✓[/bold green] '{p_name}' için konfigürasyon hafızaya başarıyla kaydedildi! ({CONFIG_FILE})")
+    if config:
+        _save_config(config)
+    console.print(
+        f"[bold green]✓[/bold green] '{p_name}' için konfigürasyon kaydedildi! (Secret backend: {store.backend_name})"
+    )
 
 
 @config_app.command("show")
@@ -166,17 +188,22 @@ def config_show():
     Hafızadaki kayıtlı API key'leri ve varsayılan konfigürasyonu gösterir.
     """
     config = _load_config()
-    if not config:
+    store = _get_credential_store()
+    stored_keys = {
+        f"{prov}_api_key": secret for prov in KNOWN_PROVIDERS if (secret := store.get_secret(f"{prov}_api_key")) is not None
+    }
+    combined = {**config, **stored_keys}
+    if not combined:
         console.print("[yellow]Henüz hafızada kayıtlı bir konfigürasyon bulunmuyor.[/yellow]")
         console.print("[dim]Örnek kaydetme: robo-agent config set --provider deepseek --api-key SIZIN_KEYINIZ[/dim]")
         return
 
-    table = Table(title=f"Kayıtlı Konfigürasyon ({CONFIG_FILE})")
+    table = Table(title=f"Kayıtlı Konfigürasyon ({CONFIG_FILE} · {store.backend_name})")
     table.add_column("Parametre", style="cyan")
     table.add_column("Değer", style="green")
 
-    for k, v in config.items():
-        masked_v = v[:4] + "..." + v[-4:] if "api_key" in k and len(v) > 8 else v
+    for k, v in combined.items():
+        masked_v = v[:4] + "..." + v[-4:] if "api_key" in k and len(v) > 8 else ("****" if "api_key" in k else v)
         table.add_row(k, masked_v)
 
     console.print(table)
@@ -187,9 +214,18 @@ def config_clear():
     """
     Hafızadaki tüm kayıtlı API key'leri siler.
     """
+    store = _get_credential_store()
+    cleared = False
+    for prov in KNOWN_PROVIDERS:
+        key_name = f"{prov}_api_key"
+        if store.get_secret(key_name) is not None:
+            store.delete_secret(key_name)
+            cleared = True
     if CONFIG_FILE.exists():
         CONFIG_FILE.unlink()
-        console.print("[bold green]✓[/bold green] Hafızadaki konfigürasyon başarıyla temizlendi.")
+        cleared = True
+    if cleared:
+        console.print("[bold green]✓[/bold green] Hafızadaki konfigürasyon ve kimlik bilgileri başarıyla temizlendi.")
     else:
         console.print("[yellow]Temizlenecek konfigürasyon bulunamadı.[/yellow]")
 
@@ -224,7 +260,7 @@ def run(
     if not provider:
         if default_prov:
             selected_provider = default_prov
-        elif os.getenv("OPENAI_API_KEY") or config.get("openai_api_key"):
+        elif os.getenv("OPENAI_API_KEY") or _get_api_key("openai", ""):
             selected_provider = "openai"
         else:
             selected_provider = "mock"
