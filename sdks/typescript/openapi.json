@@ -451,6 +451,369 @@
         "title": "BinaryInput",
         "type": "object"
       },
+      "BomDiffReport": {
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/BomLineDiff"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "ambiguous_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ambiguous Keys",
+            "type": "array"
+          },
+          "base_version": {
+            "title": "Base Version",
+            "type": "string"
+          },
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/BomLineDiff"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "estimated_cost_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost Delta"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/BomLineDiff"
+            },
+            "title": "Removed",
+            "type": "array"
+          },
+          "target_version": {
+            "title": "Target Version",
+            "type": "string"
+          },
+          "total_quantity_delta": {
+            "title": "Total Quantity Delta",
+            "type": "integer"
+          },
+          "unchanged_count": {
+            "title": "Unchanged Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "base_version",
+          "target_version",
+          "added",
+          "removed",
+          "changed",
+          "unchanged_count",
+          "total_quantity_delta",
+          "estimated_cost_delta"
+        ],
+        "title": "BomDiffReport",
+        "type": "object"
+      },
+      "BomDiffRequest": {
+        "properties": {
+          "base_lines": {
+            "items": {
+              "$ref": "#/components/schemas/BomLineInput"
+            },
+            "maxItems": 500,
+            "title": "Base Lines",
+            "type": "array"
+          },
+          "base_version": {
+            "default": "v1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Base Version",
+            "type": "string"
+          },
+          "target_lines": {
+            "items": {
+              "$ref": "#/components/schemas/BomLineInput"
+            },
+            "maxItems": 500,
+            "title": "Target Lines",
+            "type": "array"
+          },
+          "target_version": {
+            "default": "v2",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Target Version",
+            "type": "string"
+          }
+        },
+        "title": "BomDiffRequest",
+        "type": "object"
+      },
+      "BomFieldChange": {
+        "properties": {
+          "after": {
+            "title": "After"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "BomFieldChange",
+        "type": "object"
+      },
+      "BomLine": {
+        "description": "Single BOM line item for revision comparison.",
+        "properties": {
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "mpn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpn"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "preferred_store": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Store"
+          },
+          "quantity": {
+            "default": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "BomLine",
+        "type": "object"
+      },
+      "BomLineDiff": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BomLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BomLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/BomFieldChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "quantity_delta": {
+            "default": 0,
+            "title": "Quantity Delta",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "added",
+              "removed",
+              "changed",
+              "unchanged"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "key"
+        ],
+        "title": "BomLineDiff",
+        "type": "object"
+      },
+      "BomLineInput": {
+        "properties": {
+          "manufacturer": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "mpn": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpn"
+          },
+          "name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "preferred_store": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Store"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "BomLineInput",
+        "type": "object"
+      },
       "CanonicalComponent": {
         "properties": {
           "footprint": {
@@ -1067,6 +1430,52 @@
         "title": "Component",
         "type": "object"
       },
+      "ComponentMatch": {
+        "description": "Structured component-to-offer match result with independent attribute evidence.",
+        "properties": {
+          "component_id": {
+            "title": "Component Id",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "title": "Evidence",
+            "type": "object"
+          },
+          "match_type": {
+            "enum": [
+              "exact",
+              "probable",
+              "ambiguous",
+              "different"
+            ],
+            "title": "Match Type",
+            "type": "string"
+          },
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "string"
+          },
+          "requires_review": {
+            "title": "Requires Review",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "component_id",
+          "offer_id",
+          "confidence",
+          "match_type",
+          "evidence",
+          "requires_review"
+        ],
+        "title": "ComponentMatch",
+        "type": "object"
+      },
       "DatasheetExtraction": {
         "properties": {
           "applications": {
@@ -1169,6 +1578,128 @@
           "conflicts"
         ],
         "title": "DatasheetExtraction",
+        "type": "object"
+      },
+      "DatasheetMatchRequest": {
+        "properties": {
+          "mpn": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Mpn",
+            "type": "string"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/DatasheetOfferInput"
+            },
+            "maxItems": 100,
+            "title": "Offers",
+            "type": "array"
+          },
+          "source_url": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Url",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mpn",
+          "source_url",
+          "text"
+        ],
+        "title": "DatasheetMatchRequest",
+        "type": "object"
+      },
+      "DatasheetOfferInput": {
+        "properties": {
+          "currency": {
+            "default": "TL",
+            "maxLength": 6,
+            "minLength": 2,
+            "title": "Currency",
+            "type": "string"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "mpn": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpn"
+          },
+          "name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "price": {
+            "exclusiveMinimum": 0.0,
+            "title": "Price",
+            "type": "number"
+          },
+          "specifications": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Specifications",
+            "type": "object"
+          },
+          "store": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Store",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "price",
+          "url",
+          "store"
+        ],
+        "title": "DatasheetOfferInput",
         "type": "object"
       },
       "DatasheetRequest": {
@@ -2076,6 +2607,122 @@
           "observed_at"
         ],
         "title": "PriceObservationRecord",
+        "type": "object"
+      },
+      "ProcurementReport": {
+        "properties": {
+          "coverage_ratio": {
+            "title": "Coverage Ratio",
+            "type": "number"
+          },
+          "covered_lines": {
+            "title": "Covered Lines",
+            "type": "integer"
+          },
+          "grand_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grand Total"
+          },
+          "optimization_status": {
+            "default": "feasible",
+            "title": "Optimization Status",
+            "type": "string"
+          },
+          "recommended_strategy": {
+            "enum": [
+              "single_store",
+              "split",
+              "none"
+            ],
+            "title": "Recommended Strategy",
+            "type": "string"
+          },
+          "scope_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Note"
+          },
+          "shipping_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Share"
+          },
+          "shipping_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Total"
+          },
+          "stock_risk_lines": {
+            "items": {
+              "$ref": "#/components/schemas/StockRiskItem"
+            },
+            "title": "Stock Risk Lines",
+            "type": "array"
+          },
+          "store_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/StoreSpendSummary"
+            },
+            "title": "Store Breakdown",
+            "type": "array"
+          },
+          "subtotal_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtotal Total"
+          },
+          "total_lines": {
+            "title": "Total Lines",
+            "type": "integer"
+          },
+          "uncovered_lines": {
+            "title": "Uncovered Lines",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_lines",
+          "covered_lines",
+          "uncovered_lines",
+          "coverage_ratio",
+          "recommended_strategy",
+          "grand_total",
+          "subtotal_total",
+          "shipping_total",
+          "shipping_share"
+        ],
+        "title": "ProcurementReport",
         "type": "object"
       },
       "Product": {
@@ -3342,6 +3989,44 @@
         "title": "SplitStoreGroup",
         "type": "object"
       },
+      "StockRiskItem": {
+        "properties": {
+          "candidate_count": {
+            "title": "Candidate Count",
+            "type": "integer"
+          },
+          "line_index": {
+            "title": "Line Index",
+            "type": "integer"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "risk_level": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Risk Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line_index",
+          "query",
+          "candidate_count",
+          "risk_level",
+          "reason"
+        ],
+        "title": "StockRiskItem",
+        "type": "object"
+      },
       "StoreCartSummary": {
         "description": "Breakdown of all items in a single store.",
         "properties": {
@@ -3394,6 +4079,137 @@
           "items"
         ],
         "title": "StoreCartSummary",
+        "type": "object"
+      },
+      "StoreSpendSummary": {
+        "properties": {
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "missing_items_count": {
+            "default": 0,
+            "title": "Missing Items Count",
+            "type": "integer"
+          },
+          "share_of_total": {
+            "title": "Share Of Total",
+            "type": "number"
+          },
+          "shipping": {
+            "title": "Shipping",
+            "type": "number"
+          },
+          "store": {
+            "title": "Store",
+            "type": "string"
+          },
+          "subtotal": {
+            "title": "Subtotal",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "store",
+          "item_count",
+          "subtotal",
+          "shipping",
+          "total",
+          "share_of_total"
+        ],
+        "title": "StoreSpendSummary",
+        "type": "object"
+      },
+      "SupplierReliability": {
+        "description": "Transparent store reliability summary derived from observed telemetry.",
+        "properties": {
+          "average_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Latency Ms"
+          },
+          "circuit": {
+            "title": "Circuit",
+            "type": "string"
+          },
+          "factors": {
+            "additionalProperties": true,
+            "title": "Factors",
+            "type": "object"
+          },
+          "grade": {
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "title": "Grade",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "sample_count": {
+            "title": "Sample Count",
+            "type": "integer"
+          },
+          "schema_stability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Stability"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          }
+        },
+        "required": [
+          "provider",
+          "score",
+          "grade",
+          "sample_count",
+          "success_rate",
+          "schema_stability",
+          "circuit",
+          "average_latency_ms"
+        ],
+        "title": "SupplierReliability",
         "type": "object"
       },
       "ValueRange": {
@@ -4547,6 +5363,128 @@
         ]
       }
     },
+    "/api/v1/analytics/procurement": {
+      "post": {
+        "operationId": "procurement_analytics_api_v1_analytics_procurement_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptimizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcurementReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Generate procurement cost, shipping, and stock-risk analytics",
+        "tags": [
+          "BOM & Analytics"
+        ]
+      }
+    },
+    "/api/v1/bom/diff": {
+      "post": {
+        "operationId": "compare_bom_revisions_api_v1_bom_diff_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BomDiffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BomDiffReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Compare two BOM revisions",
+        "tags": [
+          "BOM & Analytics"
+        ]
+      }
+    },
     "/api/v1/compatibility/check": {
       "post": {
         "operationId": "check_api_v1_compatibility_check_post",
@@ -4725,6 +5663,71 @@
           }
         },
         "summary": "Extract Pdf",
+        "tags": [
+          "Engineering"
+        ]
+      }
+    },
+    "/api/v1/datasheets/match": {
+      "post": {
+        "operationId": "match_datasheet_api_v1_datasheets_match_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasheetMatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ComponentMatch"
+                  },
+                  "title": "Response Match Datasheet Api V1 Datasheets Match Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Match Datasheet",
         "tags": [
           "Engineering"
         ]
@@ -5061,6 +6064,61 @@
           }
         },
         "summary": "Live scraper telemetry",
+        "tags": [
+          "Store Providers"
+        ]
+      }
+    },
+    "/api/v1/providers/reliability": {
+      "get": {
+        "operationId": "list_provider_reliability_api_v1_providers_reliability_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SupplierReliability"
+                  },
+                  "title": "Response List Provider Reliability Api V1 Providers Reliability Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Supplier reliability scores",
         "tags": [
           "Store Providers"
         ]

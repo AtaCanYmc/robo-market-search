@@ -167,6 +167,10 @@ Offer creation accepts registered lowercase provider identifiers, including expl
 | `GET /api/v1/watchlist/canonical-offers` | Return tracked offers in the canonical `Offer` contract (`store_id`, `product_url`, `currency`, `stock_status`, `confidence`) shared with `bomTR`. |
 | `GET /api/v1/watchlist/offers/{id}/observations` | Return timestamped `PriceObservation` records including `currency`, `stock_status`, `source`, `match_type`, and `confidence`. |
 | `POST /api/v1/watchlist/offers/{id}/observations` | Record an external observation (for example from `bomTR` with `source="bom_tr"`) into the shared observation log. |
+| `GET /api/v1/providers/reliability` | Return deterministic 0–100 supplier reliability scores derived from persistent provider health telemetry. |
+| `POST /api/v1/bom/diff` | Compare two BOM revisions (order-independent, EDA reference-aware) with field-level changes and cost delta. |
+| `POST /api/v1/analytics/procurement` | Generate a procurement cost, shipping-share, and stock-risk report from a cart optimization run. |
+| `POST /api/v1/datasheets/match` | Extract verified datasheet facts and match candidate store offers via the Component Matching Engine. |
 | `DELETE /api/v1/watchlist/offers/{id}` | Remove the offer and its associated history and notifications. |
 | `GET /api/v1/watchlist/notifications` | Return the latest 100 in-app notifications, newest first. |
 | `POST /api/v1/watchlist/notifications/{id}/read` | Mark a notification as read. |

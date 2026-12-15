@@ -116,10 +116,10 @@ Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenile
 
 **P1 — Tedarik zekâsı ve revizyon analizi**
 
-- [ ] **[RM-05] Tedarikçi güvenilirlik puanı (`Supplier Reliability Score`)**. Kalıcı provider health, stok doğruluğu ve şema kararlılığı metriklerinden türetilen mağaza güvenilirlik puanı.
-- [ ] **[RM-06] Sunucu/API BOM sürüm farkı (`BOM Version Diff`)**. Mevcut yerel BOM sürüm karşılaştırmasını ortak API sözleşmesine taşıma (V2.1 EDA referans grafiğiyle uyumlu).
-- [ ] **[RM-07] Tedarik ve maliyet analitiği (`Procurement Analytics`)**. Maliyet dağılımı, stok sürekliliği ve mağaza bazlı satın alma raporları.
-- [ ] **Datasheet parça çıkarımı entegrasyonu**. Mevcut PDF/OCR ve şema çıkarımını `Component Matching Engine` aday doğrulama hattına bağlama.
+- [x] **[RM-05] Tedarikçi güvenilirlik puanı (`Supplier Reliability Score`)**. Kalıcı provider health, şema kararlılığı, devre kesici durumu ve gecikme metriklerinden türetilen 0–100 güvenilirlik puanı (`GET /api/v1/providers/reliability`). [Testler](../tests/test_supplier_reliability.py)
+- [x] **[RM-06] Sunucu/API BOM sürüm farkı (`BOM Version Diff`)**. Sıradan bağımsız, EDA referans kimliklerini koruyan revizyon karşılaştırma servisi ve `POST /api/v1/bom/diff` uç noktası. [Testler](../tests/test_bom_diff.py)
+- [x] **[RM-07] Tedarik ve maliyet analitiği (`Procurement Analytics`)**. Mağaza bazlı harcama dağılımı, kargo payı ve tek-kaynak/stok risk raporları (`POST /api/v1/analytics/procurement`). [Testler](../tests/test_procurement_analytics.py)
+- [x] **Datasheet parça çıkarımı entegrasyonu**. Doğrulanmış PDF/metin datasheet çıkarımı `canonical_component_from_datasheet` / `match_datasheet_offers` ve `POST /api/v1/datasheets/match` ile `Component Matching Engine` aday doğrulama hattına bağlandı. [Testler](../tests/test_datasheet_extraction.py)
 
 **P2 — Çok kullanıcılı platform ve ürünleşme**
 

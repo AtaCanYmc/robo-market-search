@@ -1,6 +1,6 @@
 # Store health dashboard
 
-Open **Mağaza Sağlığı** in the web or desktop sidebar. While the panel is open, it refreshes from `GET /api/v1/providers/health` every five seconds. The API returns registered stores even before any searches have run.
+Open **Mağaza Sağlığı** in the web or desktop sidebar. While the panel is open, it refreshes from `GET /api/v1/providers/health` every five seconds. The API returns registered stores even before any searches have run. Derived 0–100 supplier reliability scores are also exposed at `GET /api/v1/providers/reliability`.
 
 Each store reports its circuit state and metrics from the last 100 search events observed by the API process. Unified searches, direct provider searches, and watchlist checks feed the same collector. Cache hits and market calls outside these entry points are excluded. The dashboard does not initiate marketplace traffic.
 

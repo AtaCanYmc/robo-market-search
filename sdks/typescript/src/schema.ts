@@ -118,6 +118,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/procurement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate procurement cost, shipping, and stock-risk analytics */
+        post: operations["procurement_analytics_api_v1_analytics_procurement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bom/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compare two BOM revisions */
+        post: operations["compare_bom_revisions_api_v1_bom_diff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compatibility/check": {
         parameters: {
             query?: never;
@@ -163,6 +197,23 @@ export interface paths {
         put?: never;
         /** Extract Pdf */
         post: operations["extract_pdf_api_v1_datasheets_extract_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasheets/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match Datasheet */
+        post: operations["match_datasheet_api_v1_datasheets_match_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -269,6 +320,23 @@ export interface paths {
         };
         /** Live scraper telemetry */
         get: operations["list_provider_health_api_v1_providers_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/reliability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supplier reliability scores */
+        get: operations["list_provider_reliability_api_v1_providers_reliability_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -715,6 +783,119 @@ export interface components {
             /** Content Base64 */
             content_base64: string;
         };
+        /** BomDiffReport */
+        BomDiffReport: {
+            /** Added */
+            added: components["schemas"]["BomLineDiff"][];
+            /** Ambiguous Keys */
+            ambiguous_keys?: string[];
+            /** Base Version */
+            base_version: string;
+            /** Changed */
+            changed: components["schemas"]["BomLineDiff"][];
+            /** Estimated Cost Delta */
+            estimated_cost_delta: number | null;
+            /** Removed */
+            removed: components["schemas"]["BomLineDiff"][];
+            /** Target Version */
+            target_version: string;
+            /** Total Quantity Delta */
+            total_quantity_delta: number;
+            /** Unchanged Count */
+            unchanged_count: number;
+        };
+        /** BomDiffRequest */
+        BomDiffRequest: {
+            /** Base Lines */
+            base_lines?: components["schemas"]["BomLineInput"][];
+            /**
+             * Base Version
+             * @default v1
+             */
+            base_version?: string;
+            /** Target Lines */
+            target_lines?: components["schemas"]["BomLineInput"][];
+            /**
+             * Target Version
+             * @default v2
+             */
+            target_version?: string;
+        };
+        /** BomFieldChange */
+        BomFieldChange: {
+            /** After */
+            after: unknown;
+            /** Before */
+            before: unknown;
+            /** Field */
+            field: string;
+        };
+        /**
+         * BomLine
+         * @description Single BOM line item for revision comparison.
+         */
+        BomLine: {
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Mpn */
+            mpn?: string | null;
+            /** Name */
+            name: string;
+            /** Package */
+            package?: string | null;
+            /** Preferred Store */
+            preferred_store?: string | null;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity?: number;
+            /** Reference */
+            reference?: string | null;
+            /** Unit Price */
+            unit_price?: number | null;
+        };
+        /** BomLineDiff */
+        BomLineDiff: {
+            after?: components["schemas"]["BomLine"] | null;
+            before?: components["schemas"]["BomLine"] | null;
+            /** Changes */
+            changes?: components["schemas"]["BomFieldChange"][];
+            /** Key */
+            key: string;
+            /**
+             * Quantity Delta
+             * @default 0
+             */
+            quantity_delta?: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "added" | "removed" | "changed" | "unchanged";
+        };
+        /** BomLineInput */
+        BomLineInput: {
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Mpn */
+            mpn?: string | null;
+            /** Name */
+            name: string;
+            /** Package */
+            package?: string | null;
+            /** Preferred Store */
+            preferred_store?: string | null;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity?: number;
+            /** Reference */
+            reference?: string | null;
+            /** Unit Price */
+            unit_price?: number | null;
+        };
         /** CanonicalComponent */
         CanonicalComponent: {
             /** Footprint */
@@ -955,6 +1136,29 @@ export interface components {
             /** Pinout */
             pinout: string[];
         };
+        /**
+         * ComponentMatch
+         * @description Structured component-to-offer match result with independent attribute evidence.
+         */
+        ComponentMatch: {
+            /** Component Id */
+            component_id: string;
+            /** Confidence */
+            confidence: number;
+            /** Evidence */
+            evidence: {
+                [key: string]: unknown;
+            };
+            /**
+             * Match Type
+             * @enum {string}
+             */
+            match_type: "exact" | "probable" | "ambiguous" | "different";
+            /** Offer Id */
+            offer_id: string;
+            /** Requires Review */
+            requires_review: boolean;
+        };
         /** DatasheetExtraction */
         DatasheetExtraction: {
             /** Applications */
@@ -982,6 +1186,43 @@ export interface components {
              * @enum {string}
              */
             status: "complete" | "partial" | "conflict";
+        };
+        /** DatasheetMatchRequest */
+        DatasheetMatchRequest: {
+            /** Mpn */
+            mpn: string;
+            /** Offers */
+            offers?: components["schemas"]["DatasheetOfferInput"][];
+            /** Source Url */
+            source_url: string;
+            /** Text */
+            text: string;
+        };
+        /** DatasheetOfferInput */
+        DatasheetOfferInput: {
+            /**
+             * Currency
+             * @default TL
+             */
+            currency?: string;
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Mpn */
+            mpn?: string | null;
+            /** Name */
+            name: string;
+            /** Package */
+            package?: string | null;
+            /** Price */
+            price: number;
+            /** Specifications */
+            specifications?: {
+                [key: string]: number;
+            };
+            /** Store */
+            store: string;
+            /** Url */
+            url: string;
         };
         /** DatasheetRequest */
         DatasheetRequest: {
@@ -1311,6 +1552,41 @@ export interface components {
              * @enum {string}
              */
             stock_status?: "in_stock" | "out_of_stock" | "preorder" | "unknown";
+        };
+        /** ProcurementReport */
+        ProcurementReport: {
+            /** Coverage Ratio */
+            coverage_ratio: number;
+            /** Covered Lines */
+            covered_lines: number;
+            /** Grand Total */
+            grand_total: number | null;
+            /**
+             * Optimization Status
+             * @default feasible
+             */
+            optimization_status?: string;
+            /**
+             * Recommended Strategy
+             * @enum {string}
+             */
+            recommended_strategy: "single_store" | "split" | "none";
+            /** Scope Note */
+            scope_note?: string | null;
+            /** Shipping Share */
+            shipping_share: number | null;
+            /** Shipping Total */
+            shipping_total: number | null;
+            /** Stock Risk Lines */
+            stock_risk_lines?: components["schemas"]["StockRiskItem"][];
+            /** Store Breakdown */
+            store_breakdown?: components["schemas"]["StoreSpendSummary"][];
+            /** Subtotal Total */
+            subtotal_total: number | null;
+            /** Total Lines */
+            total_lines: number;
+            /** Uncovered Lines */
+            uncovered_lines: number;
         };
         /** Product */
         Product: {
@@ -1860,6 +2136,22 @@ export interface components {
              */
             total?: number;
         };
+        /** StockRiskItem */
+        StockRiskItem: {
+            /** Candidate Count */
+            candidate_count: number;
+            /** Line Index */
+            line_index: number;
+            /** Query */
+            query: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Risk Level
+             * @enum {string}
+             */
+            risk_level: "high" | "medium" | "low";
+        };
         /**
          * StoreCartSummary
          * @description Breakdown of all items in a single store.
@@ -1896,6 +2188,55 @@ export interface components {
              * @default 0
              */
             total_with_shipping?: number;
+        };
+        /** StoreSpendSummary */
+        StoreSpendSummary: {
+            /** Item Count */
+            item_count: number;
+            /**
+             * Missing Items Count
+             * @default 0
+             */
+            missing_items_count?: number;
+            /** Share Of Total */
+            share_of_total: number;
+            /** Shipping */
+            shipping: number;
+            /** Store */
+            store: string;
+            /** Subtotal */
+            subtotal: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * SupplierReliability
+         * @description Transparent store reliability summary derived from observed telemetry.
+         */
+        SupplierReliability: {
+            /** Average Latency Ms */
+            average_latency_ms: number | null;
+            /** Circuit */
+            circuit: string;
+            /** Factors */
+            factors?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Grade
+             * @enum {string}
+             */
+            grade: "high" | "medium" | "low" | "unknown";
+            /** Provider */
+            provider: string;
+            /** Sample Count */
+            sample_count: number;
+            /** Schema Stability */
+            schema_stability: number | null;
+            /** Score */
+            score: number | null;
+            /** Success Rate */
+            success_rate: number | null;
         };
         /** ValueRange */
         ValueRange: {
@@ -2351,6 +2692,108 @@ export interface operations {
             };
         };
     };
+    procurement_analytics_api_v1_analytics_procurement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptimizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcurementReport"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    compare_bom_revisions_api_v1_bom_diff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BomDiffRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomDiffReport"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     check_api_v1_compatibility_check_post: {
         parameters: {
             query?: never;
@@ -2473,6 +2916,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PDFDatasheetExtraction"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    match_datasheet_api_v1_datasheets_match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasheetMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentMatch"][];
                 };
             };
             /** @description Request validation failed */
@@ -2765,6 +3259,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderHealth"][];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_provider_reliability_api_v1_providers_reliability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReliability"][];
                 };
             };
             /** @description Request validation failed */
