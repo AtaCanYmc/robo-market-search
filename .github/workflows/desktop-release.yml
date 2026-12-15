@@ -11,22 +11,62 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Mevcut GitHub Release etiketi (örn. v1.13.0)"
-        required: true
+        description: "latest / boş: son kararlı uygulama release'i; veya mevcut etiket (örn. v1.15.0)"
+        required: false
+        default: "latest"
         type: string
-
-concurrency:
-  group: desktop-release-${{ inputs.tag || github.event.release.tag_name }}
-  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
+  resolve-release:
+    name: Resolve existing published release
+    if: ${{ github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'sdk-ts-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      release_id: ${{ steps.release.outputs.release_id }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Resolve release once for all platforms
+        id: release
+        uses: actions/github-script@v8
+        env:
+          REQUESTED_TAG: ${{ inputs.tag || '' }}
+        with:
+          script: |
+            const { pathToFileURL } = require('node:url');
+            const { resolveDesktopRelease } = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/resolve-desktop-release.mjs`).href);
+            const repository = { owner: context.repo.owner, repo: context.repo.repo };
+            const release = await resolveDesktopRelease({
+              byTag: async tag => (await github.rest.repos.getReleaseByTag({ ...repository, tag })).data,
+              latest: async () => (await github.rest.repos.getLatestRelease(repository)).data,
+              list: async () => github.paginate(github.rest.repos.listReleases, { ...repository, per_page: 100 }),
+            }, {
+              tag: process.env.REQUESTED_TAG,
+              eventTag: context.eventName === 'release' ? context.payload.release.tag_name : '',
+            });
+            core.setOutput('tag', release.tag_name);
+            core.setOutput('release_id', String(release.id));
+            core.setOutput('prerelease', String(release.prerelease));
+            core.info(`Uploading all desktop assets to ${release.tag_name} (release ID ${release.id})`);
+
   build-desktop:
     name: Build Desktop (${{ matrix.platform }})
+    needs: resolve-release
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 45
+    concurrency:
+      group: desktop-release-${{ needs.resolve-release.outputs.release_id }}-${{ matrix.platform }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -46,7 +86,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ inputs.tag || github.event.release.tag_name }}
+          ref: refs/tags/${{ needs.resolve-release.outputs.tag }}
           persist-credentials: false
 
       - name: Install Node.js
@@ -97,4 +137,7 @@ jobs:
         with:
           projectPath: "app/frontend"
           args: ${{ matrix.args }} -- --locked
-          tagName: ${{ inputs.tag || github.event.release.tag_name }}
+          releaseId: ${{ needs.resolve-release.outputs.release_id }}
+          tagName: ${{ needs.resolve-release.outputs.tag }}
+          prerelease: ${{ needs.resolve-release.outputs.prerelease }}
+          uploadWorkflowArtifacts: false
