@@ -375,3 +375,33 @@ def evaluate_component_match(target: CanonicalComponent, product: Product) -> Co
         evidence=evidence,
         requires_review=True,
     )
+
+
+_MPN_TOKEN = re.compile(r"\b([A-Z]{2,}[0-9][A-Z0-9_-]{2,}|[0-9]{2,}[A-Z]{2,}[A-Z0-9_-]*)\b")
+_UNIT_TOKEN = re.compile(r"^\d+(?:[.,]\d+)?(?:[pnuµμmkKM]?(?:ohms?|Ω|Ω|F|V|A|W|Hz)|%)$", re.I)
+
+
+def parse_universal_query(query: str, *, tolerance_ratio: float = 0.01) -> SearchFilters:
+    """Parse a natural-language technical query (e.g. '10k resistor 0603 1% 5V') into SearchFilters."""
+    if not query or not query.strip():
+        return SearchFilters()
+    package = normalize_package(query)
+    raw_specs = normalize_specifications(query)
+    specifications: dict[str, ValueRange] = {}
+    for name, val in raw_specs.items():
+        if name == "tolerance_percent":
+            specifications[name] = ValueRange(minimum=val, maximum=val)
+        else:
+            specifications[name] = ValueRange(
+                minimum=val * (1.0 - tolerance_ratio),
+                maximum=val * (1.0 + tolerance_ratio),
+            )
+    mpn: Optional[str] = None
+    pkg_upper = package.upper() if package else ""
+    for match in _MPN_TOKEN.finditer(query.upper()):
+        candidate = match.group(1)
+        if candidate == pkg_upper or _UNIT_TOKEN.match(candidate) or normalize_package(candidate):
+            continue
+        mpn = candidate
+        break
+    return SearchFilters(mpn=mpn, mpn_mode="exact", package=package, specifications=specifications)

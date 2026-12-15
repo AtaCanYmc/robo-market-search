@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from statistics import mean, pstdev
+from statistics import mean, median, pstdev
 from typing import Literal, Optional
 
 PriceTrend = Literal["rising", "falling", "stable", "insufficient_data"]
@@ -115,3 +115,41 @@ def forecast_offer_procurement(
         confidence=confidence,
         advisory=advisory,
     )
+
+
+@dataclass(frozen=True)
+class PriceAnomaly:
+    observed_at: int
+    price: float
+    baseline_median: float
+    deviation_pct: float
+    kind: Literal["spike", "drop"]
+
+
+def detect_price_anomalies(history: list[PricePoint], *, threshold_pct: float = 25.0) -> list[PriceAnomaly]:
+    """Flag price spikes or drops deviating from the observed median by >= threshold_pct."""
+    if threshold_pct <= 0:
+        raise ValueError("threshold_pct must be positive")
+    valid = sorted(
+        ((p.observed_at, p.price) for p in history if p.price is not None and p.price > 0),
+        key=lambda item: item[0],
+    )
+    if len(valid) < 3:
+        return []
+    baseline = float(median([price for _, price in valid]))
+    if baseline <= 0:
+        return []
+    anomalies: list[PriceAnomaly] = []
+    for ts, price in valid:
+        dev = ((price - baseline) / baseline) * 100.0
+        if abs(dev) >= threshold_pct:
+            anomalies.append(
+                PriceAnomaly(
+                    observed_at=ts,
+                    price=round(price, 2),
+                    baseline_median=round(baseline, 2),
+                    deviation_pct=round(dev, 2),
+                    kind="spike" if dev > 0 else "drop",
+                )
+            )
+    return anomalies

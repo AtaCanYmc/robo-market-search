@@ -9,12 +9,19 @@ from pydantic import BaseModel, Field
 from robo_market_api.app.dependencies.services import get_search_service
 from robo_market_api.app.models.requests import OptimizeRequest
 from robo_market_api.app.services.search_service import APISearchService
+from robo_market_search.shared.components import SearchFilters, parse_universal_query
 from robo_market_search.shared.currency import MissingExchangeRateError
 from robo_market_search.shared.models import ShippingInfo
 from robo_market_search.unified.client import shipping_defaults as get_shipping_defaults
 from robo_market_service.analytics import ProcurementReport, build_procurement_report
 from robo_market_service.bom_diff import BomDiffReport, BomLine, diff_bom_revisions
-from robo_market_service.forecasting import OfferForecast, PricePoint, forecast_offer_procurement
+from robo_market_service.forecasting import (
+    OfferForecast,
+    PriceAnomaly,
+    PricePoint,
+    detect_price_anomalies,
+    forecast_offer_procurement,
+)
 
 router = APIRouter(tags=["BOM & Analytics"])
 
@@ -111,3 +118,31 @@ class ForecastRequest(BaseModel):
 def procurement_forecast(payload: ForecastRequest) -> OfferForecast:
     points = [PricePoint(o.observed_at, o.price, o.in_stock) for o in payload.observations]
     return forecast_offer_procurement(payload.offer_id, points, horizon_days=payload.horizon_days)
+
+
+class UniversalQueryRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=300)
+
+
+class AnomalyRequest(BaseModel):
+    observations: list[PricePointInput] = Field(default_factory=list, max_length=500)
+    threshold_pct: float = Field(default=25.0, gt=0, le=1000, allow_inf_nan=False)
+
+
+@router.post(
+    "/analytics/parse-query",
+    response_model=SearchFilters,
+    summary="Parse a natural-language component query into parametric SearchFilters",
+)
+def parse_query(payload: UniversalQueryRequest) -> SearchFilters:
+    return parse_universal_query(payload.query)
+
+
+@router.post(
+    "/analytics/anomalies",
+    response_model=list[PriceAnomaly],
+    summary="Detect abnormal price spikes or drops from historical observations",
+)
+def price_anomalies(payload: AnomalyRequest) -> list[PriceAnomaly]:
+    points = [PricePoint(o.observed_at, o.price, o.in_stock) for o in payload.observations]
+    return detect_price_anomalies(points, threshold_pct=payload.threshold_pct)
