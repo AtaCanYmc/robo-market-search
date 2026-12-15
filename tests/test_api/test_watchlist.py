@@ -225,3 +225,57 @@ def test_webhook_signature_and_telegram_payload(monkeypatch):
     assert destination == "https://api.telegram.org/bottoken/sendMessage"
     assert json.loads(body)["chat_id"] == "-123"
     assert "Yeniden stokta" in json.loads(body)["text"]
+
+
+def test_canonical_offer_and_price_observation_endpoints_support_bom_tr(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from robo_market_api.app.main import create_app
+
+    app = create_app()
+    watchlist = Watchlist(tmp_path / "canonical.db", 60)
+    app.state.watchlist = watchlist
+    client = TestClient(app)
+
+    headers = {"X-Watch-Key": "11111111-1111-4111-8111-111111111111"}
+    other_headers = {"X-Watch-Key": "22222222-2222-4222-8222-222222222222"}
+
+    created = client.post("/api/v1/watchlist/offers", json=OFFER, headers=headers)
+    assert created.status_code == 201
+    offer_id = created.json()["id"]
+
+    # Record a browser-captured observation from bomTR
+    obs = client.post(
+        f"/api/v1/watchlist/offers/{offer_id}/observations",
+        json={
+            "price": 149.9,
+            "currency": "TL",
+            "stock_status": "in_stock",
+            "observed_at": 1_700_000_000,
+            "source": "bom_tr",
+            "match_type": "exact",
+            "confidence": 0.98,
+        },
+        headers=headers,
+    )
+    assert obs.status_code == 201
+    body = obs.json()
+    assert body["currency"] == "TRY"
+    assert body["source"] == "bom_tr"
+    assert body["in_stock"] is True
+    assert body["confidence"] == 0.98
+
+    # Wrong owner gets 404
+    assert client.get(f"/api/v1/watchlist/offers/{offer_id}/observations", headers=other_headers).status_code == 404
+
+    # Historical observations and canonical offer view stay separated
+    obs_list = client.get(f"/api/v1/watchlist/offers/{offer_id}/observations", headers=headers).json()
+    assert len(obs_list) == 1
+    assert obs_list[0]["price"] == 149.9
+
+    canonical = client.get("/api/v1/watchlist/canonical-offers", headers=headers).json()
+    assert len(canonical) == 1
+    assert canonical[0]["store_id"] == "robotistan"
+    assert canonical[0]["price"] == 149.9
+    assert canonical[0]["currency"] == "TRY"
+    assert canonical[0]["stock_status"] == "in_stock"

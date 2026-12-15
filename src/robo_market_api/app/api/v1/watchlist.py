@@ -5,7 +5,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 
-from robo_market_api.app.models.watchlist import WatchNotification, WatchObservation, WatchOffer, WatchRequest, WatchTarget
+from robo_market_api.app.models.watchlist import (
+    CanonicalOffer,
+    PriceObservationRecord,
+    RecordObservationRequest,
+    WatchNotification,
+    WatchObservation,
+    WatchOffer,
+    WatchRequest,
+    WatchTarget,
+)
 from robo_market_api.app.services.watchlist import Watchlist
 
 
@@ -32,6 +41,11 @@ def list_offers(key: WatchKey, watchlist: Storage) -> list[WatchOffer]:
     return watchlist.offers(key.hex)
 
 
+@router.get("/canonical-offers")
+def list_canonical_offers(key: WatchKey, watchlist: Storage) -> list[CanonicalOffer]:
+    return watchlist.canonical_offers(key.hex)
+
+
 @router.post("/offers", status_code=201)
 def save_offer(payload: WatchRequest, key: WatchKey, watchlist: Storage) -> dict[str, int]:
     try:
@@ -48,6 +62,27 @@ def offer_history(offer_id: int, key: WatchKey, watchlist: Storage) -> list[Watc
     if history is None:
         raise HTTPException(404, "Tracked offer not found")
     return history
+
+
+@router.get("/offers/{offer_id}/observations")
+def list_offer_observations(offer_id: int, key: WatchKey, watchlist: Storage) -> list[PriceObservationRecord]:
+    observations = watchlist.observations(key.hex, offer_id)
+    if observations is None:
+        raise HTTPException(404, "Tracked offer not found")
+    return observations
+
+
+@router.post("/offers/{offer_id}/observations", status_code=201)
+def record_offer_observation(
+    offer_id: int,
+    payload: RecordObservationRequest,
+    key: WatchKey,
+    watchlist: Storage,
+) -> PriceObservationRecord:
+    record = watchlist.record_external_observation(key.hex, offer_id, payload)
+    if record is None:
+        raise HTTPException(404, "Tracked offer not found")
+    return record
 
 
 @router.patch("/offers/{offer_id}", status_code=204)

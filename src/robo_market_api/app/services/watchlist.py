@@ -12,7 +12,15 @@ import time
 from typing import Optional
 from urllib.parse import urlsplit, urlunsplit
 
-from robo_market_api.app.models.watchlist import WatchNotification, WatchObservation, WatchOffer, WatchRequest
+from robo_market_api.app.models.watchlist import (
+    CanonicalOffer,
+    PriceObservationRecord,
+    RecordObservationRequest,
+    WatchNotification,
+    WatchObservation,
+    WatchOffer,
+    WatchRequest,
+)
 from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_search.providers.registry import default_registry
 from robo_market_search.shared.provider_health import run_provider_search
@@ -88,6 +96,27 @@ class Watchlist:
         self.delivery = delivery
         with self.connection() as db:
             db.executescript(SCHEMA)
+            self._migrate_schema(db)
+
+    @staticmethod
+    def _migrate_schema(db: sqlite3.Connection) -> None:
+        offer_cols = {row["name"] for row in db.execute("PRAGMA table_info(watched_offers)").fetchall()}
+        for col, ddl in (
+            ("component_id", "TEXT"),
+            ("external_product_id", "TEXT"),
+        ):
+            if col not in offer_cols:
+                db.execute(f"ALTER TABLE watched_offers ADD COLUMN {col} {ddl}")
+        obs_cols = {row["name"] for row in db.execute("PRAGMA table_info(watch_observations)").fetchall()}
+        for col, ddl in (
+            ("currency", "TEXT NOT NULL DEFAULT 'TRY'"),
+            ("stock_status", "TEXT NOT NULL DEFAULT 'unknown'"),
+            ("source", "TEXT NOT NULL DEFAULT 'server_poll'"),
+            ("match_type", "TEXT"),
+            ("confidence", "REAL"),
+        ):
+            if col not in obs_cols:
+                db.execute(f"ALTER TABLE watch_observations ADD COLUMN {col} {ddl}")
 
     @contextmanager
     def connection(self) -> Iterator[sqlite3.Connection]:
@@ -140,6 +169,77 @@ class Watchlist:
                 (offer_id,),
             )
             return [WatchObservation(**dict(row)) for row in rows]
+
+    def canonical_offers(self, owner: str) -> list[CanonicalOffer]:
+        with self.connection() as db:
+            rows = db.execute(
+                """SELECT w.id, w.component_id, w.store AS store_id, w.external_product_id,
+                    w.url AS product_url, w.title, w.observed_at,
+                    (SELECT price FROM watch_observations WHERE offer_id = w.id AND price IS NOT NULL ORDER BY id DESC LIMIT 1) AS price,
+                    COALESCE((SELECT currency FROM watch_observations WHERE offer_id = w.id ORDER BY id DESC LIMIT 1), 'TRY') AS currency,
+                    COALESCE((SELECT stock_status FROM watch_observations WHERE offer_id = w.id ORDER BY id DESC LIMIT 1), 'unknown') AS stock_status,
+                    (SELECT in_stock FROM watch_observations WHERE offer_id = w.id AND in_stock IS NOT NULL ORDER BY id DESC LIMIT 1) AS in_stock,
+                    (SELECT confidence FROM watch_observations WHERE offer_id = w.id AND confidence IS NOT NULL ORDER BY id DESC LIMIT 1) AS confidence
+                    FROM watched_offers w WHERE owner = ? ORDER BY w.id DESC""",
+                (owner,),
+            )
+            return [CanonicalOffer(**dict(row)) for row in rows]
+
+    def observations(self, owner: str, offer_id: int, limit: int = 100) -> Optional[list[PriceObservationRecord]]:
+        with self.connection() as db:
+            if not db.execute("SELECT 1 FROM watched_offers WHERE owner = ? AND id = ?", (owner, offer_id)).fetchone():
+                return None
+            rows = db.execute(
+                """SELECT offer_id, price, currency, stock_status, in_stock, observed_at, source, match_type, confidence
+                    FROM watch_observations
+                    WHERE offer_id = ? ORDER BY id DESC LIMIT ?""",
+                (offer_id, limit),
+            )
+            return [PriceObservationRecord(**dict(row)) for row in rows]
+
+    def record_external_observation(
+        self, owner: str, offer_id: int, payload: RecordObservationRequest
+    ) -> Optional[PriceObservationRecord]:
+        observed_at = payload.observed_at or int(time.time())
+        currency = "TRY" if payload.currency.upper() == "TL" else payload.currency.upper()
+        in_stock = payload.in_stock
+        if in_stock is None and payload.stock_status in {"in_stock", "out_of_stock", "preorder"}:
+            in_stock = payload.stock_status == "in_stock"
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT 1 FROM watched_offers WHERE owner = ? AND id = ?", (owner, offer_id)).fetchone():
+                return None
+            db.execute(
+                """INSERT INTO watch_observations
+                    (offer_id, observed_at, price, in_stock, currency, stock_status, source, match_type, confidence)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    offer_id,
+                    observed_at,
+                    round(payload.price, 2) if payload.price is not None else None,
+                    in_stock,
+                    currency,
+                    payload.stock_status,
+                    payload.source,
+                    payload.match_type,
+                    payload.confidence,
+                ),
+            )
+            db.execute(
+                "UPDATE watched_offers SET observed_at = MAX(COALESCE(observed_at, 0), ?) WHERE id = ?",
+                (observed_at, offer_id),
+            )
+        return PriceObservationRecord(
+            offer_id=offer_id,
+            price=round(payload.price, 2) if payload.price is not None else None,
+            currency=currency,
+            stock_status=payload.stock_status,
+            in_stock=in_stock,
+            observed_at=observed_at,
+            source=payload.source,
+            match_type=payload.match_type,
+            confidence=payload.confidence,
+        )
 
     def set_target(self, owner: str, offer_id: int, target: Optional[float]) -> bool:
         with self.connection() as db:

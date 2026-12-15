@@ -57,3 +57,54 @@ class WatchNotification(BaseModel):
     price: Optional[float]
     observed_at: int
     is_read: bool
+
+
+ObservationSource = Literal["server_poll", "bom_tr", "sdk", "cli", "manual"]
+MatchTypeLabel = Literal["exact", "probable", "ambiguous", "different"]
+StockStatusLabel = Literal["in_stock", "out_of_stock", "preorder", "unknown"]
+
+
+class CanonicalOffer(BaseModel):
+    """Canonical offer contract shared between robo-market-search and bomTR."""
+
+    id: int
+    component_id: Optional[str] = None
+    store_id: StoreId
+    external_product_id: Optional[str] = None
+    product_url: str
+    title: str
+    price: Optional[float] = None
+    currency: str = "TRY"
+    stock_status: StockStatusLabel = "unknown"
+    in_stock: Optional[bool] = None
+    min_order_quantity: int = 1
+    pack_multiple: int = 1
+    observed_at: Optional[int] = None
+    confidence: Optional[float] = None
+
+
+class PriceObservationRecord(BaseModel):
+    """Timestamped historical price/stock observation separated from current offer state."""
+
+    offer_id: int
+    price: Optional[float] = None
+    currency: str = "TRY"
+    stock_status: StockStatusLabel = "unknown"
+    in_stock: Optional[bool] = None
+    observed_at: int
+    source: ObservationSource = "server_poll"
+    match_type: Optional[MatchTypeLabel] = None
+    confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+
+
+class RecordObservationRequest(BaseModel):
+    """External price/stock observation submitted by clients such as bomTR."""
+
+    price: Optional[PriceTarget] = None
+    currency: str = Field(default="TRY", min_length=2, max_length=6)
+    stock_status: StockStatusLabel = "unknown"
+    in_stock: Optional[bool] = None
+    observed_at: Optional[int] = Field(default=None, gt=0)
+    source: ObservationSource = "bom_tr"
+    match_type: Optional[MatchTypeLabel] = None
+    confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
