@@ -1,4 +1,4 @@
-# Cihaza uygun indirme teslim kontrolü
+# Cihaza uygun indirme ve GHCR teslim kontrolü
 
 15 Aralık 2026. Kapsam: `website/#downloads`, hero indirme bağlantısı ve gerçek GitHub release asset seçimi. Yön: mevcut teknik yayın kimliği, ENERGY 3 / RHYTHM 3 / MOTION 2. Renk, yerleşim ve native select tercihleri `website/DESIGN.md` içinde açıklanır.
 
@@ -69,3 +69,17 @@ Kanıt: 7 Node indirme testi, 8 SEO testi, `downloads-browser.cjs` ve mevcut `br
 - R-31 PASS: önemli kararlar DESIGN’da birer cümleyle gerekçelendirildi.
 
 Sınırlar: tarayıcı mimari bilgisi her cihazda bulunmaz; bu durumda kullanıcı seçer. GitHub API erişimi başarısız olabilir; gerçek sürümler bağlantısı kullanılabilir. Uzaktaki release workflow’u bu doğrulama sırasında başlatılmadı.
+
+## GHCR kurulum güncellemesi
+
+Aynı tasarım yönü ve yukarıdaki Delivery Gate bu küçük kurulum değişikliğine de uygulandı. Yeni medya, navigasyon, renk veya animasyon yok; diğer maddeler aynı kaynak ve regresyon kanıtlarıyla PASS.
+
+- R-03 PASS: GHCR metni `overflow-wrap` kullanır; altı genişlik regresyonu geçti.
+- R-24 PASS: paket sayfası ve mevcut hosting rehberi statik gerçek hedeflere bağlanır.
+- R-26 PASS: Docker seçimi gerçek `docker run` komutunu gösterir; kopyalanan değerle eşitliği tarayıcıda doğrulandı.
+- R-35 PASS: mevcut dört kurulum yöntemi ve GHCR komut/not doğrulaması tarayıcıda çalıştırıldı.
+- R-38 PASS: public anonymous registry sorgusunda `latest` ve `sha-c83e1d5` etiketleri ile Linux amd64/arm64 manifestleri doğrulandı. Var olmayan semver etiketi önerilmedi.
+- C-1 PASS: mevcut kurulum alanı ve düz belge bağlantısı tercihleri DESIGN içinde açıklanır.
+- C-3 PASS: Docker kurulu kullanıcının Python kurmadan hazır API imajını çalıştırmasını sağlar.
+
+Konteyner indirme/başlatma yapılmadı; Docker Compose imaj hedefi `docker compose config --images` ile doğrulandı. Kaynak değişikliği içermez; canlı API çalışma testi raporlanmadı.

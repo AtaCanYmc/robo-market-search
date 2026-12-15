@@ -227,9 +227,9 @@ const installation = {
     note: "Çekirdek SDK için AI sağlayıcısı veya web framework gerekmez.",
   },
   docker: {
-    label: "Docker",
-    code: "git clone https://github.com/AtaCanYmc/robo-market-search.git\ncd robo-market-search\ndocker compose -f app/docker-compose.yml up -d",
-    note: "Docker kurulu olmalı. Servisler ve ortam değişkenleri için app/README.md dosyasını incele.",
+    label: "Docker / GitHub Container Registry",
+    code: "docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest",
+    note: "Docker yeterli; depoyu klonlamak veya Python kurmak gerekmez. API: http://localhost:8000/docs. Veriler robo-data volume’ünde saklanır. Bu imaj web arayüzünü içermez.",
   },
   brew: {
     label: "Homebrew / macOS ve Linux",

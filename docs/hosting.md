@@ -4,22 +4,40 @@ The repository supplies a root API Dockerfile, a two-service web stack and a Hug
 
 ## API container
 
-Run the prebuilt multi-arch (`linux/amd64`, `linux/arm64`) GHCR image directly without cloning the repository:
+Run the public [GHCR image](https://github.com/AtaCanYmc/robo-market-search/pkgs/container/robo-market-search) directly without cloning the repository or installing Python on the host. Docker selects the matching `linux/amd64` or `linux/arm64` image:
 
 ```bash
 docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
 ```
 
-Or from the repository root with Compose (`docker compose pull && docker compose up -d` uses GHCR; `--build` builds locally):
+Or from the repository root with Compose:
 
 ```bash
-docker compose up --build -d
+docker compose pull api
+docker compose up -d --no-build api
 docker compose logs -f api
 ```
+
+`--no-build` uses the pulled image. To build changes from your checkout, use `docker compose up --build -d api` instead. The GHCR image starts the REST API; it does not contain the React frontend or desktop installer. [API documentation](http://localhost:8000/docs) is available once it starts.
 
 The root Compose configuration maps port 8000 and probes `/health`. `HOST`, `PORT`, `DEBUG`, `LOG_LEVEL` and `CORS_ORIGINS` control the API process. Put a TLS-capable proxy in front of a remote deployment and set allowed origins to the browser clients you intend to serve.
 
 `/health` confirms the process responds; it does not establish that stores are reachable. After deployment, inspect a real search and [provider telemetry](provider-health.md). Marketplace WAFs can block a cloud IP even when the health check passes.
+
+## Updating the GHCR image
+
+`latest` is a moving tag. The package page lists the tags and digests that actually exist. Release publishing is configured to add version and major/minor tags; a GitHub release alone does not guarantee its image build has completed. Pin an available version tag or manifest digest for repeatable deployments. Anonymous pulls are supported for this public package; no `docker login` is needed.
+
+For the `docker run` quick start, pull the replacement first, then recreate the container using the same volume:
+
+```bash
+docker pull ghcr.io/atacanymc/robo-market-search:latest
+docker stop robo-market-api
+docker rm robo-market-api
+docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
+```
+
+Reapply any custom environment variables and port mappings when recreating your container. Keep `robo-data` to retain state. For the root Compose stack, use `docker compose pull api` followed by `docker compose up -d --no-build api`; this retains its existing named volume. Pulling an image alone does not replace a running container.
 
 ## Web stack
 

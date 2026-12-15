@@ -429,7 +429,7 @@
           <h2 id="install-title">
             Bir sonraki proje,<br /><span class="serif">buradan başlar.</span>
           </h2>
-          <p>Python 3.10+ gerekir.<br />Arama için AI anahtarı gerekmez.</p>
+          <p>Python kurulumu için 3.10+; hazır imaj için Docker yeterli.<br />Arama için AI anahtarı gerekmez.</p>
         </div>
         <div class="install-layout">
           <div
@@ -443,7 +443,7 @@
             ><button type="button" data-install="sdk" aria-pressed="false">
               <span>02</span> Python SDK</button
             ><button type="button" data-install="docker" aria-pressed="false">
-              <span>03</span> Docker</button
+              <span>03</span> Docker / GHCR</button
             ><button type="button" data-install="brew" aria-pressed="false">
               <span>04</span> Homebrew
             </button>
@@ -461,6 +461,12 @@ robo-search search "esp32 cam" --limit 5</code></pre>
             <p id="copy-status" role="status" aria-live="polite"></p>
           </div>
         </div>
+        <p class="ghcr-installation">
+          API için hazır Docker imajı: <code>ghcr.io/atacanymc/robo-market-search:latest</code>.
+          Linux amd64 ve arm64 desteğiyle depoyu klonlamadan çalıştır.
+          <a class="text-link" href="https://github.com/AtaCanYmc/robo-market-search/pkgs/container/robo-market-search">GHCR paketini incele ↗</a>
+          <a class="text-link" href="https://github.com/AtaCanYmc/robo-market-search/blob/main/docs/hosting.md">Kurulum ve güncelleme rehberi ↗</a>
+        </p>
         <div id="downloads" class="downloads">
           <div>
             <h3>Masaüstü uygulamasını indir</h3>

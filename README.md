@@ -52,11 +52,13 @@ Bu kayıt çevrimdışı sürüm ve yardım komutlarını gösterir. Canlı aram
 
 ## Hızlı başlangıç: Docker
 
-Depoyu klonlamadan GHCR imajıyla doğrudan çalıştırabilirsiniz:
+Depoyu klonlamadan [GitHub Container Registry (GHCR) imajıyla](https://github.com/AtaCanYmc/robo-market-search/pkgs/container/robo-market-search) doğrudan çalıştırabilirsiniz. Docker yeterlidir; bilgisayarınıza Python kurmanız gerekmez. İmaj `linux/amd64` ve `linux/arm64` platformlarını destekler ve REST API'yi başlatır.
 
 ```bash
 docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
 ```
+
+`latest` değişebilen bir etikettir. Tekrarlanabilir kurulum için paket sayfasındaki mevcut sürüm etiketini veya digest'i sabitleyin. `/data` için kullanılan `robo-data` volume'ü konteyner yenilendiğinde verileri korur. [İmajı güncelleme ve Compose kullanımı](docs/hosting.md#updating-the-ghcr-image).
 
 Veya kaynaktan Docker Compose ile:
 

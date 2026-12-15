@@ -1,22 +1,29 @@
 # Installation
 
-Python 3.10 or newer is required. CI covers Python 3.10, 3.11 and 3.12.
+Python installations require Python 3.10 or newer. CI covers Python 3.10, 3.11 and 3.12. The prebuilt Docker image includes Python; only Docker is required on the host.
 
 ## Docker quick start
 
-Run the prebuilt multi-arch GHCR image without cloning:
+Run the public [GitHub Container Registry (GHCR) image](https://github.com/AtaCanYmc/robo-market-search/pkgs/container/robo-market-search) without cloning or building. It supports `linux/amd64` and `linux/arm64`:
 
 ```bash
 docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
 ```
 
-Or from a fresh checkout:
+Open [API documentation](http://localhost:8000/docs) or check [health](http://localhost:8000/health). This image serves the REST API, not the React web interface or the desktop app. The named volume preserves application data under `/data` across container replacements.
+
+`latest` follows the image last published to that tag. Select an available version tag or digest from the package page when you need a fixed deployment; do not assume every GitHub release already has an image. See [updating the image](hosting.md#updating-the-ghcr-image).
+
+Or use the same published image through Compose from a fresh checkout:
 
 ```bash
 git clone https://github.com/AtaCanYmc/robo-market-search.git
 cd robo-market-search
-docker compose up --build -d
+docker compose pull api
+docker compose up -d --no-build api
 ```
+
+Use `docker compose up --build -d api` to build your local checkout instead.
 
 The root stack exposes the API on port 8000. For the web interface plus API, use `docker compose -f app/docker-compose.yml up --build -d` instead. The web interface uses port 3000. Both stacks use port 8000 and should be run separately.
 

@@ -132,6 +132,11 @@ fs.mkdirSync(output, { recursive: true });
       assert.ok(
         (await page.locator("#install-code").textContent()).length > 30
       );
+      if (method === "docker") {
+        assert.match(await page.locator("#install-code").textContent(), /docker run.*-v robo-data:\/data ghcr\.io\/atacanymc\/robo-market-search:latest/);
+        assert.doesNotMatch(await page.locator("#install-code").textContent(), /git clone/);
+        assert.match(await page.locator("#install-note").textContent(), /web arayüzünü içermez/);
+      }
       await page.locator("#copy-command").click();
       await page.waitForFunction(() =>
         document

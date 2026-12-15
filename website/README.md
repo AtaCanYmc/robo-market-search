@@ -61,3 +61,7 @@ PLAYWRIGHT_MODULE=/tmp/robo-website-tests/node_modules/playwright node website/t
 ```
 
 Tarayıcı testi Windows, iki Mac mimari durumu, Linux hata/tekrar deneme, yalnızca CLI içeren release, iPad, klavye ve sistem değiştirmeyi fixture yanıtlarıyla doğrular; gerçek yükleyici indirmez. [Teslim kontrolü](../docs/website-download-delivery.md).
+
+## Docker / GHCR
+
+Docker / GHCR kurulum seçeneği depoyu klonlamak yerine yayımlanmış `ghcr.io/atacanymc/robo-market-search:latest` API imajını başlatır. Komut `/data` için kalıcı volume kullanır; notta API dokümantasyonu ve imajın kapsamı açıklanır. Paket sayfası ve hosting rehberi bağlantıları JS kapalıyken de görünür. amd64/arm64 desteği registry manifestinden doğrulanmıştır. İmajın kendisi tanıtım sitesinin yayın paketine dahil edilmez.
