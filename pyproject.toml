@@ -22,11 +22,11 @@ keywords = ["robotistan", "robolink", "robo90", "direncnet", "ozdisan", "motorob
 cli = ["typer", "rich"]
 mcp = ["mcp; python_version >= '3.10'", "anyio"]
 bot = ["aiogram"]
-agent = ["pydantic>=2.14.4", "typer", "rich", "openai>=3.66.0", "groq>=1.7.0", "anthropic>=2.18.0", "google-genai>=2.33.0", "ollama>=0.6.5"]
-documents = ["pypdfium2>=4.30", "Pillow>=12.1"]
+agent = ["pydantic>=2.14.4", "typer", "rich", "openai>=3.66.0", "groq>=1.7.0", "anthropic>=2.20.0", "google-genai>=2.33.0", "ollama>=0.6.5"]
+documents = ["pypdfium2>=5.15.2", "Pillow>=12.3.0"]
 redis = ["redis>=8.1.0"]
 api = ["fastapi", "uvicorn[standard]", "pydantic-settings>=2.15.0"]
-all = ["pypdfium2>=4.30", "Pillow>=12.1", "typer", "rich", "mcp; python_version >= '3.10'", "anyio", "aiogram", "pydantic>=2.14.4", "fastapi", "uvicorn[standard]", "pydantic-settings>=2.15.0", "openai>=3.66.0", "groq>=1.7.0", "anthropic>=2.18.0", "google-genai>=2.33.0", "ollama>=0.6.5"]
+all = ["pypdfium2>=5.15.2", "Pillow>=12.3.0", "typer", "rich", "mcp; python_version >= '3.10'", "anyio", "aiogram", "pydantic>=2.14.4", "fastapi", "uvicorn[standard]", "pydantic-settings>=2.15.0", "openai>=3.66.0", "groq>=1.7.0", "anthropic>=2.20.0", "google-genai>=2.33.0", "ollama>=0.6.5"]
 dev = [
     "build",
     "pre-commit",
