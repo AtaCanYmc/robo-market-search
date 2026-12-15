@@ -371,6 +371,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/watchlist/canonical-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Canonical Offers */
+        get: operations["list_canonical_offers_api_v1_watchlist_canonical_offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/watchlist/notifications": {
         parameters: {
             query?: never;
@@ -452,6 +469,24 @@ export interface paths {
         get: operations["offer_history_api_v1_watchlist_offers__offer_id__history_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/offers/{offer_id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Offer Observations */
+        get: operations["list_offer_observations_api_v1_watchlist_offers__offer_id__observations_get"];
+        put?: never;
+        /** Record Offer Observation */
+        post: operations["record_offer_observation_api_v1_watchlist_offers__offer_id__observations_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -698,6 +733,53 @@ export interface components {
             };
         };
         /**
+         * CanonicalOffer
+         * @description Canonical offer contract shared between robo-market-search and bomTR.
+         */
+        CanonicalOffer: {
+            /** Component Id */
+            component_id?: string | null;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Currency
+             * @default TRY
+             */
+            currency?: string;
+            /** External Product Id */
+            external_product_id?: string | null;
+            /** Id */
+            id: number;
+            /** In Stock */
+            in_stock?: boolean | null;
+            /**
+             * Min Order Quantity
+             * @default 1
+             */
+            min_order_quantity?: number;
+            /** Observed At */
+            observed_at?: number | null;
+            /**
+             * Pack Multiple
+             * @default 1
+             */
+            pack_multiple?: number;
+            /** Price */
+            price?: number | null;
+            /** Product Url */
+            product_url: string;
+            /**
+             * Stock Status
+             * @default unknown
+             * @enum {string}
+             */
+            stock_status?: "in_stock" | "out_of_stock" | "preorder" | "unknown";
+            /** Store Id */
+            store_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * CartItemResult
          * @description Best price found for a single query/item in a specific store.
          */
@@ -755,7 +837,13 @@ export interface components {
             best_split?: components["schemas"]["SplitCombination"] | null;
             /** Budget */
             budget?: number | null;
+            /** Candidate Counts */
+            candidate_counts?: number[];
             cheapest_store?: components["schemas"]["StoreCartSummary"] | null;
+            /** Exchange Rate Info */
+            exchange_rate_info?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Explored Nodes
              * @default 0
@@ -771,6 +859,10 @@ export interface components {
             optimization_status?: "optimal" | "feasible" | "infeasible" | "limit_reached";
             /** Queries */
             queries: string[];
+            /** Scope Note */
+            scope_note?: string | null;
+            /** Searched Stores */
+            searched_stores?: string[];
             /** Store Summaries */
             store_summaries: components["schemas"]["StoreCartSummary"][];
             /** Unassigned Line Indices */
@@ -1185,6 +1277,41 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * PriceObservationRecord
+         * @description Timestamped historical price/stock observation separated from current offer state.
+         */
+        PriceObservationRecord: {
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Currency
+             * @default TRY
+             */
+            currency?: string;
+            /** In Stock */
+            in_stock?: boolean | null;
+            /** Match Type */
+            match_type?: ("exact" | "probable" | "ambiguous" | "different") | null;
+            /** Observed At */
+            observed_at: number;
+            /** Offer Id */
+            offer_id: number;
+            /** Price */
+            price?: number | null;
+            /**
+             * Source
+             * @default server_poll
+             * @enum {string}
+             */
+            source?: "server_poll" | "bom_tr" | "sdk" | "cli" | "manual";
+            /**
+             * Stock Status
+             * @default unknown
+             * @enum {string}
+             */
+            stock_status?: "in_stock" | "out_of_stock" | "preorder" | "unknown";
+        };
         /** Product */
         Product: {
             component?: components["schemas"]["CanonicalComponent"] | null;
@@ -1194,6 +1321,10 @@ export interface components {
             exchange_rate?: string | null;
             /** Exchange Rate Date */
             exchange_rate_date?: string | null;
+            /** Exchange Rate Method */
+            exchange_rate_method?: string | null;
+            /** Exchange Rate Source */
+            exchange_rate_source?: string | null;
             /** Footprint */
             footprint?: string | null;
             /**
@@ -1349,12 +1480,16 @@ export interface components {
             average_latency_ms: number | null;
             /** Circuit */
             circuit: string;
+            /** Error Counts */
+            error_counts?: {
+                [key: string]: number;
+            };
             /** Failures */
             failures: number;
             /** Last Attempt At */
             last_attempt_at: number | null;
             /** Last Error Kind */
-            last_error_kind?: ("network" | "parsing" | "schema_drift" | "partial_response" | "unknown") | null;
+            last_error_kind?: ("network" | "timeout" | "rate_limit" | "forbidden" | "parsing" | "schema_drift" | "partial_response" | "unknown") | null;
             /** Last Outcome */
             last_outcome: ("success" | "failure" | "skipped") | null;
             /** Provider */
@@ -1451,6 +1586,39 @@ export interface components {
              * @default true
              */
             success?: boolean;
+        };
+        /**
+         * RecordObservationRequest
+         * @description External price/stock observation submitted by clients such as bomTR.
+         */
+        RecordObservationRequest: {
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Currency
+             * @default TRY
+             */
+            currency?: string;
+            /** In Stock */
+            in_stock?: boolean | null;
+            /** Match Type */
+            match_type?: ("exact" | "probable" | "ambiguous" | "different") | null;
+            /** Observed At */
+            observed_at?: number | null;
+            /** Price */
+            price?: number | null;
+            /**
+             * Source
+             * @default bom_tr
+             * @enum {string}
+             */
+            source?: "server_poll" | "bom_tr" | "sdk" | "cli" | "manual";
+            /**
+             * Stock Status
+             * @default unknown
+             * @enum {string}
+             */
+            stock_status?: "in_stock" | "out_of_stock" | "preorder" | "unknown";
         };
         /** ReviewRequest */
         ReviewRequest: {
@@ -2895,6 +3063,55 @@ export interface operations {
             };
         };
     };
+    list_canonical_offers_api_v1_watchlist_canonical_offers_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Watch-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CanonicalOffer"][];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_notifications_api_v1_watchlist_notifications_get: {
         parameters: {
             query?: never;
@@ -3219,6 +3436,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WatchObservation"][];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_offer_observations_api_v1_watchlist_offers__offer_id__observations_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Watch-Key": string;
+            };
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceObservationRecord"][];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_offer_observation_api_v1_watchlist_offers__offer_id__observations_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Watch-Key": string;
+            };
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordObservationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceObservationRecord"];
                 };
             };
             /** @description Request validation failed */

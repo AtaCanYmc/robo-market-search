@@ -62,6 +62,7 @@ A sibling `.lock` file supplies process exclusion and may remain after completio
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `ROBO_WATCH_DB_PATH` | `~/.local/share/robo_market_search/watchlist.db` | SQLite file containing offers, observations, and notification state |
+| `ROBO_HEALTH_DB_PATH` | `~/.local/share/robo_market_search/provider_health.db` | SQLite file for persistent provider health telemetry (used when `ROBO_REDIS_URL` is not set) |
 | `ROBO_WATCH_INTERVAL_SECONDS` | `900` | Minimum time between checks for each offer. The minimum setting is 60 seconds. |
 | `ROBO_WATCH_DELIVERY_KEY` | Unset | The UUID used in `X-Watch-Key` for the one watchlist whose notifications are forwarded by this API instance. Keep it private. |
 | `ROBO_WATCH_WEBHOOK_URL` | Unset | Operator-configured HTTPS destination. Redirects are treated as delivery failures. |

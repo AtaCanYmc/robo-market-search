@@ -164,6 +164,9 @@ Offer creation accepts registered lowercase provider identifiers, including expl
 | `GET /api/v1/watchlist/offers` | List up to 50 saved offers with their latest known price and stock state. |
 | `PATCH /api/v1/watchlist/offers/{id}` | Set `target_price`, or set it to `null` to disable price notifications. |
 | `GET /api/v1/watchlist/offers/{id}/history` | Return the latest 100 changes, newest first. Timestamps are Unix seconds. A null price or stock value means the store did not confirm it in that observation. |
+| `GET /api/v1/watchlist/canonical-offers` | Return tracked offers in the canonical `Offer` contract (`store_id`, `product_url`, `currency`, `stock_status`, `confidence`) shared with `bomTR`. |
+| `GET /api/v1/watchlist/offers/{id}/observations` | Return timestamped `PriceObservation` records including `currency`, `stock_status`, `source`, `match_type`, and `confidence`. |
+| `POST /api/v1/watchlist/offers/{id}/observations` | Record an external observation (for example from `bomTR` with `source="bom_tr"`) into the shared observation log. |
 | `DELETE /api/v1/watchlist/offers/{id}` | Remove the offer and its associated history and notifications. |
 | `GET /api/v1/watchlist/notifications` | Return the latest 100 in-app notifications, newest first. |
 | `POST /api/v1/watchlist/notifications/{id}/read` | Mark a notification as read. |

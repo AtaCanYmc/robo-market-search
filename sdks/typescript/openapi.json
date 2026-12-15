@@ -515,6 +515,128 @@
         "title": "CanonicalComponent",
         "type": "object"
       },
+      "CanonicalOffer": {
+        "description": "Canonical offer contract shared between robo-market-search and bomTR.",
+        "properties": {
+          "component_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component Id"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "currency": {
+            "default": "TRY",
+            "title": "Currency",
+            "type": "string"
+          },
+          "external_product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Product Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "min_order_quantity": {
+            "default": 1,
+            "title": "Min Order Quantity",
+            "type": "integer"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "pack_multiple": {
+            "default": 1,
+            "title": "Pack Multiple",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "product_url": {
+            "title": "Product Url",
+            "type": "string"
+          },
+          "stock_status": {
+            "default": "unknown",
+            "enum": [
+              "in_stock",
+              "out_of_stock",
+              "preorder",
+              "unknown"
+            ],
+            "title": "Stock Status",
+            "type": "string"
+          },
+          "store_id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Store Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "store_id",
+          "product_url",
+          "title"
+        ],
+        "title": "CanonicalOffer",
+        "type": "object"
+      },
       "CartItemResult": {
         "description": "Best price found for a single query/item in a specific store.",
         "properties": {
@@ -616,6 +738,13 @@
             ],
             "title": "Budget"
           },
+          "candidate_counts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Candidate Counts",
+            "type": "array"
+          },
           "cheapest_store": {
             "anyOf": [
               {
@@ -625,6 +754,18 @@
                 "type": "null"
               }
             ]
+          },
+          "exchange_rate_info": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate Info"
           },
           "explored_nodes": {
             "default": 0,
@@ -654,6 +795,24 @@
               "type": "string"
             },
             "title": "Queries",
+            "type": "array"
+          },
+          "scope_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Note"
+          },
+          "searched_stores": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Searched Stores",
             "type": "array"
           },
           "store_summaries": {
@@ -1820,6 +1979,105 @@
         "title": "PinAnchor",
         "type": "object"
       },
+      "PriceObservationRecord": {
+        "description": "Timestamped historical price/stock observation separated from current offer state.",
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "currency": {
+            "default": "TRY",
+            "title": "Currency",
+            "type": "string"
+          },
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "match_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exact",
+                  "probable",
+                  "ambiguous",
+                  "different"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Type"
+          },
+          "observed_at": {
+            "title": "Observed At",
+            "type": "integer"
+          },
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "source": {
+            "default": "server_poll",
+            "enum": [
+              "server_poll",
+              "bom_tr",
+              "sdk",
+              "cli",
+              "manual"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "stock_status": {
+            "default": "unknown",
+            "enum": [
+              "in_stock",
+              "out_of_stock",
+              "preorder",
+              "unknown"
+            ],
+            "title": "Stock Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_id",
+          "observed_at"
+        ],
+        "title": "PriceObservationRecord",
+        "type": "object"
+      },
       "Product": {
         "properties": {
           "component": {
@@ -1857,6 +2115,28 @@
               }
             ],
             "title": "Exchange Rate Date"
+          },
+          "exchange_rate_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate Method"
+          },
+          "exchange_rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate Source"
           },
           "footprint": {
             "anyOf": [
@@ -2222,6 +2502,13 @@
             "title": "Circuit",
             "type": "string"
           },
+          "error_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Error Counts",
+            "type": "object"
+          },
           "failures": {
             "title": "Failures",
             "type": "integer"
@@ -2242,6 +2529,9 @@
               {
                 "enum": [
                   "network",
+                  "timeout",
+                  "rate_limit",
+                  "forbidden",
                   "parsing",
                   "schema_drift",
                   "partial_response",
@@ -2432,6 +2722,109 @@
           "count"
         ],
         "title": "ProviderSearchResponse",
+        "type": "object"
+      },
+      "RecordObservationRequest": {
+        "description": "External price/stock observation submitted by clients such as bomTR.",
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "currency": {
+            "default": "TRY",
+            "maxLength": 6,
+            "minLength": 2,
+            "title": "Currency",
+            "type": "string"
+          },
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "match_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exact",
+                  "probable",
+                  "ambiguous",
+                  "different"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Type"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "source": {
+            "default": "bom_tr",
+            "enum": [
+              "server_poll",
+              "bom_tr",
+              "sdk",
+              "cli",
+              "manual"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "stock_status": {
+            "default": "unknown",
+            "enum": [
+              "in_stock",
+              "out_of_stock",
+              "preorder",
+              "unknown"
+            ],
+            "title": "Stock Status",
+            "type": "string"
+          }
+        },
+        "title": "RecordObservationRequest",
         "type": "object"
       },
       "ReviewRequest": {
@@ -5004,6 +5397,73 @@
         ]
       }
     },
+    "/api/v1/watchlist/canonical-offers": {
+      "get": {
+        "operationId": "list_canonical_offers_api_v1_watchlist_canonical_offers_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CanonicalOffer"
+                  },
+                  "title": "Response List Canonical Offers Api V1 Watchlist Canonical Offers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "List Canonical Offers",
+        "tags": [
+          "Watchlist"
+        ]
+      }
+    },
     "/api/v1/watchlist/notifications": {
       "get": {
         "operationId": "list_notifications_api_v1_watchlist_notifications_get",
@@ -5487,6 +5947,162 @@
           }
         },
         "summary": "Offer History",
+        "tags": [
+          "Watchlist"
+        ]
+      }
+    },
+    "/api/v1/watchlist/offers/{offer_id}/observations": {
+      "get": {
+        "operationId": "list_offer_observations_api_v1_watchlist_offers__offer_id__observations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PriceObservationRecord"
+                  },
+                  "title": "Response List Offer Observations Api V1 Watchlist Offers  Offer Id  Observations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "List Offer Observations",
+        "tags": [
+          "Watchlist"
+        ]
+      },
+      "post": {
+        "operationId": "record_offer_observation_api_v1_watchlist_offers__offer_id__observations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Watch-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Watch-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordObservationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceObservationRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Record Offer Observation",
         "tags": [
           "Watchlist"
         ]
