@@ -279,3 +279,11 @@ def test_canonical_offer_and_price_observation_endpoints_support_bom_tr(tmp_path
     assert canonical[0]["price"] == 149.9
     assert canonical[0]["currency"] == "TRY"
     assert canonical[0]["stock_status"] == "in_stock"
+
+
+def test_background_worker_run_once_executes_delivery_and_check(tmp_path):
+    from robo_market_api.app.worker import run_once
+
+    watchlist = Watchlist(tmp_path / "worker.db", 60)
+    # Smoke test: runs cleanly with empty watchlist and no network calls
+    run_once(watchlist)

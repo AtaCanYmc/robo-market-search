@@ -1,4 +1,10 @@
-version: '3.8'
+# Unified Docker Compose stack with composable profiles:
+#   Default (API only):       docker compose up -d
+#   API + Web UI:             docker compose --profile web up -d
+#   API + Redis:              docker compose --profile redis up -d
+#   API + Redis + Worker:     docker compose --profile worker up -d
+#   API + PostgreSQL:         docker compose --profile postgres up -d
+#   Full stack:               docker compose --profile full up -d
 
 services:
   api:
@@ -8,7 +14,7 @@ services:
       dockerfile: Dockerfile
     container_name: robo-market-api
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     environment:
       - HOST=0.0.0.0
       - PORT=8000
@@ -18,8 +24,66 @@ services:
       - ROBO_WATCH_DB_PATH=/data/watchlist.db
       - ROBO_HEALTH_DB_PATH=/data/provider_health.db
       - ROBO_WORKSPACE_DB_PATH=/data/workspaces.db
+      - ROBO_DATABASE_URL
       - ROBO_REQUIRE_WORKSPACE_AUTH=${ROBO_REQUIRE_WORKSPACE_AUTH:-false}
       - ROBO_REDIS_URL
+      - ROBO_STORE_PLUGINS
+      - ROBO_COMPONENT_CATALOG_PATH
+      - ROBO_WATCH_DELIVERY_KEY
+      - ROBO_WATCH_WEBHOOK_URL
+      - ROBO_WATCH_WEBHOOK_SECRET
+      - ROBO_WATCH_TELEGRAM_TOKEN
+      - ROBO_WATCH_TELEGRAM_CHAT_ID
+    volumes:
+      - robo-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8000/health\")'"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  web:
+    profiles: ["web", "full"]
+    build:
+      context: .
+      dockerfile: app/frontend/Dockerfile
+    container_name: robo-market-web
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      - API_URL=http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  redis:
+    profiles: ["redis", "worker", "full"]
+    image: redis:7-alpine
+    container_name: robo-market-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    profiles: ["worker", "full"]
+    image: ghcr.io/atacanymc/robo-market-search:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: robo-market-worker
+    command: ["python", "-m", "robo_market_api.app.worker"]
+    environment:
+      - LOG_LEVEL=INFO
+      - ROBO_WATCH_DB_PATH=/data/watchlist.db
+      - ROBO_HEALTH_DB_PATH=/data/provider_health.db
+      - ROBO_REDIS_URL=${ROBO_REDIS_URL:-redis://redis:6379/0}
       - ROBO_STORE_PLUGINS
       - ROBO_WATCH_DELIVERY_KEY
       - ROBO_WATCH_WEBHOOK_URL
@@ -27,27 +91,29 @@ services:
       - ROBO_WATCH_TELEGRAM_TOKEN
       - ROBO_WATCH_TELEGRAM_CHAT_ID
     volumes:
-      - watchlist-data:/data
+      - robo-data:/data
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  postgres:
+    profiles: ["postgres", "full"]
+    image: postgres:16-alpine
+    container_name: robo-market-postgres
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-robomarket}
+      - POSTGRES_USER=${POSTGRES_USER:-robomarket}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-robomarket}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\")'"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-robomarket} -d ${POSTGRES_DB:-robomarket}"]
       interval: 15s
       timeout: 5s
       retries: 3
 
-  frontend:
-    profiles: ["web"]
-    build:
-      context: .
-      dockerfile: app/frontend/Dockerfile
-    container_name: robo-market-web
-    ports:
-      - "3000:3000"
-    environment:
-      - API_URL=http://api:8000
-    depends_on:
-      - api
-    restart: unless-stopped
-
 volumes:
-  watchlist-data:
+  robo-data:
+  redis-data:
+  postgres-data:

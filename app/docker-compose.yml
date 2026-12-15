@@ -1,3 +1,5 @@
+# Legacy web+backend Compose file. Prefer the unified root docker-compose.yml:
+#   docker compose --profile web up -d
 version: '3.8'
 
 services:
@@ -7,7 +9,7 @@ services:
       dockerfile: app/backend/Dockerfile
     container_name: robo-market-api-backend
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     environment:
       - HOST=0.0.0.0
       - PORT=8000
@@ -40,7 +42,7 @@ services:
       dockerfile: app/frontend/Dockerfile
     container_name: robo-market-app-frontend
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
     environment:
       - PYTHONUNBUFFERED=1
       - API_URL=http://backend:8000
