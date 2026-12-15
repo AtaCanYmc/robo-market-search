@@ -6,6 +6,7 @@ from robo_market_search.shared.components import (
 )
 from robo_market_service.analytics import ProcurementReport, StockRiskItem, StoreSpendSummary, build_procurement_report
 from robo_market_service.bom_diff import BomDiffReport, BomFieldChange, BomLine, BomLineDiff, diff_bom_revisions
+from robo_market_service.bom_excel import export_bom_xlsx, import_bom_xlsx
 from robo_market_service.cache import ServiceCache
 from robo_market_service.forecasting import (
     ForecastConfidence,
@@ -54,6 +55,8 @@ __all__ = [
     "detect_price_anomalies",
     "diff_bom_revisions",
     "evaluate_component_match",
+    "export_bom_xlsx",
     "forecast_offer_procurement",
+    "import_bom_xlsx",
     "parse_universal_query",
 ]

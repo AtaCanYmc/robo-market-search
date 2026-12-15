@@ -1,9 +1,11 @@
 """BOM revision diff and procurement analytics endpoints."""
 
 import asyncio
+import base64
+import binascii
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from robo_market_api.app.dependencies.services import get_search_service
@@ -15,6 +17,7 @@ from robo_market_search.shared.models import ShippingInfo
 from robo_market_search.unified.client import shipping_defaults as get_shipping_defaults
 from robo_market_service.analytics import ProcurementReport, build_procurement_report
 from robo_market_service.bom_diff import BomDiffReport, BomLine, diff_bom_revisions
+from robo_market_service.bom_excel import export_bom_xlsx, import_bom_xlsx
 from robo_market_service.forecasting import (
     OfferForecast,
     PriceAnomaly,
@@ -146,3 +149,30 @@ def parse_query(payload: UniversalQueryRequest) -> SearchFilters:
 def price_anomalies(payload: AnomalyRequest) -> list[PriceAnomaly]:
     points = [PricePoint(o.observed_at, o.price, o.in_stock) for o in payload.observations]
     return detect_price_anomalies(points, threshold_pct=payload.threshold_pct)
+
+
+class BomExportXlsxRequest(BaseModel):
+    lines: list[BomLineInput] = Field(default_factory=list, max_length=500)
+
+
+class BomImportXlsxRequest(BaseModel):
+    content_base64: str = Field(min_length=4, max_length=11_184_812)
+
+
+@router.post("/bom/export/xlsx", summary="Export BOM lines as an Excel (.xlsx) workbook")
+def export_bom_excel(payload: BomExportXlsxRequest) -> Response:
+    content = export_bom_xlsx([line.to_line() for line in payload.lines])
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="bom.xlsx"'},
+    )
+
+
+@router.post("/bom/import/xlsx", response_model=list[BomLine], summary="Import BOM lines from a base64 Excel (.xlsx) workbook")
+def import_bom_excel(payload: BomImportXlsxRequest) -> list[BomLine]:
+    try:
+        raw = base64.b64decode(payload.content_base64, validate=True)
+        return import_bom_xlsx(raw)
+    except (ValueError, binascii.Error) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
