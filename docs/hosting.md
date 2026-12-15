@@ -39,9 +39,16 @@ docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/ata
 
 Reapply any custom environment variables and port mappings when recreating your container. Keep `robo-data` to retain state. For the root Compose stack, use `docker compose pull api` followed by `docker compose up -d --no-build api`; this retains its existing named volume. Pulling an image alone does not replace a running container.
 
-## Web stack
+## Unified Compose profiles (`api`, `web`, `worker`, `redis`, `postgres`)
 
-`docker compose -f app/docker-compose.yml up --build -d` starts the frontend on port 3000 and API on port 8000. It conflicts with the root stack on port 8000. [Application instructions](../app/README.md)
+The root [docker-compose.yml](../docker-compose.yml) unifies all services with composable profiles and configurable `${API_PORT:-8000}` / `${WEB_PORT:-3000}` ports (no port conflicts):
+
+- `docker compose up -d` — API only
+- `docker compose --profile web up -d` — API + React web interface
+- `docker compose --profile redis up -d` — API + Redis cache/admission
+- `docker compose --profile worker up -d` — API + Redis + standalone watchlist worker (`python -m robo_market_api.app.worker`)
+- `docker compose --profile postgres up -d` — API + PostgreSQL (`ROBO_DATABASE_URL`)
+- `docker compose --profile full up -d` — Complete stack ([Application instructions](../app/README.md))
 
 ## Persistent state and credentials
 

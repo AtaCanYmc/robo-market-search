@@ -63,7 +63,9 @@ A sibling `.lock` file supplies process exclusion and may remain after completio
 | --- | --- | --- |
 | `ROBO_WATCH_DB_PATH` | `~/.local/share/robo_market_search/watchlist.db` | SQLite file containing offers, observations, and notification state |
 | `ROBO_HEALTH_DB_PATH` | `~/.local/share/robo_market_search/provider_health.db` | SQLite file for persistent provider health telemetry (used when `ROBO_REDIS_URL` is not set) |
-| `ROBO_WORKSPACE_DB_PATH` | `~/.local/share/robo_market_search/workspaces.db` | SQLite file for multi-user workspaces, hashed API keys, and usage metering events |
+| `ROBO_WORKSPACE_DB_PATH` | `~/.local/share/robo_market_search/workspaces.db` | SQLite file for multi-user workspaces, hashed API keys, usage metering, and workspace sync |
+| `ROBO_DATABASE_URL` | *(unset)* | Optional PostgreSQL DSN (`postgresql://...`, requires `[postgres]` extra) for workspace BOM/inventory/delivery sync |
+| `ROBO_COMPONENT_CATALOG_PATH` | *(unset)* | Optional path to a JSON file registering additional datasheet-backed components into `ComponentCatalog` |
 | `ROBO_REQUIRE_WORKSPACE_AUTH` | `false` | When `true`, requires a valid `X-Workspace-Key` header on `/api/v1/*` routes (excluding `/health`) |
 | `ROBO_WATCH_INTERVAL_SECONDS` | `900` | Minimum time between checks for each offer. The minimum setting is 60 seconds. |
 | `ROBO_WATCH_DELIVERY_KEY` | Unset | The UUID used in `X-Watch-Key` for the one watchlist whose notifications are forwarded by this API instance. Keep it private. |

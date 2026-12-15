@@ -173,7 +173,8 @@ Offer creation accepts registered lowercase provider identifiers, including expl
 | `POST /api/v1/datasheets/match` | Extract verified datasheet facts and match candidate store offers via the Component Matching Engine. |
 | `POST /api/v1/analytics/forecast` | Project price trend, volatility, and stockout probability from supplied historical observations. |
 | `GET /api/v1/watchlist/offers/{id}/forecast` | Project price trend and stockout probability directly from persisted watchlist observations. |
-| `POST/GET /api/v1/workspaces` | Create and list multi-user workspaces, manage members, mint/revoke SHA-256 hashed `X-Workspace-Key` API keys, and query `/workspaces/{id}/usage` metering summaries. |
+| `POST/GET /api/v1/workspaces` | Create and list multi-user workspaces, manage members, mint/revoke SHA-256 hashed `X-Workspace-Key` API keys, query `/usage`, and sync/backup/restore `/bom-projects`, `/inventory`, `/deliveries`, `/backup`, `/restore` (SQLite or PostgreSQL). |
+| `GET /api/v1/alternatives/catalog` | List all registered datasheet-backed component families and MPNs in the extensible `ComponentCatalog`. |
 | `POST /api/v1/analytics/parse-query` | Parse a natural-language component query (e.g. `10kΩ resistor 0603 1% 5V`) into parametric `SearchFilters`. |
 | `POST /api/v1/analytics/anomalies` | Detect abnormal price spikes or drops against the observed median. |
 | `POST /api/v1/bom/export/xlsx` & `POST /api/v1/bom/import/xlsx` | Export and import BOM lines as OOXML Excel (`.xlsx`) workbooks. |
@@ -197,7 +198,7 @@ When the operator enables delivery for a watchlist, the same event is queued for
 }
 ```
 
-Omit `supply_v` to require candidates to cover the reference’s full recommended supply range. `required_quantity` defaults to 1. The response contains `reference`, an array of `candidates` with their datasheet URLs and normalized pin functions, and `uncertainties` covering design checks that depend on the actual circuit. The catalog includes selected 74HC595, 74HC14, 74HC00 and 74HC04 order codes.
+Omit `supply_v` to require candidates to cover the reference’s full recommended supply range. `required_quantity` defaults to 1. The response contains `reference`, an array of `candidates` with their datasheet URLs and normalized pin functions, and `uncertainties` covering design checks that depend on the actual circuit. The built-in extensible `ComponentCatalog` includes verified 74HC595, 74HC14, 74HC00, 74HC04, 74HC08, 74HC32, LM358, AMS1117/LM1117/LD1117, and NE555 families and can be extended via `ROBO_COMPONENT_CATALOG_PATH` (`GET /api/v1/alternatives/catalog`).
 
 | Status | Meaning |
 | --- | --- |

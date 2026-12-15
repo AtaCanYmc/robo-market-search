@@ -70,13 +70,15 @@ docker compose up --build -d
 
 API, `http://localhost:8000` adresinde çalışır: [Swagger](http://localhost:8000/docs), [ReDoc](http://localhost:8000/redoc), [sağlık kontrolü](http://localhost:8000/health).
 
-Web arayüzünü de başlatmak için root API yığını yerine depo kökünden şu komutu kullanın:
+Web arayüzünü, Redis'i, arka plan worker'ını veya PostgreSQL'i de başlatmak için tek birleşik `docker-compose.yml` içindeki profilleri kullanın (`API_PORT` / `WEB_PORT` özelleştirilebilir):
 
 ```bash
-docker compose -f app/docker-compose.yml up --build -d
+docker compose --profile web up -d        # API + Web arayüzü
+docker compose --profile worker up -d     # API + Redis + Watchlist worker
+docker compose --profile full up -d       # API + Web + Redis + Worker + PostgreSQL
 ```
 
-Arayüz `http://localhost:3000`, API `http://localhost:8000` adresindedir. İki Compose yığını da 8000 portunu kullandığından aynı anda çalıştırmayın. [Uygulama rehberi](app/README.md)
+Arayüz `http://localhost:3000`, API `http://localhost:8000` adresindedir. [Uygulama rehberi](app/README.md)
 
 ## Kurulum
 
@@ -217,7 +219,7 @@ Sepet çözücüsü adet, stok, MOQ, paket katı, kargo ve isteğe bağlı satı
 
 Web arayüzünde CSV, TSV ve KiCad BOM XML dosyalarını içe aktarın; elinizdeki envanteri düşüp eksik adetler için satın alma planı oluşturun. Önerilen planı ürün bağlantıları, adetler ve kargo toplamlarıyla mağaza bazında CSV olarak indirebilirsiniz.
 
-BOM sürümleri, envanter, teslimatlar ve iadeler tarayıcı profilinde tutulur. Teklif takibi, fiyat/stok geçmişi ve bildirimler API sunucusundaki SQLite dosyasında saklanır; kontroller sunucu çalıştığı sürece devam eder. Alternatif parça kataloğu seçili 74HC595, 74HC14, 74HC00 ve 74HC04 varyantlarıyla sınırlıdır.
+BOM sürümleri, envanter, teslimatlar ve iadeler varsayılan olarak tarayıcı profilinde tutulur; isteğe bağlı olarak sunucu çalışma alanlarına (`/api/v1/workspaces/{id}/bom-projects`, `/inventory`, `/deliveries`, `/backup`, `/restore`) SQLite veya `ROBO_DATABASE_URL` ile PostgreSQL üzerinden senkronize edilebilir. Teklif takibi, fiyat/stok geçmişi ve bildirimler API sunucusundaki SQLite dosyasında saklanır. Genişletilebilir alternatif parça kataloğu (`ComponentCatalog`, `GET /api/v1/alternatives/catalog`, `ROBO_COMPONENT_CATALOG_PATH`) 74HC595, 74HC14, 74HC00, 74HC04, 74HC08, 74HC32, LM358, AMS1117/LM1117/LD1117 ve NE555 aileleriyle gelir ve dış JSON kataloglarıyla genişletilebilir.
 
 [BOM’dan satın alma listesine](docs/bom-workflow.md) · [bom-sourcing ve bomTR entegrasyonları](docs/integrations.md)
 

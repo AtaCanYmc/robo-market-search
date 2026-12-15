@@ -118,6 +118,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/alternatives/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List verified datasheet-backed component catalog */
+        get: operations["list_catalog_api_v1_alternatives_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/anomalies": {
         parameters: {
             query?: never;
@@ -698,6 +715,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Workspace Backup */
+        get: operations["export_workspace_backup_api_v1_workspaces__workspace_id__backup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/bom-projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Bom Projects */
+        get: operations["list_bom_projects_api_v1_workspaces__workspace_id__bom_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/bom-projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert Bom Project */
+        put: operations["upsert_bom_project_api_v1_workspaces__workspace_id__bom_projects__project_id__put"];
+        post?: never;
+        /** Delete Bom Project */
+        delete: operations["delete_bom_project_api_v1_workspaces__workspace_id__bom_projects__project_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deliveries */
+        get: operations["list_deliveries_api_v1_workspaces__workspace_id__deliveries_get"];
+        put?: never;
+        /** Add Delivery */
+        post: operations["add_delivery_api_v1_workspaces__workspace_id__deliveries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Inventory */
+        get: operations["list_inventory_api_v1_workspaces__workspace_id__inventory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/inventory/{part_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert Inventory */
+        put: operations["upsert_inventory_api_v1_workspaces__workspace_id__inventory__part_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/keys": {
         parameters: {
             query?: never;
@@ -745,6 +866,23 @@ export interface paths {
         put?: never;
         /** Add Member */
         post: operations["add_member_api_v1_workspaces__workspace_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Workspace Backup */
+        post: operations["restore_workspace_backup_api_v1_workspaces__workspace_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1334,6 +1472,15 @@ export interface components {
             /** Free Shipping Min */
             free_shipping_min: number;
         };
+        /** CatalogResponse */
+        CatalogResponse: {
+            /** Components */
+            components: components["schemas"]["Component"][];
+            /** Count */
+            count: number;
+            /** Families */
+            families: string[];
+        };
         /** CircuitFinding */
         CircuitFinding: {
             /** Code */
@@ -1391,16 +1538,10 @@ export interface components {
             aliases?: string[];
             /** Datasheet Url */
             datasheet_url: string;
-            /**
-             * Family
-             * @enum {string}
-             */
-            family: "hc595_shift_register" | "hc14_schmitt_inverter" | "hc00_nand" | "hc04_inverter";
-            /**
-             * Logic
-             * @enum {string}
-             */
-            logic: "HC" | "HCT";
+            /** Family */
+            family: string;
+            /** Logic */
+            logic: string;
             /** Manufacturer */
             manufacturer: string;
             /** Max Supply V */
@@ -1413,6 +1554,14 @@ export interface components {
             package: string;
             /** Pinout */
             pinout: string[];
+            /**
+             * Specifications
+             * @default []
+             */
+            specifications?: [
+                string,
+                number
+            ][];
         };
         /**
          * ComponentMatch
@@ -1457,6 +1606,27 @@ export interface components {
              * @enum {string}
              */
             role?: "owner" | "admin" | "member" | "viewer";
+        };
+        /** CreateDeliveryRequest */
+        CreateDeliveryRequest: {
+            /** Delivery Id */
+            delivery_id?: string | null;
+            /** Items */
+            items?: {
+                [key: string]: unknown;
+            }[];
+            /** Order Ref */
+            order_ref: string;
+            /** Received At */
+            received_at?: number | null;
+            /**
+             * Status
+             * @default received
+             * @enum {string}
+             */
+            status?: "pending" | "partial" | "received" | "cancelled" | "returned";
+            /** Store */
+            store: string;
         };
         /** CreateWorkspaceRequest */
         CreateWorkspaceRequest: {
@@ -2296,6 +2466,30 @@ export interface components {
              */
             stock_status?: "in_stock" | "out_of_stock" | "preorder" | "unknown";
         };
+        /** RestoreSummary */
+        RestoreSummary: {
+            /** Bom Projects Restored */
+            bom_projects_restored: number;
+            /** Deliveries Restored */
+            deliveries_restored: number;
+            /** Inventory Restored */
+            inventory_restored: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "merge" | "replace";
+        };
+        /** RestoreWorkspaceRequest */
+        RestoreWorkspaceRequest: {
+            backup: components["schemas"]["WorkspaceBackup"];
+            /**
+             * Mode
+             * @default merge
+             * @enum {string}
+             */
+            mode?: "merge" | "replace";
+        };
         /** ReviewRequest */
         ReviewRequest: {
             /** Accepted Nets */
@@ -2638,10 +2832,90 @@ export interface components {
             /** Success Rate */
             success_rate: number | null;
         };
+        /** SyncedBomProject */
+        SyncedBomProject: {
+            /** Name */
+            name: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Project Id */
+            project_id: string;
+            /** Updated At */
+            updated_at: number;
+            /** Updated By */
+            updated_by: string;
+            /** Version */
+            version: number;
+        };
+        /** SyncedDelivery */
+        SyncedDelivery: {
+            /** Delivery Id */
+            delivery_id: string;
+            /** Items */
+            items: {
+                [key: string]: unknown;
+            }[];
+            /** Order Ref */
+            order_ref: string;
+            /** Received At */
+            received_at: number;
+            /** Status */
+            status: string;
+            /** Store */
+            store: string;
+        };
+        /** SyncedInventoryItem */
+        SyncedInventoryItem: {
+            /** Location */
+            location?: string | null;
+            /** Mpn */
+            mpn?: string | null;
+            /** Name */
+            name: string;
+            /** Package */
+            package?: string | null;
+            /** Part Key */
+            part_key: string;
+            /** Quantity */
+            quantity: number;
+            /** Updated At */
+            updated_at: number;
+        };
         /** UniversalQueryRequest */
         UniversalQueryRequest: {
             /** Query */
             query: string;
+        };
+        /** UpsertBomProjectRequest */
+        UpsertBomProjectRequest: {
+            /** Expected Version */
+            expected_version?: number | null;
+            /** Name */
+            name: string;
+            /** Payload */
+            payload?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Updated By
+             * @default api
+             */
+            updated_by?: string;
+        };
+        /** UpsertInventoryRequest */
+        UpsertInventoryRequest: {
+            /** Location */
+            location?: string | null;
+            /** Mpn */
+            mpn?: string | null;
+            /** Name */
+            name: string;
+            /** Package */
+            package?: string | null;
+            /** Quantity */
+            quantity: number;
         };
         /** UsageSummary */
         UsageSummary: {
@@ -2752,6 +3026,24 @@ export interface components {
             start: number;
             /** Thickness */
             thickness: number;
+        };
+        /** WorkspaceBackup */
+        WorkspaceBackup: {
+            /** Bom Projects */
+            bom_projects?: components["schemas"]["SyncedBomProject"][];
+            /** Deliveries */
+            deliveries?: components["schemas"]["SyncedDelivery"][];
+            /** Exported At */
+            exported_at: number;
+            /** Inventory */
+            inventory?: components["schemas"]["SyncedInventoryItem"][];
+            /**
+             * Schema Version
+             * @default 1.0.0
+             */
+            schema_version?: string;
+            /** Workspace Id */
+            workspace_id: string;
         };
         /** WorkspaceMember */
         WorkspaceMember: {
@@ -3110,6 +3402,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlternativesResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_catalog_api_v1_alternatives_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogResponse"];
                 };
             };
             /** @description Request validation failed */
@@ -5020,6 +5359,411 @@ export interface operations {
             };
         };
     };
+    export_workspace_backup_api_v1_workspaces__workspace_id__backup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceBackup"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_bom_projects_api_v1_workspaces__workspace_id__bom_projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncedBomProject"][];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upsert_bom_project_api_v1_workspaces__workspace_id__bom_projects__project_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertBomProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncedBomProject"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_bom_project_api_v1_workspaces__workspace_id__bom_projects__project_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_deliveries_api_v1_workspaces__workspace_id__deliveries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncedDelivery"][];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_delivery_api_v1_workspaces__workspace_id__deliveries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDeliveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncedDelivery"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_inventory_api_v1_workspaces__workspace_id__inventory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncedInventoryItem"][];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upsert_inventory_api_v1_workspaces__workspace_id__inventory__part_key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                part_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertInventoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncedInventoryItem"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_api_keys_api_v1_workspaces__workspace_id__keys_get: {
         parameters: {
             query?: never;
@@ -5241,6 +5985,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceMember"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restore_workspace_backup_api_v1_workspaces__workspace_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreSummary"];
                 };
             };
             /** @description Request validation failed */
