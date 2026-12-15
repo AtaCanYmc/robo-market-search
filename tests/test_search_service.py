@@ -33,3 +33,32 @@ def test_search_service_ranking():
     assert len(ranked) == 2
     # p2 should rank higher due to title match relevance discount
     assert ranked[0].name == "ESP32 DevKit Board"
+
+
+def test_search_concurrent_runs_queries_in_parallel_and_preserves_order(monkeypatch):
+    from threading import Barrier
+
+    from robo_market_service.models import ServiceSearchResult
+
+    service = SearchService(use_cache=False)
+    barrier = Barrier(2, timeout=2.0)
+    calls = []
+
+    def fake_search_single(req):
+        calls.append(req.query)
+        barrier.wait()
+        return ServiceSearchResult(query=req.query, products=[], expanded_queries=[req.query], total_found=0)
+
+    monkeypatch.setattr(service, "search_single", fake_search_single)
+    results = service.search_concurrent(["ESP32", "DHT22", "ESP32"], limit_per_store=3, use_cache=False)
+
+    # Identical queries are deduplicated; input key order is preserved; Barrier(2) proves parallel execution
+    assert list(results.keys()) == ["ESP32", "DHT22"]
+    assert len(calls) == 2
+    assert results["ESP32"].query == "ESP32"
+    assert results["DHT22"].query == "DHT22"
+
+
+def test_search_concurrent_empty_returns_empty():
+    service = SearchService(use_cache=False)
+    assert service.search_concurrent([]) == {}

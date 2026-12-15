@@ -6,6 +6,7 @@ fuzzy matching, deduplication, and ranking.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 import difflib
 import logging
@@ -141,16 +142,33 @@ class SearchService:
         )
 
     def search_concurrent(
-        self, queries: List[str], limit_per_store: int = 5, *, use_cache: bool = True
+        self,
+        queries: List[str],
+        limit_per_store: int = 5,
+        *,
+        use_cache: bool = True,
+        max_workers: int = 4,
     ) -> Dict[str, ServiceSearchResult]:
         """
-        Search multiple component queries concurrently.
+        Search multiple component queries concurrently using a bounded worker pool.
+        Underlying store calls remain gated by the per-store admission limit.
         """
-        results: Dict[str, ServiceSearchResult] = {}
-        for q in queries:
-            req = ServiceSearchRequest(query=q, limit_per_store=limit_per_store, use_cache=use_cache)
-            results[q] = self.search_single(req)
-        return results
+        if not queries:
+            return {}
+        unique_queries = list(dict.fromkeys(queries))
+        worker_count = max(1, min(max_workers, len(unique_queries)))
+
+        def _run_one(query: str) -> ServiceSearchResult:
+            req = ServiceSearchRequest(query=query, limit_per_store=limit_per_store, use_cache=use_cache)
+            return self.search_single(req)
+
+        results_by_query: Dict[str, ServiceSearchResult] = {}
+        with ThreadPoolExecutor(max_workers=worker_count) as executor:
+            futures = {executor.submit(_run_one, q): q for q in unique_queries}
+            for future, q in futures.items():
+                results_by_query[q] = future.result()
+
+        return {q: results_by_query[q] for q in queries}
 
     search_multiple = search_concurrent
 
