@@ -94,7 +94,7 @@ Bir Python projesinde kullanacağınız paketleri sanal ortamınıza kurun. Yaln
 | MCP | `pip install "robo-market-search[mcp]"` | `robo-mcp` |
 | Telegram | `pip install "robo-market-search[bot]"` | `robo-bot` |
 | Tüm arayüzler | `pipx install "robo-market-search[all]"` | Beş konsol komutu |
-| Redis önbellek | `pip install "robo-market-search[redis]"` | `ROBO_REDIS_URL` |
+| Redis önbellek / sağlık / dağıtık kilit | `pip install "robo-market-search[redis]"` | `ROBO_REDIS_URL` |
 
 `[all]`, Redis ekini içermez. Konsol komutları paketle kaydedilir; çalışmaları için ilgili ekin bağımlılıkları gerekir. Tüm arayüzleri projenizin Python ortamına kurmak için `pip install "robo-market-search[all]"` kullanın.
 
@@ -217,10 +217,10 @@ Açık devre bağlantıları için AI içermeyen DC kural kontrolü, PDF/OCR ver
 
 | Paket | Sorumluluk |
 | :--- | :--- |
-| [`robo_market_search`](src/robo_market_search/README.md) | Altı mağaza, paralel arama, HTTP, devre kesici, önbellek ve sepet |
-| [`robo_market_service`](src/robo_market_service/README.md) | AI içermeyen normalleştirme, eşanlamlılar, tekilleştirme ve sıralama |
-| [`robo_market_agent`](src/robo_market_agent/README.md) | Yedi adımlı BOM ve uyumluluk analizi, takılabilir LLM sağlayıcıları |
-| [`robo_market_api`](src/robo_market_api/README.md) | FastAPI istekleri, BYOK, SSE ve teklif takibi |
+| [`robo_market_search`](src/robo_market_search/README.md) | Altı mağaza, paralel arama, HTTP, devre kesici, kalıcı sağlık, dağıtık slot, bileşen eşleştirme (`ComponentMatch`), önbellek ve sepet |
+| [`robo_market_service`](src/robo_market_service/README.md) | AI içermeyen normalleştirme, eşanlamlılar, paralel çoklu sorgu, tekilleştirme ve sıralama |
+| [`robo_market_agent`](src/robo_market_agent/README.md) | Yedi adımlı BOM ve uyumluluk analizi, takılabilir LLM sağlayıcıları, OS credential store |
+| [`robo_market_api`](src/robo_market_api/README.md) | FastAPI istekleri, BYOK, SSE, teklif takibi ve kanonik `Offer`/`PriceObservation` uç noktaları |
 
 Temel SDK yalnızca `curl_cffi` ve `beautifulsoup4` bağımlılıklarını ister. CLI, MCP ve bot doğrudan SDK'yı kullanır; web ve masaüstü REST API'ye bağlanır. Servis katmanı LLM içermez. [Mimari ayrıntılar](docs/architecture.md)
 
@@ -258,9 +258,10 @@ flowchart TD
 | SDK önbelleği | `use_cache` ve `cache_ttl_seconds` ile yönetilir. Varsayılan SQLite; `ROBO_REDIS_URL` ve `[redis]` ile Redis seçilir. |
 | Servis önbelleği | `ServiceCache` SQLite kullanır; unified önbellekten ayrıdır. |
 | REST API | Ortam değişkenlerini ve varsa çalışma dizinindeki `.env` dosyasını okur. Ajan varsayılanları `ROBO_AGENT_*` ve `OPENAI_*` ile belirlenir. |
-| Ajan CLI | Sağlayıcı ortam anahtarlarını ve `~/.config/robo-market-agent/config.json` dosyasını okur. Kaydedilen anahtarlar düz metindir. |
+| Ajan CLI | Sağlayıcı ortam anahtarlarını ve `~/.config/robo-market-agent/config.json` tercih dosyasını okur. Anahtarlar işletim sistemi credential store'unda (`keyring` / macOS Keychain; yoksa `0600` izinli yedek dosya) saklanır; eski düz metin `config.json` anahtarları otomatik taşınır. |
 | BOM ve envanter | Tarayıcı profiline bağlı yerel kayıtlar. |
-| Teklif takibi | Sunucu SQLite dosyasında teklifler, gözlemler ve bildirimler. |
+| Teklif takibi | Sunucu SQLite dosyasında teklifler, `PriceObservation` gözlemleri ve bildirimler (`bomTR` ile ortak kanonik API uç noktaları dahil). |
+| Sağlayıcı sağlığı | API'de `ROBO_REDIS_URL` varsa Redis, yoksa `ROBO_HEALTH_DB_PATH` SQLite dosyasında kalıcı tutulur; çoklu worker dağıtımlarında `RedisProviderAdmission` desteklenir. |
 
 `RoboMarketAgent()` Python sınıfı varsayılan olarak mock LLM kullanır. [Önbellek, BYOK, kargo ve bildirim ayarları](docs/configuration.md)
 
