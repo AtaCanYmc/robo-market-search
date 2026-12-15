@@ -158,11 +158,68 @@ jobs:
           PY
 
       - name: Build Desktop App with Tauri
+        id: tauri
         uses: tauri-apps/tauri-action@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: "app/frontend"
           args: ${{ matrix.args }} -- --locked
-          releaseId: ${{ needs.resolve-release.outputs.release_id }}
+          uploadUpdaterJson: false
           uploadWorkflowArtifacts: false
+
+      - name: Upload Desktop Assets to Existing Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.resolve-release.outputs.tag }}
+          ARTIFACT_PATHS: ${{ steps.tauri.outputs.artifactPaths }}
+          APP_VERSION: ${{ steps.tauri.outputs.appVersion }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, shutil, subprocess, time
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["RELEASE_TAG"]
+          app_version = os.environ["APP_VERSION"]
+          raw_paths = json.loads(os.environ.get("ARTIFACT_PATHS") or "[]")
+          gh = shutil.which("gh") or "gh"
+
+          upload_files: list[pathlib.Path] = []
+          for item in raw_paths:
+              p = pathlib.Path(item)
+              if p.suffix == ".sig":
+                  continue
+              if p.suffix == ".app":
+                  tar_path = pathlib.Path(f"{item}.tar.gz")
+                  if not tar_path.is_file():
+                      raise SystemExit(f"Expected macOS archive not found: {tar_path}")
+                  s = str(p)
+                  arch = "aarch64" if "aarch64-apple-darwin" in s else ("universal" if "universal-apple-darwin" in s else "x64")
+                  dest = tar_path.with_name(f"{p.stem}_{app_version}_{arch}.app.tar.gz")
+                  if dest != tar_path:
+                      shutil.copy2(tar_path, dest)
+                  upload_files.append(dest)
+              elif p.is_file():
+                  upload_files.append(p)
+              else:
+                  raise SystemExit(f"Expected built artifact not found: {p}")
+
+          if not upload_files:
+              raise SystemExit("No desktop artifacts found to upload")
+
+          delays = (5, 15, 30)
+          for asset in upload_files:
+              for attempt in range(1, len(delays) + 2):
+                  print(f"Uploading {asset.name} to {tag} (attempt {attempt}/{len(delays) + 1})...", flush=True)
+                  res = subprocess.run(
+                      [gh, "release", "upload", "--repo", repo, "--clobber", "--", tag, str(asset)],
+                      check=False,
+                  )
+                  if res.returncode == 0:
+                      print(f"Uploaded {asset.name}", flush=True)
+                      break
+                  if attempt > len(delays):
+                      raise SystemExit(f"Failed to upload {asset.name} after {attempt} attempts (exit {res.returncode})")
+                  wait = delays[attempt - 1]
+                  print(f"Upload failed (exit {res.returncode}); retrying {asset.name} in {wait}s...", flush=True)
+                  time.sleep(wait)
+          PY

@@ -45,9 +45,14 @@ test("release-please-config.json uses TaggedTOMLParser .value filter for Cargo.l
     jsonpath: "$.package[?(@.name.value=='robo-market-search-desktop')].version",
   });
 });
-test("desktop-release.yml uploads only to the resolved version releaseId without tagName or releaseName", () => {
+test("desktop-release.yml keeps tauri-action build-only and uploads via gh release upload --clobber", () => {
   const workflow = readFileSync(new URL("../.github/workflows/desktop-release.yml", import.meta.url), "utf8");
-  const tauriStep = workflow.slice(workflow.indexOf("uses: tauri-apps/tauri-action@v1"));
-  assert.match(tauriStep, /^\s+releaseId:\s+\$\{\{\s*needs\.resolve-release\.outputs\.release_id\s*\}\}/m);
-  assert.doesNotMatch(tauriStep, /^\s+(?:tagName|releaseName):/m);
+  const tauriStart = workflow.indexOf("uses: tauri-apps/tauri-action@v1");
+  const uploadStart = workflow.indexOf("- name: Upload Desktop Assets to Existing Release");
+  assert.ok(tauriStart > 0 && uploadStart > tauriStart);
+  const tauriStep = workflow.slice(tauriStart, uploadStart);
+  const uploadStep = workflow.slice(uploadStart);
+  assert.doesNotMatch(tauriStep, /^\s+(?:tagName|releaseName|releaseId):/m);
+  assert.match(uploadStep, /RELEASE_TAG:\s+\$\{\{\s*needs\.resolve-release\.outputs\.tag\s*\}\}/);
+  assert.match(uploadStep, /"release",\s*"upload",.*"--clobber"/);
 });
