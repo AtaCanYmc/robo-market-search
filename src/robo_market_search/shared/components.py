@@ -9,7 +9,7 @@ from hashlib import sha256
 import json
 from math import isfinite
 import re
-from typing import TYPE_CHECKING, Literal, Optional
+from typing import TYPE_CHECKING, Any, Literal, Optional
 
 if TYPE_CHECKING:
     from robo_market_search.shared.models import Product
@@ -176,3 +176,202 @@ def filter_products(products: list[Product], filters: Optional[SearchFilters] = 
     if filters and filters.mpn:
         result.sort(key=lambda product: mpn_match(filters.mpn or "", product.name, product.mpn) != "exact")
     return result
+
+
+MatchType = Literal["exact", "probable", "ambiguous", "different"]
+
+
+@dataclass(frozen=True)
+class ComponentMatch:
+    """Structured component-to-offer match result with independent attribute evidence."""
+
+    component_id: str
+    offer_id: str
+    confidence: float
+    match_type: MatchType
+    evidence: dict[str, Any]
+    requires_review: bool
+
+
+def _norm_pkg(value: Optional[str]) -> Optional[str]:
+    if not value or not value.strip():
+        return None
+    return normalize_package(value) or value.strip().upper()
+
+
+def _spec_matches(target: float, candidate: float) -> bool:
+    return abs(candidate - target) <= max(1e-12, abs(target) * 0.01)
+
+
+def evaluate_component_match(target: CanonicalComponent, product: Product) -> ComponentMatch:
+    """Evaluate whether a store listing matches a canonical component.
+
+    Title similarity alone never produces an exact or probable match; MPN,
+    manufacturer, package, footprint, and electrical specifications are
+    verified independently so conflicting attributes yield ``different``.
+    """
+    enriched = enrich_product(product)
+    offer_id = enriched.url or f"{enriched.store}:{enriched.sku or enriched.name}"
+    evidence: dict[str, Any] = {}
+    conflicts: list[str] = []
+    missing_secondary: list[str] = []
+
+    # 1. MPN verification
+    mpn_status: Literal["exact", "fuzzy", "conflict", "missing", "not_applicable"] = "not_applicable"
+    if target.mpn:
+        target_mpn = normalize_mpn(target.mpn)
+        cand_mpn = normalize_mpn(enriched.mpn) if enriched.mpn else None
+        token_match = mpn_match(target_mpn, enriched.name, enriched.mpn)
+        if cand_mpn is not None and cand_mpn != target_mpn and token_match != "exact":
+            mpn_status = "conflict"
+            conflicts.append("mpn")
+        elif token_match == "exact":
+            mpn_status = "exact"
+        elif token_match == "fuzzy":
+            mpn_status = "fuzzy"
+        else:
+            mpn_status = "missing"
+        evidence["mpn"] = {"target": target_mpn, "candidate": cand_mpn, "status": mpn_status}
+
+    # 2. Manufacturer verification
+    if target.manufacturer:
+        t_mfg = target.manufacturer.strip().casefold()
+        c_mfg = enriched.manufacturer.strip().casefold() if enriched.manufacturer else None
+        if c_mfg is None:
+            missing_secondary.append("manufacturer")
+            mfg_status = "missing"
+        elif c_mfg == t_mfg or t_mfg in c_mfg or c_mfg in t_mfg:
+            mfg_status = "match"
+        else:
+            conflicts.append("manufacturer")
+            mfg_status = "conflict"
+        evidence["manufacturer"] = {"target": target.manufacturer, "candidate": enriched.manufacturer, "status": mfg_status}
+
+    # 3. Package & footprint verification
+    if target.package:
+        t_pkg = _norm_pkg(target.package)
+        c_pkg = _norm_pkg(enriched.package)
+        if c_pkg is None:
+            missing_secondary.append("package")
+            pkg_status = "missing"
+        elif c_pkg == t_pkg:
+            pkg_status = "match"
+        else:
+            conflicts.append("package")
+            pkg_status = "conflict"
+        evidence["package"] = {"target": t_pkg, "candidate": c_pkg, "status": pkg_status}
+
+    if target.footprint:
+        t_fp = _norm_pkg(target.footprint)
+        c_fp = _norm_pkg(enriched.footprint) or _norm_pkg(enriched.package)
+        if c_fp is None:
+            missing_secondary.append("footprint")
+            fp_status = "missing"
+        elif c_fp == t_fp:
+            fp_status = "match"
+        else:
+            conflicts.append("footprint")
+            fp_status = "conflict"
+        evidence["footprint"] = {"target": t_fp, "candidate": c_fp, "status": fp_status}
+
+    # 4. Electrical specifications verification
+    matched_specs = 0
+    if target.specifications:
+        spec_evidence: dict[str, Any] = {}
+        for spec_name, target_val in target.specifications.items():
+            cand_val = enriched.specifications.get(spec_name)
+            if cand_val is None:
+                missing_secondary.append(f"spec:{spec_name}")
+                spec_evidence[spec_name] = {"target": target_val, "candidate": None, "status": "missing"}
+            elif _spec_matches(target_val, cand_val):
+                matched_specs += 1
+                spec_evidence[spec_name] = {"target": target_val, "candidate": cand_val, "status": "match"}
+            else:
+                conflicts.append(f"spec:{spec_name}")
+                spec_evidence[spec_name] = {"target": target_val, "candidate": cand_val, "status": "conflict"}
+        evidence["specifications"] = spec_evidence
+
+    # 5. Diagnostic title similarity (never sufficient on its own)
+    ref_text = " ".join(part for part in (target.mpn, target.manufacturer, target.package) if part)
+    title_sim = round(SequenceMatcher(None, ref_text.lower(), enriched.name.lower()).ratio(), 4) if ref_text else 0.0
+    evidence["title_similarity"] = title_sim
+    evidence["conflicts"] = conflicts
+    evidence["missing_attributes"] = missing_secondary
+
+    if conflicts:
+        return ComponentMatch(
+            component_id=target.identifier,
+            offer_id=offer_id,
+            confidence=0.0,
+            match_type="different",
+            evidence=evidence,
+            requires_review=False,
+        )
+
+    if target.mpn:
+        if mpn_status == "exact":
+            if not missing_secondary:
+                return ComponentMatch(
+                    component_id=target.identifier,
+                    offer_id=offer_id,
+                    confidence=1.0,
+                    match_type="exact",
+                    evidence=evidence,
+                    requires_review=False,
+                )
+            confidence = round(max(0.75, 0.92 - 0.05 * len(missing_secondary)), 4)
+            return ComponentMatch(
+                component_id=target.identifier,
+                offer_id=offer_id,
+                confidence=confidence,
+                match_type="probable",
+                evidence=evidence,
+                requires_review=True,
+            )
+        if mpn_status == "fuzzy":
+            confidence = round(max(0.65, 0.8 - 0.05 * len(missing_secondary)), 4)
+            return ComponentMatch(
+                component_id=target.identifier,
+                offer_id=offer_id,
+                confidence=confidence,
+                match_type="probable",
+                evidence=evidence,
+                requires_review=True,
+            )
+        return ComponentMatch(
+            component_id=target.identifier,
+            offer_id=offer_id,
+            confidence=round(min(0.45, title_sim * 0.45), 4),
+            match_type="ambiguous",
+            evidence=evidence,
+            requires_review=True,
+        )
+
+    # Passive / non-MPN component matching via verified SI specs + package
+    if target.specifications and matched_specs == len(target.specifications) and not missing_secondary:
+        return ComponentMatch(
+            component_id=target.identifier,
+            offer_id=offer_id,
+            confidence=0.95,
+            match_type="exact",
+            evidence=evidence,
+            requires_review=False,
+        )
+    if target.specifications and matched_specs > 0:
+        ratio = matched_specs / len(target.specifications)
+        return ComponentMatch(
+            component_id=target.identifier,
+            offer_id=offer_id,
+            confidence=round(0.6 + 0.25 * ratio, 4),
+            match_type="probable",
+            evidence=evidence,
+            requires_review=True,
+        )
+    return ComponentMatch(
+        component_id=target.identifier,
+        offer_id=offer_id,
+        confidence=round(min(0.45, title_sim * 0.45), 4),
+        match_type="ambiguous",
+        evidence=evidence,
+        requires_review=True,
+    )
