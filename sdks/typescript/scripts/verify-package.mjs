@@ -9,7 +9,9 @@ const directory = mkdtempSync(join(tmpdir(), "robo-ts-package-"));
 const npm = process.env.npm_execpath;
 assert.ok(npm, "Run via npm run test:package");
 try {
-  const report = JSON.parse(execFileSync(process.execPath, [npm, "pack", "--ignore-scripts", "--json", "--pack-destination", directory], { encoding: "utf8" }))[0];
+  const reports = JSON.parse(execFileSync(process.execPath, [npm, "pack", "--ignore-scripts", "--json", "--pack-destination", directory], { encoding: "utf8" }));
+  const report = Array.isArray(reports) ? reports[0] : reports.files ? reports : Object.values(reports)[0];
+  assert.ok(report?.files, "npm pack did not return package file details");
   const paths = report.files.map(file => file.path);
   for (const required of ["dist/index.js", "dist/index.d.ts", "dist/schema.d.ts", "openapi.json", "LICENSE", "README.md"]) {
     assert.ok(paths.includes(required), `Missing package file: ${required}`);
