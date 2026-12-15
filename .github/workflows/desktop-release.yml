@@ -30,7 +30,6 @@ jobs:
     outputs:
       tag: ${{ steps.release.outputs.tag }}
       release_id: ${{ steps.release.outputs.release_id }}
-      prerelease: ${{ steps.release.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -56,7 +55,6 @@ jobs:
             });
             core.setOutput('tag', release.tag_name);
             core.setOutput('release_id', String(release.id));
-            core.setOutput('prerelease', String(release.prerelease));
             core.info(`Uploading all desktop assets to ${release.tag_name} (release ID ${release.id})`);
 
   build-desktop:
@@ -130,6 +128,35 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
 
+      - name: Sync workspace version in Cargo.lock for historical tags
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib, re, tomllib
+
+          tauri_dir = pathlib.Path("app/frontend/src-tauri")
+          manifest = tomllib.loads((tauri_dir / "Cargo.toml").read_text(encoding="utf-8"))
+          pkg_name = manifest["package"]["name"]
+          pkg_version = manifest["package"]["version"]
+
+          lock_path = tauri_dir / "Cargo.lock"
+          raw = lock_path.read_bytes().decode("utf-8")
+          pattern = re.compile(
+              rf'(^\[\[package\]\]\r?\nname = "{re.escape(pkg_name)}"\r?\nversion = ")([^"]+)(")',
+              re.MULTILINE,
+          )
+          matches = list(pattern.finditer(raw))
+          if len(matches) != 1:
+              raise SystemExit(f"Expected 1 Cargo.lock entry for {pkg_name}, found {len(matches)}")
+          old_version = matches[0].group(2)
+          if old_version == pkg_version:
+              print(f"Cargo.lock already matches {pkg_name} {pkg_version}")
+          else:
+              updated = pattern.sub(lambda m: f"{m.group(1)}{pkg_version}{m.group(3)}", raw, count=1)
+              lock_path.write_bytes(updated.encode("utf-8"))
+              print(f"Synced Cargo.lock {pkg_name}: {old_version} -> {pkg_version}")
+          PY
+
       - name: Build Desktop App with Tauri
         uses: tauri-apps/tauri-action@v1
         env:
@@ -138,6 +165,4 @@ jobs:
           projectPath: "app/frontend"
           args: ${{ matrix.args }} -- --locked
           releaseId: ${{ needs.resolve-release.outputs.release_id }}
-          tagName: ${{ needs.resolve-release.outputs.tag }}
-          prerelease: ${{ needs.resolve-release.outputs.prerelease }}
           uploadWorkflowArtifacts: false

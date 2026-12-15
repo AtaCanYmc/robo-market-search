@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { resolveDesktopRelease } from "../scripts/resolve-desktop-release.mjs";
 
@@ -29,4 +30,24 @@ test("drafts, SDK tags, missing releases and invalid IDs fail without creating a
   await assert.rejects(resolveDesktopRelease({ byTag: async () => ({ ...app, id: null }) }, { tag: app.tag_name }), /existing published/);
   await assert.rejects(resolveDesktopRelease({ latest: async () => { throw Object.assign(new Error("missing"), { status: 404 }); }, list: async () => [] }), /No published stable/);
   await assert.rejects(resolveDesktopRelease({ latest: async () => { throw Object.assign(new Error("forbidden"), { status: 403 }); } }), /forbidden/);
+});
+test("release-please-config.json uses TaggedTOMLParser .value filter for Cargo.lock without creating a desktop tag", () => {
+  const config = JSON.parse(readFileSync(new URL("../release-please-config.json", import.meta.url), "utf8"));
+  assert.equal(config.packages["."]["include-component-in-tag"], false);
+  for (const [pkgPath, pkg] of Object.entries(config.packages)) {
+    assert.notEqual(pkg["package-name"], "robo-market-search-desktop", `unexpected package at ${pkgPath}`);
+    assert.notEqual(pkg.component, "robo-market-search-desktop", `unexpected component at ${pkgPath}`);
+  }
+  const cargoLock = config.packages["."]["extra-files"].find(entry => entry && typeof entry === "object" && entry.path === "app/frontend/src-tauri/Cargo.lock");
+  assert.deepEqual(cargoLock, {
+    type: "toml",
+    path: "app/frontend/src-tauri/Cargo.lock",
+    jsonpath: "$.package[?(@.name.value=='robo-market-search-desktop')].version",
+  });
+});
+test("desktop-release.yml uploads only to the resolved version releaseId without tagName or releaseName", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/desktop-release.yml", import.meta.url), "utf8");
+  const tauriStep = workflow.slice(workflow.indexOf("uses: tauri-apps/tauri-action@v1"));
+  assert.match(tauriStep, /^\s+releaseId:\s+\$\{\{\s*needs\.resolve-release\.outputs\.release_id\s*\}\}/m);
+  assert.doesNotMatch(tauriStep, /^\s+(?:tagName|releaseName):/m);
 });
