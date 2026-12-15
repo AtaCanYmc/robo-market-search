@@ -12,14 +12,14 @@ import logging
 from math import isfinite
 from threading import Lock
 import time
-from typing import Callable, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Tuple
 
 from robo_market_search.providers.base import BaseStore
 from robo_market_search.providers.plugins import load_configured_store_plugins
 from robo_market_search.providers.registry import StoreRegistry, default_registry
 from robo_market_search.shared.cache import make_cache
 from robo_market_search.shared.components import SearchFilters, filter_products
-from robo_market_search.shared.currency import ExchangeRates
+from robo_market_search.shared.currency import TCMB_URL, ExchangeRates
 from robo_market_search.shared.events import (
     ErrorCallback,
     EventDispatcher,
@@ -254,13 +254,20 @@ class UnifiedSearchClient:
         shipping = {**shipping_defaults(getattr(self, "registry", None)), **(shipping_overrides or {})}
         offers_by_query: Dict[str, List[Product]] = {}
         stock: Dict[Tuple[str, str], int] = {}
+        converted_currencies: set[str] = set()
         for query in dict.fromkeys(queries):
             if use_cache:
                 products = self.search(query, limit_per_store)
             else:
                 products = self.search(query, limit_per_store, use_cache=False)
             if exchange_rates is not None:
-                products = [exchange_rates.to_try(product) for product in products]
+                converted: List[Product] = []
+                for product in products:
+                    converted_product = exchange_rates.to_try(product)
+                    if converted_product.original_currency:
+                        converted_currencies.add(converted_product.original_currency.upper())
+                    converted.append(converted_product)
+                products = converted
             for product in products:
                 if product.store not in shipping:
                     continue
@@ -316,6 +323,40 @@ class UnifiedSearchClient:
         unassigned = [i for i in range(len(queries)) if not optional_lines[i] and i not in diagnostic]
         if picked is None and not unassigned:
             unassigned = [i for i in range(len(queries)) if not optional_lines[i]]
+        status: Literal["optimal", "feasible", "infeasible", "limit_reached"] = (
+            ("optimal" if picked is not None else "infeasible")
+            if solution.optimal
+            else ("feasible" if picked is not None else "limit_reached")
+        )
+        searched_stores = list(shipping.keys())
+        candidate_counts = [len(candidates) for candidates in offers]
+        exchange_rate_info: Optional[Dict[str, Any]] = None
+        if exchange_rates is not None:
+            exchange_rate_info = {
+                "source": exchange_rates.source,
+                "as_of": exchange_rates.as_of.isoformat(),
+                "method": "ForexSelling/Unit (ROUND_HALF_UP)"
+                if exchange_rates.source == TCMB_URL
+                else "snapshot_rate (ROUND_HALF_UP)",
+                "currencies_converted": sorted(converted_currencies),
+            }
+        scope_notes = {
+            "optimal": (
+                f"Proven optimal over {sum(candidate_counts)} retrieved in-stock candidate(s) "
+                f"across {len(searched_stores)} store(s); does not cover unretrieved catalog items."
+            ),
+            "feasible": (
+                f"Node limit ({max_nodes}) reached across {len(searched_stores)} store(s); "
+                "returned the best feasible plan found so far."
+            ),
+            "limit_reached": (
+                f"Node limit ({max_nodes}) reached across {len(searched_stores)} store(s) before finding a complete plan."
+            ),
+            "infeasible": (
+                f"No complete plan satisfied stock, MOQ, or budget constraints over "
+                f"{sum(candidate_counts)} retrieved candidate(s) across {len(searched_stores)} store(s)."
+            ),
+        }
         return CartSearchResult(
             queries=queries,
             store_summaries=summaries,
@@ -325,11 +366,13 @@ class UnifiedSearchClient:
             omitted_optional_line_indices=[
                 i for i in range(len(queries)) if optional_lines[i] and (picked is None or i not in picked)
             ],
-            optimization_status=("optimal" if picked is not None else "infeasible")
-            if solution.optimal
-            else ("feasible" if picked is not None else "limit_reached"),
+            optimization_status=status,
             explored_nodes=solution.nodes,
             budget=budget,
+            searched_stores=searched_stores,
+            candidate_counts=candidate_counts,
+            exchange_rate_info=exchange_rate_info,
+            scope_note=scope_notes[status],
         )
 
     @staticmethod

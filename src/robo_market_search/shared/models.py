@@ -56,6 +56,8 @@ class Product:
     original_currency: Optional[str] = None
     exchange_rate: Optional[str] = None
     exchange_rate_date: Optional[str] = None
+    exchange_rate_source: Optional[str] = None
+    exchange_rate_method: Optional[str] = None
 
     def to_offer(self) -> VendorOffer:
         return VendorOffer(
@@ -178,6 +180,10 @@ class CartSearchResult:
     optimization_status: Literal["optimal", "feasible", "infeasible", "limit_reached"] = "feasible"
     explored_nodes: int = 0
     budget: Optional[float] = None
+    searched_stores: List[str] = field(default_factory=list)
+    candidate_counts: List[int] = field(default_factory=list)
+    exchange_rate_info: Optional[dict[str, Any]] = None
+    scope_note: Optional[str] = None
 
     def best_overall(self) -> Tuple[str, float]:
         """Return (label, total) for the cheapest option overall (single or split)."""

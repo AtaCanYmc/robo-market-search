@@ -87,5 +87,39 @@ def test_sdk_exposes_budget_omissions_and_limit_status(monkeypatch):
     limited = client.cart_search(["required"], max_nodes=1, shipping_overrides={"Robotistan": ShippingInfo(0, 0)})
     assert limited.optimization_status == "feasible"
     assert limited.best_split is not None
+    assert limited.searched_stores
+    assert limited.candidate_counts == [1]
+    assert limited.scope_note and "Node limit" in limited.scope_note
     with pytest.raises(ValueError):
         client.cart_search(["x"], optional_lines=[])
+
+
+def test_cart_search_surfaces_exchange_rate_provenance_and_scope():
+    from datetime import date
+    from decimal import Decimal
+
+    from robo_market_search.shared.currency import TCMB_URL, ExchangeRates
+
+    client = UnifiedSearchClient(use_cache=False)
+    client.search = lambda query, limit=5, **kwargs: [
+        Product("ESP32", 4.0, "USD", "https://ozdisan.com/esp32", "Ozdisan"),
+    ]
+    rates = ExchangeRates(date(2026, 4, 10), {"USD": Decimal("35.00")}, TCMB_URL)
+    result = client.cart_search(
+        ["mcu"],
+        exchange_rates=rates,
+        shipping_overrides={"Ozdisan": ShippingInfo(0, 0)},
+    )
+    assert result.optimization_status == "optimal"
+    assert "Ozdisan" in result.searched_stores
+    assert result.candidate_counts == [1]
+    assert result.exchange_rate_info == {
+        "source": TCMB_URL,
+        "as_of": "2026-04-10",
+        "method": "ForexSelling/Unit (ROUND_HALF_UP)",
+        "currencies_converted": ["USD"],
+    }
+    assert result.scope_note and "Proven optimal" in result.scope_note
+    picked_product = result.best_split.groups[0].items[0].product
+    assert picked_product.exchange_rate_source == TCMB_URL
+    assert picked_product.exchange_rate_method == "ForexSelling/Unit (ROUND_HALF_UP)"

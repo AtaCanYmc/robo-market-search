@@ -38,6 +38,7 @@ class ExchangeRates:
         if rate is None:
             raise MissingExchangeRateError(f"Missing exchange rate for {product.currency}")
         price = (Decimal(str(product.price)) * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        method = "ForexSelling/Unit (ROUND_HALF_UP)" if self.source == TCMB_URL else "snapshot_rate (ROUND_HALF_UP)"
         return replace(
             product,
             price=float(price),
@@ -46,6 +47,8 @@ class ExchangeRates:
             original_currency=product.currency,
             exchange_rate=str(rate),
             exchange_rate_date=self.as_of.isoformat(),
+            exchange_rate_source=self.source,
+            exchange_rate_method=method,
         )
 
 
