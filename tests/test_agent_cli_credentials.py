@@ -89,3 +89,34 @@ def test_file_fallback_credential_store_uses_0600_permissions(tmp_path):
     store.delete_secret("groq_api_key")
     assert store.get_secret("groq_api_key") is None
     assert not creds_file.exists()
+
+
+def test_secret_redaction_and_linux_secret_tool_backend(monkeypatch):
+    import logging
+    from types import SimpleNamespace
+
+    from robo_market_agent.credentials import LinuxSecretToolStore, SecretRedactingFilter, redact_secrets
+
+    secret = "sk-live-super-secret-token-999"
+    assert "[REDACTED]" in redact_secrets(f"Request failed with {secret}", [secret])
+    assert secret not in redact_secrets(f"Request failed with {secret}", [secret])
+
+    filt = SecretRedactingFilter([secret])
+    record = logging.LogRecord("test", logging.ERROR, "cli.py", 1, "Auth failed: %s", (secret,), None)
+    assert filt.filter(record) is True
+    assert secret not in record.getMessage()
+
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append((cmd, kwargs.get("input")))
+        if "lookup" in cmd:
+            return SimpleNamespace(returncode=0, stdout=f"{secret}\n")
+        return SimpleNamespace(returncode=0, stdout="")
+
+    monkeypatch.setattr("robo_market_agent.credentials.subprocess.run", fake_run)
+    linux_store = LinuxSecretToolStore()
+    linux_store.set_secret("openai_api_key", secret)
+    assert linux_store.get_secret("openai_api_key") == secret
+    linux_store.delete_secret("openai_api_key")
+    assert len(calls) == 3

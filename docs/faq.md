@@ -18,7 +18,7 @@ No. `ROBO_REDIS_URL` selects Redis for the unified search cache and requires the
 
 ## Where are credentials and purchasing data stored?
 
-The agent CLI writes credentials as plain JSON only when configured to save them. BOM projects, inventory and deliveries live in the browser profile. Watchlists and notifications live in server SQLite and are addressed with `X-Watch-Key`. These storage locations have separate lifetimes. [Configuration](configuration.md), [BOM workflow](bom-workflow.md)
+The agent CLI stores saved API keys in the OS credential store (`keyring`, macOS Keychain, or Linux `secret-tool`, with a `0600` fallback file and log redaction) and automatically migrates legacy plaintext keys out of `config.json`. BOM projects, inventory and deliveries default to the browser profile and can optionally be synced and backed up to server workspaces (SQLite or PostgreSQL via `ROBO_DATABASE_URL`). Watchlists and notifications live in server SQLite and are addressed with `X-Watch-Key`. [Configuration](configuration.md), [BOM workflow](bom-workflow.md)
 
 ## Can a custom store be added only with a decorator?
 

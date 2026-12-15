@@ -68,7 +68,7 @@ robo-agent "ESP32 ile sıcaklık takip cihazı" --provider mock
 robo-agent config show
 ```
 
-CLI, sağlayıcı ortam anahtarlarını ve `~/.config/robo-market-agent/config.json` dosyasını okur. `config set` ile kaydedilen anahtarlar düz metindir. Sınıf kendisi anahtar saklamaz. REST BYOK seçenekleri API katmanında çözümlenir; CLI `ROBO_AGENT_*` sunucu değişkenlerini okumaz.
+CLI, sağlayıcı ortam anahtarlarını, işletim sistemi credential store'unu (`keyring`, macOS Keychain veya Linux `secret-tool`; yoksa `0600` izinli yedek dosya) ve gizli olmayan tercihler için `~/.config/robo-market-agent/config.json` dosyasını okur. Eski düz metin `*_api_key` kayıtları otomatik taşınır ve çalışma sırasında log/hata çıktıları maskelenir. Sınıf kendisi anahtar saklamaz. REST BYOK seçenekleri API katmanında çözümlenir; CLI `ROBO_AGENT_*` sunucu değişkenlerini okumaz.
 
 [CLI](../../docs/cli.md) · [Ayarlar](../../docs/configuration.md) · [JSON worker ve SSE](../../docs/api.md#agent-worker-behavior)
 

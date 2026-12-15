@@ -5,6 +5,7 @@ Provides configuration management to save LLM API keys locally.
 """
 
 import json
+import logging
 import os
 from pathlib import Path
 import sys
@@ -20,8 +21,10 @@ from robo_market_agent.checkpoints import CheckpointError
 from robo_market_agent.credentials import (
     KNOWN_PROVIDERS,
     CredentialStore,
+    SecretRedactingFilter,
     default_credential_store,
     migrate_legacy_config,
+    redact_secrets,
 )
 from robo_market_agent.providers import (
     AnthropicProvider,
@@ -274,17 +277,25 @@ def run(
         )
     )
 
-    llm_provider = _get_provider(selected_provider, api_key, model, base_url)
+    resolved_key = _get_api_key(selected_provider, api_key)
+    active_secrets = [s for s in (api_key, resolved_key) if s]
+    redactor = SecretRedactingFilter(active_secrets)
+    root_logger = logging.getLogger()
+    root_logger.addFilter(redactor)
+    try:
+        llm_provider = _get_provider(selected_provider, api_key, model, base_url)
 
-    search_service = SearchService(use_cache=not no_cache)
-    agent = RoboMarketAgent(llm_provider=llm_provider, search_service=search_service)
+        search_service = SearchService(use_cache=not no_cache)
+        agent = RoboMarketAgent(llm_provider=llm_provider, search_service=search_service)
 
-    with console.status("[bold green]Proje analiz ediliyor, BOM oluşturuluyor ve mağazalar taranıyor...[/bold green]"):
-        try:
-            report = agent.run(prompt, checkpoint_path=checkpoint, resume=resume)
-        except CheckpointError as exc:
-            console.print(f"[red]Checkpoint hatası:[/red] {exc}")
-            raise typer.Exit(code=1) from exc
+        with console.status("[bold green]Proje analiz ediliyor, BOM oluşturuluyor ve mağazalar taranıyor...[/bold green]"):
+            try:
+                report = agent.run(prompt, checkpoint_path=checkpoint, resume=resume)
+            except CheckpointError as exc:
+                console.print(f"[red]Checkpoint hatası:[/red] {redact_secrets(str(exc), active_secrets)}")
+                raise typer.Exit(code=1) from exc
+    finally:
+        root_logger.removeFilter(redactor)
 
     # 1. Proje Gereksinimleri
     console.print("\n[bold yellow]📌 1. Proje Gereksinimleri[/bold yellow]")

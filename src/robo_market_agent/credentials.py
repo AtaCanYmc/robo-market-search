@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from contextlib import suppress
 import json
+import logging
 import os
 from pathlib import Path
 import subprocess
 import sys
-from typing import Optional, Protocol
+from typing import TYPE_CHECKING, Optional, Protocol
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 SERVICE_NAME = "robo-market-agent"
 KNOWN_PROVIDERS = ("openai", "anthropic", "gemini", "groq", "deepseek", "ollama")
@@ -83,6 +87,42 @@ class MacOSKeychainStore:
         )
 
 
+class LinuxSecretToolStore:
+    """Stores secrets in Linux Secret Service (libsecret) via ``secret-tool``."""
+
+    backend_name = "linux-secret-tool"
+    is_plaintext_fallback = False
+
+    def get_secret(self, key: str) -> Optional[str]:
+        proc = subprocess.run(
+            ["/usr/bin/secret-tool", "lookup", "service", SERVICE_NAME, "account", key],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return None
+        value = proc.stdout.strip()
+        return value or None
+
+    def set_secret(self, key: str, value: str) -> None:
+        subprocess.run(
+            ["/usr/bin/secret-tool", "store", "--label", f"{SERVICE_NAME}:{key}", "service", SERVICE_NAME, "account", key],
+            input=value,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+    def delete_secret(self, key: str) -> None:
+        subprocess.run(
+            ["/usr/bin/secret-tool", "clear", "service", SERVICE_NAME, "account", key],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+
 class FileFallbackCredentialStore:
     """Fallback 0600-permission secret file when no OS keychain is available."""
 
@@ -139,7 +179,40 @@ def default_credential_store(fallback_dir: Path) -> CredentialStore:
     if sys.platform == "darwin" and Path("/usr/bin/security").exists():
         return MacOSKeychainStore()
 
+    if sys.platform.startswith("linux") and Path("/usr/bin/secret-tool").exists():
+        return LinuxSecretToolStore()
+
     return FileFallbackCredentialStore(fallback_dir / "credentials.json")
+
+
+def redact_secrets(text: str, secrets: Iterable[str]) -> str:
+    """Mask any non-trivial secret substrings (length >= 6) with [REDACTED]."""
+    masked = text
+    for secret in secrets:
+        if secret and len(secret) >= 6:
+            masked = masked.replace(secret, "[REDACTED]")
+    return masked
+
+
+class SecretRedactingFilter(logging.Filter):
+    """Logging filter that strips registered API keys from log records and tracebacks."""
+
+    def __init__(self, secrets: Iterable[str]) -> None:
+        super().__init__()
+        self._secrets = tuple(s for s in secrets if s and len(s) >= 6)
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if not self._secrets:
+            return True
+        if isinstance(record.msg, str):
+            record.msg = redact_secrets(record.msg, self._secrets)
+        if isinstance(record.args, tuple):
+            record.args = tuple(redact_secrets(a, self._secrets) if isinstance(a, str) else a for a in record.args)
+        elif isinstance(record.args, dict):
+            record.args = {k: redact_secrets(v, self._secrets) if isinstance(v, str) else v for k, v in record.args.items()}
+        if record.exc_text:
+            record.exc_text = redact_secrets(record.exc_text, self._secrets)
+        return True
 
 
 def migrate_legacy_config(config_path: Path, store: CredentialStore) -> list[str]:

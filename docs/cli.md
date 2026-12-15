@@ -148,7 +148,7 @@ Checkpoint çalışmaları mağaza araması ve sepet hesabında önbelleği atla
 
 ### Konfigürasyon ve API Anahtarı Yönetimi (`config`)
 
-API anahtarlarınızı yerel makinenizde (`~/.config/robo-market-agent/config.json`) düz metin JSON olarak saklar:
+API anahtarlarınızı işletim sistemi credential store'unda (`keyring`, macOS Keychain veya Linux `secret-tool`; yoksa `0600` izinli yedek dosyada) saklar; gizli olmayan tercihler `~/.config/robo-market-agent/config.json` dosyasında tutulur ve eski düz metin anahtarlar otomatik taşınır:
 
 ```bash
 # DeepSeek API anahtarını kaydetme ve varsayılan yapma
