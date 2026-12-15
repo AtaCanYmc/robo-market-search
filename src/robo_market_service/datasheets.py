@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 import re
 from typing import Literal, Optional
 
+from robo_market_search.shared.components import CanonicalComponent, ComponentMatch, evaluate_component_match
+from robo_market_search.shared.models import Product
 from robo_market_service.component_alternatives import catalog_component
 from robo_market_service.documents import PDFText
 
@@ -181,3 +183,53 @@ def extract_pdf_datasheet(
     return PDFDatasheetExtraction(
         document, facts, evidence, document.review_required or facts is None or facts.status != "complete", tuple(warnings)
     )
+
+
+def canonical_component_from_datasheet(extraction: DatasheetExtraction) -> CanonicalComponent:
+    """Build a CanonicalComponent target from a verified datasheet extraction."""
+    part = catalog_component(extraction.mpn)
+    specs: dict[str, float] = {}
+    if extraction.max_supply_v is not None and extraction.status != "conflict":
+        specs["voltage_v"] = float(extraction.max_supply_v)
+    return CanonicalComponent(
+        identifier=f"datasheet:{extraction.mpn.strip().upper()}:{extraction.content_sha256[:12]}",
+        mpn=extraction.mpn.strip().upper(),
+        manufacturer=part.manufacturer if part is not None else None,
+        package=part.package if part is not None else None,
+        specifications=specs,
+    )
+
+
+def match_datasheet_offers(extraction: DatasheetExtraction, offers: list[Product]) -> list[ComponentMatch]:
+    """Match candidate store offers against datasheet-extracted part metadata.
+
+    Preserves datasheet provenance in ``evidence`` and forces ``requires_review=True``
+    whenever the datasheet extraction is partial or conflicting.
+    """
+    target = canonical_component_from_datasheet(extraction)
+    provenance = {
+        "mpn": extraction.mpn,
+        "status": extraction.status,
+        "sha256": extraction.content_sha256,
+        "source_url": extraction.source_url,
+    }
+    matches: list[ComponentMatch] = []
+    for offer in offers:
+        result = evaluate_component_match(target, offer)
+        evidence = {**result.evidence, "datasheet": provenance}
+        if extraction.status == "conflict":
+            match_type = "ambiguous" if result.match_type == "exact" else result.match_type
+            matches.append(
+                replace(
+                    result,
+                    match_type=match_type,
+                    confidence=min(result.confidence, 0.45) if match_type == "ambiguous" else result.confidence,
+                    evidence=evidence,
+                    requires_review=True,
+                )
+            )
+        elif extraction.status != "complete":
+            matches.append(replace(result, evidence=evidence, requires_review=True))
+        else:
+            matches.append(replace(result, evidence=evidence))
+    return matches

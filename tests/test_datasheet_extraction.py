@@ -67,3 +67,74 @@ def test_oversized_rows_and_invalid_pin_indices_cannot_be_complete():
     assert extract_datasheet(text, "SN74HC00D", URL).status == "partial"
     result = extract_datasheet(TEXT.replace("VCC 14 20 Supply", "VCC 0 20 Supply"), "SN74HC00D", URL)
     assert result.status == "conflict" and result.pinout is None
+
+
+def test_match_datasheet_offers_connects_to_component_matching_engine():
+    from fastapi.testclient import TestClient
+
+    from robo_market_api.app.main import app
+    from robo_market_search.shared.models import Product
+    from robo_market_service.datasheets import match_datasheet_offers
+
+    extraction = extract_datasheet(TEXT, "SN74HC00D", URL)
+    exact_offer = Product(
+        name="Texas Instruments SN74HC00D SOIC-14 6V Quad NAND",
+        price=14.0,
+        currency="TL",
+        url="https://www.ozdisan.com/sn74hc00d",
+        store="Ozdisan",
+        mpn="SN74HC00D",
+        manufacturer="Texas Instruments",
+        package="SOIC-14",
+        specifications={"voltage_v": 6.0},
+    )
+    wrong_pkg = Product(
+        name="SN74HC00D TSSOP-14",
+        price=12.0,
+        currency="TL",
+        url="https://www.robotistan.com/sn74hc00d-tssop",
+        store="Robotistan",
+        mpn="SN74HC00D",
+        package="TSSOP-14",
+    )
+    matches = match_datasheet_offers(extraction, [exact_offer, wrong_pkg])
+    assert matches[0].match_type == "exact"
+    assert matches[0].requires_review is False
+    assert matches[0].evidence["datasheet"]["status"] == "complete"
+    assert matches[1].match_type == "different"
+
+    # Conflicting datasheet extraction must never auto-approve as exact
+    conflict_extraction = extract_datasheet(
+        TEXT.replace("VCC Supply voltage 2 5 6 V", "VCC Supply voltage 2 5 7 V"), "SN74HC00D", URL
+    )
+    conflict_matches = match_datasheet_offers(conflict_extraction, [exact_offer])
+    assert conflict_matches[0].match_type == "ambiguous"
+    assert conflict_matches[0].requires_review is True
+
+    # REST endpoint smoke test
+    resp = TestClient(app).post(
+        "/api/v1/datasheets/match",
+        json={
+            "mpn": "SN74HC00D",
+            "source_url": URL,
+            "text": TEXT,
+            "offers": [
+                {
+                    "name": exact_offer.name,
+                    "price": exact_offer.price,
+                    "currency": "TL",
+                    "url": exact_offer.url,
+                    "store": exact_offer.store,
+                    "mpn": exact_offer.mpn,
+                    "manufacturer": exact_offer.manufacturer,
+                    "package": exact_offer.package,
+                    "specifications": {"voltage_v": 6.0},
+                }
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body) == 1
+    assert body[0]["match_type"] == "exact"
+    assert body[0]["requires_review"] is False

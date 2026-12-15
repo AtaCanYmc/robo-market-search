@@ -5,12 +5,15 @@ from typing import Annotated, Literal, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from robo_market_search.shared.components import ComponentMatch
+from robo_market_search.shared.models import Product
 from robo_market_service.circuit import CircuitPart, CircuitReport, CircuitSpec, evaluate_circuit
 from robo_market_service.datasheets import (
     DatasheetExtraction,
     PDFDatasheetExtraction,
     extract_datasheet,
     extract_pdf_datasheet,
+    match_datasheet_offers,
 )
 from robo_market_service.documents import MAX_BYTES, DocumentBusyError, DocumentDependencyError, OCRResult, ocr_image
 from robo_market_service.schematics import (
@@ -128,6 +131,44 @@ def schematic(payload: SchematicRequest) -> SchematicExtraction:
         )
     except ValueError as exc:
         raise document_failure(exc) from exc
+
+
+class DatasheetOfferInput(BaseModel):
+    name: str = Field(min_length=1, max_length=300)
+    price: float = Field(gt=0, allow_inf_nan=False)
+    currency: str = Field(default="TL", min_length=2, max_length=6)
+    url: str = Field(min_length=1, max_length=2048)
+    store: str = Field(min_length=1, max_length=60)
+    mpn: Optional[str] = Field(default=None, max_length=120)
+    manufacturer: Optional[str] = Field(default=None, max_length=120)
+    package: Optional[str] = Field(default=None, max_length=60)
+    specifications: dict[str, float] = Field(default_factory=dict)
+
+    def to_product(self) -> Product:
+        return Product(
+            name=self.name,
+            price=self.price,
+            currency=self.currency,
+            url=self.url,
+            store=self.store,
+            mpn=self.mpn,
+            manufacturer=self.manufacturer,
+            package=self.package,
+            specifications=self.specifications,
+        )
+
+
+class DatasheetMatchRequest(DatasheetRequest):
+    offers: list[DatasheetOfferInput] = Field(default_factory=list, max_length=100)
+
+
+@router.post("/datasheets/match", response_model=list[ComponentMatch])
+def match_datasheet(payload: DatasheetMatchRequest) -> list[ComponentMatch]:
+    try:
+        extraction = extract_datasheet(payload.text, payload.mpn, payload.source_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return match_datasheet_offers(extraction, [offer.to_product() for offer in payload.offers])
 
 
 @router.post("/schematics/review", response_model=ReviewedCircuit)
