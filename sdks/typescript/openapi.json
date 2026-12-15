@@ -372,6 +372,27 @@
         "title": "AlternativesResponse",
         "type": "object"
       },
+      "AnomalyRequest": {
+        "properties": {
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/PricePointInput"
+            },
+            "maxItems": 500,
+            "title": "Observations",
+            "type": "array"
+          },
+          "threshold_pct": {
+            "default": 25.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Threshold Pct",
+            "type": "number"
+          }
+        },
+        "title": "AnomalyRequest",
+        "type": "object"
+      },
       "ApiKeySummary": {
         "properties": {
           "created_at": {
@@ -688,6 +709,20 @@
         "title": "BomDiffRequest",
         "type": "object"
       },
+      "BomExportXlsxRequest": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BomLineInput"
+            },
+            "maxItems": 500,
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "title": "BomExportXlsxRequest",
+        "type": "object"
+      },
       "BomFieldChange": {
         "properties": {
           "after": {
@@ -707,6 +742,21 @@
           "after"
         ],
         "title": "BomFieldChange",
+        "type": "object"
+      },
+      "BomImportXlsxRequest": {
+        "properties": {
+          "content_base64": {
+            "maxLength": 11184812,
+            "minLength": 4,
+            "title": "Content Base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content_base64"
+        ],
+        "title": "BomImportXlsxRequest",
         "type": "object"
       },
       "BomLine": {
@@ -2912,6 +2962,43 @@
         "title": "PinAnchor",
         "type": "object"
       },
+      "PriceAnomaly": {
+        "properties": {
+          "baseline_median": {
+            "title": "Baseline Median",
+            "type": "number"
+          },
+          "deviation_pct": {
+            "title": "Deviation Pct",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "spike",
+              "drop"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "observed_at": {
+            "title": "Observed At",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          }
+        },
+        "required": [
+          "observed_at",
+          "price",
+          "baseline_median",
+          "deviation_pct",
+          "kind"
+        ],
+        "title": "PriceAnomaly",
+        "type": "object"
+      },
       "PriceObservationRecord": {
         "description": "Timestamped historical price/stock observation separated from current offer state.",
         "properties": {
@@ -4651,6 +4738,21 @@
         "title": "SupplierReliability",
         "type": "object"
       },
+      "UniversalQueryRequest": {
+        "properties": {
+          "query": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "UniversalQueryRequest",
+        "type": "object"
+      },
       "UsageSummary": {
         "properties": {
           "by_endpoint": {
@@ -5908,6 +6010,71 @@
         ]
       }
     },
+    "/api/v1/analytics/anomalies": {
+      "post": {
+        "operationId": "price_anomalies_api_v1_analytics_anomalies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnomalyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PriceAnomaly"
+                  },
+                  "title": "Response Price Anomalies Api V1 Analytics Anomalies Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Detect abnormal price spikes or drops from historical observations",
+        "tags": [
+          "BOM & Analytics"
+        ]
+      }
+    },
     "/api/v1/analytics/forecast": {
       "post": {
         "operationId": "procurement_forecast_api_v1_analytics_forecast_post",
@@ -5964,6 +6131,67 @@
           }
         },
         "summary": "Forecast price trend and stockout probability from historical observations",
+        "tags": [
+          "BOM & Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/parse-query": {
+      "post": {
+        "operationId": "parse_query_api_v1_analytics_parse_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UniversalQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFilters"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Parse a natural-language component query into parametric SearchFilters",
         "tags": [
           "BOM & Analytics"
         ]
@@ -6086,6 +6314,130 @@
           }
         },
         "summary": "Compare two BOM revisions",
+        "tags": [
+          "BOM & Analytics"
+        ]
+      }
+    },
+    "/api/v1/bom/export/xlsx": {
+      "post": {
+        "operationId": "export_bom_excel_api_v1_bom_export_xlsx_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BomExportXlsxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Export BOM lines as an Excel (.xlsx) workbook",
+        "tags": [
+          "BOM & Analytics"
+        ]
+      }
+    },
+    "/api/v1/bom/import/xlsx": {
+      "post": {
+        "operationId": "import_bom_excel_api_v1_bom_import_xlsx_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BomImportXlsxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BomLine"
+                  },
+                  "title": "Response Import Bom Excel Api V1 Bom Import Xlsx Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "API error"
+          }
+        },
+        "summary": "Import BOM lines from a base64 Excel (.xlsx) workbook",
         "tags": [
           "BOM & Analytics"
         ]

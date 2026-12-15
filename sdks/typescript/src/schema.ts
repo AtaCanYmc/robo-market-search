@@ -118,6 +118,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Detect abnormal price spikes or drops from historical observations */
+        post: operations["price_anomalies_api_v1_analytics_anomalies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/forecast": {
         parameters: {
             query?: never;
@@ -129,6 +146,23 @@ export interface paths {
         put?: never;
         /** Forecast price trend and stockout probability from historical observations */
         post: operations["procurement_forecast_api_v1_analytics_forecast_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/parse-query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parse a natural-language component query into parametric SearchFilters */
+        post: operations["parse_query_api_v1_analytics_parse_query_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -163,6 +197,40 @@ export interface paths {
         put?: never;
         /** Compare two BOM revisions */
         post: operations["compare_bom_revisions_api_v1_bom_diff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bom/export/xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export BOM lines as an Excel (.xlsx) workbook */
+        post: operations["export_bom_excel_api_v1_bom_export_xlsx_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bom/import/xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import BOM lines from a base64 Excel (.xlsx) workbook */
+        post: operations["import_bom_excel_api_v1_bom_import_xlsx_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -875,6 +943,16 @@ export interface components {
             /** Uncertainties */
             uncertainties: ("board_supply" | "logic_thresholds" | "output_drive" | "timing" | "temperature" | "footprint_tolerances")[];
         };
+        /** AnomalyRequest */
+        AnomalyRequest: {
+            /** Observations */
+            observations?: components["schemas"]["PricePointInput"][];
+            /**
+             * Threshold Pct
+             * @default 25
+             */
+            threshold_pct?: number;
+        };
         /** ApiKeySummary */
         ApiKeySummary: {
             /** Created At */
@@ -1011,6 +1089,11 @@ export interface components {
              */
             target_version?: string;
         };
+        /** BomExportXlsxRequest */
+        BomExportXlsxRequest: {
+            /** Lines */
+            lines?: components["schemas"]["BomLineInput"][];
+        };
         /** BomFieldChange */
         BomFieldChange: {
             /** After */
@@ -1019,6 +1102,11 @@ export interface components {
             before: unknown;
             /** Field */
             field: string;
+        };
+        /** BomImportXlsxRequest */
+        BomImportXlsxRequest: {
+            /** Content Base64 */
+            content_base64: string;
         };
         /**
          * BomLine
@@ -1805,6 +1893,22 @@ export interface components {
             /** Y */
             y: number;
         };
+        /** PriceAnomaly */
+        PriceAnomaly: {
+            /** Baseline Median */
+            baseline_median: number;
+            /** Deviation Pct */
+            deviation_pct: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "spike" | "drop";
+            /** Observed At */
+            observed_at: number;
+            /** Price */
+            price: number;
+        };
         /**
          * PriceObservationRecord
          * @description Timestamped historical price/stock observation separated from current offer state.
@@ -2534,6 +2638,11 @@ export interface components {
             /** Success Rate */
             success_rate: number | null;
         };
+        /** UniversalQueryRequest */
+        UniversalQueryRequest: {
+            /** Query */
+            query: string;
+        };
         /** UsageSummary */
         UsageSummary: {
             /** By Endpoint */
@@ -3032,6 +3141,57 @@ export interface operations {
             };
         };
     };
+    price_anomalies_api_v1_analytics_anomalies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnomalyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceAnomaly"][];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     procurement_forecast_api_v1_analytics_forecast_post: {
         parameters: {
             query?: never;
@@ -3052,6 +3212,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfferForecast"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    parse_query_api_v1_analytics_parse_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UniversalQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchFilters"];
                 };
             };
             /** @description Request validation failed */
@@ -3154,6 +3365,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BomDiffReport"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_bom_excel_api_v1_bom_export_xlsx_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BomExportXlsxRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description API error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_bom_excel_api_v1_bom_import_xlsx_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BomImportXlsxRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomLine"][];
                 };
             };
             /** @description Request validation failed */

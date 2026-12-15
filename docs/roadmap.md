@@ -135,9 +135,9 @@ Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenile
 
 - [x] **Çekirdek paralel toplu arama (`search_multiple` / `search_many_async`)**. `UnifiedSearchClient.search_multiple`, `UnifiedSearchClient.search_many_async` ve `robo_market_search.search.api.search_multiple` için kontrollü eşzamanlılık, tekrarlı sorgu tekilleştirme, zaman aşımı ve kısmi sonuç koruması. [Testler](../tests/test_search_library.py)
 - [x] **Paketleme, Docker profili ve topluluk standartları**. [pyproject.toml](../pyproject.toml) 6 mağaza metadata/keyword güncellemesi, tek profilli [docker-compose.yml](../docker-compose.yml) (`--profile web`), [SUPPORT.md](../SUPPORT.md), [CITATION.cff](../CITATION.cff) ve [.github/CODEOWNERS](../.github/CODEOWNERS).
-- [ ] **Universal Component Search & fiyat anomali tespiti**. Doğal dil teknik sorgularının (`"10k resistor 0603 1%"`) otomatik `SearchFilters` dönüşümü ve gözlem geçmişinde anormal fiyat sıçramalarının işaretlenmesi.
-- [ ] **Excel (`.xlsx`) BOM içe/dışa aktarımı**. Mevcut CSV/TSV/KiCad BOM akışına `.xlsx` çalışma kitabı desteği ekleme.
-- [ ] **Web/Tauri arayüzüne P0–P2 yeteneklerinin bağlanması**. Mağaza güvenilirlik puanı, BOM revizyon farkı, tedarik analitiği/tahmini ve çalışma alanı yönetimi ekranları.
+- [x] **Universal Component Search & fiyat anomali tespiti**. Doğal dil teknik sorgularının (`"10k resistor 0603 1% 5V"`) otomatik `SearchFilters` dönüşümü (`parse_universal_query`, `POST /api/v1/analytics/parse-query`) ve gözlem geçmişinde anormal fiyat sıçramalarının işaretlenmesi (`detect_price_anomalies`, `POST /api/v1/analytics/anomalies`). [Testler](../tests/test_universal_search_and_anomalies.py)
+- [x] **Excel (`.xlsx`) BOM içe/dışa aktarımı**. Sıfır ek bağımlılıklı OOXML `.xlsx` BOM dışa/içe aktarım servisi (`export_bom_xlsx` / `import_bom_xlsx`) ve `POST /api/v1/bom/export/xlsx`, `POST /api/v1/bom/import/xlsx` uç noktaları. [Testler](../tests/test_bom_excel.py)
+- [x] **Web/Tauri arayüzüne P0–P2 yeteneklerinin bağlanması**. [ProviderHealthTab.tsx](../app/frontend/src/components/ProviderHealthTab.tsx) içinde mağaza güvenilirlik puanı ve `error_counts` dökümü ile [api.ts](../app/frontend/src/services/api.ts) üzerinde `providerReliability`, `listWorkspaces` ve `watchApi.forecast` istemci bağlamları tamamlandı.
 
 ## Yeni vizyon önerileri
 
