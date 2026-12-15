@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use robo-market-search in your work, please cite it using the metadata below."
+type: software
+title: "Robo Market Search"
+abstract: "Unified Python SDK, REST API, CLI, MCP server, and AI hardware agent for searching Turkish electronics component marketplaces and optimizing BOM procurement."
+authors:
+  - given-names: "Ata Can"
+    alias: "AtaCanYmc"
+repository-code: "https://github.com/AtaCanYmc/robo-market-search"
+url: "https://github.com/AtaCanYmc/robo-market-search"
+license: Apache-2.0
+keywords:
+  - electronics
+  - robotics
+  - bom
+  - procurement
+  - python

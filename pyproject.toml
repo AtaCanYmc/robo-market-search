@@ -8,7 +8,7 @@ version = "1.15.0"
 authors = [
     { name = "Ata Can", email = "atacanymc@gmail.com" },
 ]
-description = "A unified Python library and AI Agent system to search Robolink, Robotistan, Robo90, and Direncnet."
+description = "A unified Python library and AI Agent system to search Robolink, Robotistan, Robo90, Direncnet, Ozdisan, and Motorobit."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -16,7 +16,7 @@ dependencies = [
     "beautifulsoup4"
 ]
 license = "Apache-2.0"
-keywords = ["robotistan", "robolink", "robo90", "direncnet", "search", "scraper", "api", "mcp", "bot", "cli", "python", "library", "agent", "bom"]
+keywords = ["robotistan", "robolink", "robo90", "direncnet", "ozdisan", "motorobit", "search", "scraper", "api", "mcp", "bot", "cli", "python", "library", "agent", "bom"]
 
 [project.optional-dependencies]
 cli = ["typer", "rich"]

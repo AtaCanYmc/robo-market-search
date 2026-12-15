@@ -133,8 +133,8 @@ Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenile
 
 #### P5. SDK paralelliği, paketleme olgunluğu ve ürün deneyimi
 
-- [ ] **Çekirdek paralel toplu arama (`search_multiple` / `search_many_async`)**. `UnifiedSearchClient.search_multiple`, `UnifiedSearchClient.search_many_async` ve `robo_market_search.search.api.search_multiple` için kontrollü eşzamanlılık, tekrarlı sorgu tekilleştirme, zaman aşımı ve kısmi sonuç koruması.
-- [ ] **Paketleme, Docker profili ve topluluk standartları**. `pyproject.toml` 6 mağaza metadata/keyword güncellemesi, tek profilli `docker-compose.yml` (`--profile web`), `SUPPORT.md`, `CITATION.cff` ve `.github/CODEOWNERS`.
+- [x] **Çekirdek paralel toplu arama (`search_multiple` / `search_many_async`)**. `UnifiedSearchClient.search_multiple`, `UnifiedSearchClient.search_many_async` ve `robo_market_search.search.api.search_multiple` için kontrollü eşzamanlılık, tekrarlı sorgu tekilleştirme, zaman aşımı ve kısmi sonuç koruması. [Testler](../tests/test_search_library.py)
+- [x] **Paketleme, Docker profili ve topluluk standartları**. [pyproject.toml](../pyproject.toml) 6 mağaza metadata/keyword güncellemesi, tek profilli [docker-compose.yml](../docker-compose.yml) (`--profile web`), [SUPPORT.md](../SUPPORT.md), [CITATION.cff](../CITATION.cff) ve [.github/CODEOWNERS](../.github/CODEOWNERS).
 - [ ] **Universal Component Search & fiyat anomali tespiti**. Doğal dil teknik sorgularının (`"10k resistor 0603 1%"`) otomatik `SearchFilters` dönüşümü ve gözlem geçmişinde anormal fiyat sıçramalarının işaretlenmesi.
 - [ ] **Excel (`.xlsx`) BOM içe/dışa aktarımı**. Mevcut CSV/TSV/KiCad BOM akışına `.xlsx` çalışma kitabı desteği ekleme.
 - [ ] **Web/Tauri arayüzüne P0–P2 yeteneklerinin bağlanması**. Mağaza güvenilirlik puanı, BOM revizyon farkı, tedarik analitiği/tahmini ve çalışma alanı yönetimi ekranları.
