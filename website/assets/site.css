@@ -837,20 +837,57 @@ h1 .serif {
 }
 #download-options {
   list-style: none;
+  display: grid;
+  gap: 8px;
   margin: 12px 0;
   padding: 0;
 }
 #download-options a {
-  display: block;
-  padding-block: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
   min-height: 44px;
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--copper);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 13px;
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+}
+.download-option-label {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
+.download-option-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--copper);
+  font-weight: 600;
+}
+.download-option-icon {
+  display: inline-block;
+  transition: transform 0.15s;
+}
 #download-options a:hover {
+  background: #e9e7dc;
+  border-color: var(--copper);
+}
+#download-options a:hover .download-option-label {
   color: var(--copper);
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#download-options a:hover .download-option-icon {
+  transform: translateY(2px);
+}
+#download-options a:active {
+  transform: translateY(1px);
 }
 #download-retry {
   min-height: 44px;

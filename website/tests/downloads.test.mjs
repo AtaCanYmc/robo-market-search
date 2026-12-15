@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { detectDevice, detectArchitecture, desktopAssets, preferredDownload, selectStableApplication } from "../assets/downloads.mjs";
+import { detectDevice, detectArchitecture, desktopAssets, preferredDownload, selectStableApplication, initializeDownloads } from "../assets/downloads.mjs";
 
 test("stable application selection excludes SDK, draft and prerelease releases", () => {
   const app = { tag_name: "v1.15.0", published_at: "2026-12-15" };
@@ -57,4 +57,34 @@ test("compatible architecture and portable installer are preferred", () => {
 test("universal Mac packages work without architecture data", () => {
   const assets = desktopAssets(release([...names, "RoboMarketSearch_1.15.0_universal.dmg"]));
   assert.equal(preferredDownload(assets, { platform: "macos", arch: null }).arch, "universal");
+});
+
+test("download-options links render explicit download affordance and attributes", async () => {
+  const makeEl = tag => ({
+    tag,
+    attrs: {},
+    children: [],
+    className: "",
+    textContent: "",
+    href: "",
+    value: "",
+    hidden: false,
+    setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener() {},
+    append(...nodes) { this.children.push(...nodes); },
+    replaceChildren(...nodes) { this.children = [...nodes]; },
+  });
+  const byId = Object.fromEntries(["desktop-download", "hero-desktop-download", "download-picker", "download-platform", "download-options", "download-status", "download-retry", "download-all-releases"].map(id => [id, makeEl(id)]));
+  const doc = { getElementById: id => byId[id] ?? null, createElement: makeEl };
+  await initializeDownloads(doc, { platform: "MacIntel", userAgent: "Intel Mac OS X" }, async () => ({ ok: true, json: async () => release([names[0]]) }));
+  const link = byId["download-options"].children[0].children[0];
+  assert.equal(link.href, release([names[0]]).assets[0].browser_download_url);
+  assert.equal(link.attrs.download, "");
+  assert.equal(link.children[0].className, "download-option-label");
+  assert.equal(link.children[0].textContent, "macOS · ARM64 / Apple Silicon · DMG");
+  assert.equal(link.children[1].className, "download-option-action");
+  assert.equal(link.children[1].textContent, "İndir ");
+  assert.equal(link.children[1].children[0].className, "download-option-icon");
+  assert.equal(link.children[1].children[0].attrs["aria-hidden"], "true");
+  assert.equal(link.children[1].children[0].textContent, "↓");
 });

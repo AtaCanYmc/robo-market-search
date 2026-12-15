@@ -90,8 +90,18 @@ export async function initializeDownloads(doc, info, fetcher = globalThis.fetch)
     options.replaceChildren();
     for (const asset of displayed) {
       const item = doc.createElement("li"), link = doc.createElement("a");
+      const label = doc.createElement("span"), action = doc.createElement("span"), arrow = doc.createElement("span");
       link.href = asset.url;
-      link.textContent = asset.label;
+      link.setAttribute("download", "");
+      label.className = "download-option-label";
+      label.textContent = asset.label;
+      action.className = "download-option-action";
+      action.textContent = "İndir ";
+      arrow.className = "download-option-icon";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "↓";
+      action.append(arrow);
+      link.append(label, action);
       item.append(link);
       options.append(item);
     }
