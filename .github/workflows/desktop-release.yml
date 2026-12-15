@@ -124,6 +124,9 @@ jobs:
         with:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || '' }}
 
+      - name: Synchronize Cargo workspace lockfile
+        run: cargo update --workspace --manifest-path app/frontend/src-tauri/Cargo.toml
+
       - name: Install Linux System Dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
