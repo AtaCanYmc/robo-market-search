@@ -57,10 +57,13 @@ class AnthropicProvider(BaseLLMProvider):
         except ImportError:
             raise ImportError("anthropic package is required to use AnthropicProvider. Install with `pip install anthropic`.")
 
-        with anthropic.Anthropic(api_key=self.api_key or None, timeout=60.0) as client, client.messages.stream(
-            model=self.model_name,
-            max_tokens=4096,
-            system=system_prompt,
-            messages=[{"role": "user", "content": prompt}],
-        ) as stream:
+        with (
+            anthropic.Anthropic(api_key=self.api_key or None, timeout=60.0) as client,
+            client.messages.stream(
+                model=self.model_name,
+                max_tokens=4096,
+                system=system_prompt,
+                messages=[{"role": "user", "content": prompt}],
+            ) as stream,
+        ):
             yield from stream.text_stream

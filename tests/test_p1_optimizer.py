@@ -22,7 +22,7 @@ def test_exact_solver_matches_independent_exhaustive_oracle():
         totals = []
         for assignment in combinations(*offers):
             subtotals = {
-                store: sum(cents(p.price) * q for p, q in zip(assignment, quantities) if p.store == store)
+                store: sum(cents(p.price) * q for p, q in zip(assignment, quantities, strict=True) if p.store == store)
                 for store in shipping
             }
             totals.append(sum(value + cents(shipping[store].cost(value / 100)) for store, value in subtotals.items() if value))

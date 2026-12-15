@@ -73,6 +73,19 @@ RoboMarketError
 
 [Concurrency decision](adr/0001-use-threadpool-and-curl-cffi.md) · [Layering decision](adr/0002-four-layered-architecture.md)
 
+## Persistent data authority
+
+Each persistent store owns a distinct boundary so local-first clients (`bomTR`, web/desktop UI) and server-side services (`robo-api`) do not silently conflict:
+
+| Data domain | Store & default location | Authority & lifecycle |
+| :--- | :--- | :--- |
+| BOM projects & local inventory | Browser profile (`localStorage` / `chrome.storage.local` in `bomTR`) | Authoritative on the user's client; exported explicitly as JSON/CSV. |
+| Core search cache | Redis (`ROBO_REDIS_URL`) or SQLite (`~/.cache/robo_market_search/search_cache.db`) | Ephemeral TTL cache (`robo:v2` SHA-256 keys); safe to purge at any time. |
+| Service search cache | SQLite (`search_cache.db` in working directory) | Ephemeral TTL cache for synonym-expanded and filtered service queries. |
+| Saved offers, price observations & notifications | Server SQLite (`ROBO_WATCH_DB_PATH`, default `~/.local/share/robo_market_search/watchlist.db`) | Single source of truth for tracked offers and `PriceObservation` history across API and `bomTR`. |
+| Provider health telemetry | Redis (`ROBO_REDIS_URL`) or SQLite (`ROBO_HEALTH_DB_PATH`, default `~/.local/share/robo_market_search/provider_health.db`) | Rolling window (`WINDOW_SIZE=100`) per provider; survives API restarts. |
+| Agent CLI credentials | OS credential store (`keyring` / macOS Keychain; `0600` fallback) | Authoritative for `robo-agent` CLI keys; `config.json` stores non-secret preferences only. |
+
 <!-- explanatory-diagram:start -->
 
 ## Explanatory diagram

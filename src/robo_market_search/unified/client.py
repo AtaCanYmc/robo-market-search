@@ -296,7 +296,7 @@ class UnifiedSearchClient:
 
         offers = [
             [product for product in candidates if stock.get((product.store, product.url), quantity) >= quantity]
-            for candidates, quantity in zip(offers, quantities)
+            for candidates, quantity in zip(offers, quantities, strict=True)
         ]
         summaries = [self._summarize_store(store, queries, quantities, offers, stock, shipping[store]) for store in shipping]
         cheapest = min(
@@ -416,7 +416,7 @@ class UnifiedSearchClient:
             and counts[product.store, product.url] % product.order_multiple == 0
         }
         items = []
-        for index, (query, quantity) in enumerate(zip(queries, quantities)):
+        for index, (query, quantity) in enumerate(zip(queries, quantities, strict=True)):
             product = picked.get(index)
             items.append(
                 CartItemResult(
@@ -497,7 +497,8 @@ class UnifiedSearchClient:
                     for index in lines:
                         candidate[index] = destination
                     candidate_offers = [
-                        [product for product in line if product.store == store] for line, store in zip(offers, candidate)
+                        [product for product in line if product.store == store]
+                        for line, store in zip(offers, candidate, strict=True)
                     ]
                     next_pick = self._pick_cart_offers(candidate_offers, quantities, stock)
                     if len(next_pick) != len(queries):

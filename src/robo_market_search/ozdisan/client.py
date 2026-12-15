@@ -169,7 +169,9 @@ class OzdisanClient(BaseStore):
                 details = list(executor.map(lambda item: self._fetch_product_details(item["url"]), items_to_fetch))
 
             results = []
-            for item, (price, currency, in_stock, quantity, stock_confirmed, stock_status) in zip(items_to_fetch, details):
+            for item, (price, currency, in_stock, quantity, stock_confirmed, stock_status) in zip(
+                items_to_fetch, details, strict=True
+            ):
                 results.append(
                     Product(
                         name=item["name"],
