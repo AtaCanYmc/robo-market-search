@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     ROBO_HEALTH_DB_PATH: Path = Path.home() / ".local" / "share" / "robo_market_search" / "provider_health.db"
     ROBO_WORKSPACE_DB_PATH: Path = Path.home() / ".local" / "share" / "robo_market_search" / "workspaces.db"
     ROBO_REQUIRE_WORKSPACE_AUTH: bool = False
+    ROBO_COMPONENT_CATALOG_PATH: Optional[Path] = None
 
     ROBO_WATCH_DELIVERY_KEY: Optional[UUID] = None
     ROBO_WATCH_WEBHOOK_URL: Optional[AnyHttpUrl] = None

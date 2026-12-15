@@ -14,6 +14,7 @@ from robo_market_service.component_alternatives import (
     ComparisonStatus,
     Component,
     compare_components,
+    default_catalog,
     is_verified_offer,
 )
 
@@ -80,6 +81,18 @@ def lookup_candidate(component: Component, service: APISearchService, quantity: 
         offers=list(unique.values())[:5],
         stock_status="in_stock" if offers else "unverified",
     )
+
+
+class CatalogResponse(BaseModel):
+    count: int
+    families: list[str]
+    components: list[Component]
+
+
+@router.get("/catalog", response_model=CatalogResponse, summary="List verified datasheet-backed component catalog")
+def list_catalog() -> CatalogResponse:
+    components = list(default_catalog.components())
+    return CatalogResponse(count=len(components), families=default_catalog.families(), components=components)
 
 
 @router.post("", response_model=AlternativesResponse, summary="Compare datasheet-backed component alternatives")

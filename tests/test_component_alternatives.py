@@ -63,3 +63,64 @@ def test_pin_mapping_and_recommended_range_are_independent_gates(monkeypatch):
     assert "NARROW-RANGE" not in {part.mpn for part in compare("SN74HC595D", None).candidates}
     assert "NARROW-RANGE" in {part.mpn for part in compare("SN74HC595D", 5).candidates}
     assert "NARROW-RANGE" not in {part.mpn for part in compare("SN74HC595D", 5.5).candidates}
+
+
+def test_expanded_builtin_families_match_across_manufacturers():
+    assert {p.mpn for p in compare("SN74HC08D", 5).candidates} == {"74HC08D"}
+    assert {p.mpn for p in compare("SN74HC32D", 5).candidates} == {"74HC32D"}
+    assert {p.mpn for p in compare("LM358DR", 12).candidates} == {"LM358DT", "LM358DG"}
+    assert {p.mpn for p in compare("AMS1117-3.3", 5).candidates} == {"LM1117IMPX-3.3", "LD1117S33TR"}
+    assert {p.mpn for p in compare("NE555DR", 9).candidates} == {"NE555DT"}
+
+
+def test_dynamic_catalog_json_registration_and_validation(tmp_path):
+    import json
+
+    from fastapi.testclient import TestClient
+
+    from robo_market_api.app.main import app
+
+    catalog_file = tmp_path / "custom_catalog.json"
+    catalog_file.write_text(
+        json.dumps(
+            [
+                {
+                    "mpn": "TL072CDR",
+                    "manufacturer": "Texas Instruments",
+                    "family": "tl072_dual_jfet_opamp",
+                    "logic": "ANALOG",
+                    "package": "SOIC-8 (3.9 mm, 1.27 mm pitch)",
+                    "pinout": ["OUT1", "IN1-", "IN1+", "VCC-", "IN2+", "IN2-", "OUT2", "VCC+"],
+                    "min_supply_v": 7.0,
+                    "max_supply_v": 36.0,
+                    "datasheet_url": "https://www.ti.com/lit/ds/symlink/tl072.pdf",
+                },
+                {
+                    "mpn": "TL072IDT",
+                    "manufacturer": "STMicroelectronics",
+                    "family": "tl072_dual_jfet_opamp",
+                    "logic": "ANALOG",
+                    "package": "SOIC-8 (3.9 mm, 1.27 mm pitch)",
+                    "pinout": ["OUT1", "IN1-", "IN1+", "VCC-", "IN2+", "IN2-", "OUT2", "VCC+"],
+                    "min_supply_v": 7.0,
+                    "max_supply_v": 36.0,
+                    "datasheet_url": "https://www.st.com/resource/en/datasheet/tl072.pdf",
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    try:
+        added = compatibility.load_catalog_json(catalog_file)
+        assert added == 2
+        assert {p.mpn for p in compare("TL072CDR", 15).candidates} == {"TL072IDT"}
+
+        resp = TestClient(app).get("/api/v1/alternatives/catalog")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["count"] >= 43
+        assert "tl072_dual_jfet_opamp" in body["families"]
+    finally:
+        compatibility.unregister_component("TL072CDR")
+        compatibility.unregister_component("TL072IDT")

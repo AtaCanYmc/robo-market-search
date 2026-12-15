@@ -24,6 +24,7 @@ from robo_market_api.app.services.watchlist import Watchlist
 from robo_market_api.app.services.workspaces import WorkspaceStore
 from robo_market_search.providers import load_store_plugins
 from robo_market_search.shared.provider_health import configure_health_store, make_health_store
+from robo_market_service.component_alternatives import load_catalog_json
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +89,11 @@ def create_app() -> FastAPI:
     """
     setup_logging()
     load_store_plugins(name.strip() for name in settings.ROBO_STORE_PLUGINS.split(",") if name.strip())
+    if settings.ROBO_COMPONENT_CATALOG_PATH and settings.ROBO_COMPONENT_CATALOG_PATH.exists():
+        try:
+            load_catalog_json(settings.ROBO_COMPONENT_CATALOG_PATH)
+        except (OSError, ValueError) as exc:
+            logger.error("Could not load external component catalog %s: %s", settings.ROBO_COMPONENT_CATALOG_PATH, exc)
 
     app = FastAPI(
         title=settings.API_TITLE,

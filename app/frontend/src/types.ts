@@ -165,7 +165,7 @@ export interface WatchNotification {
 export interface AlternativeComponent {
   mpn: string;
   manufacturer: string;
-  logic: 'HC' | 'HCT';
+  logic: string;
   package: string;
   pinout: string[];
   min_supply_v: number;
