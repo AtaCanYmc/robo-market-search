@@ -5,6 +5,7 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from robo_market_api.app.services.metering import UsageMeter, UsageSummary
 from robo_market_api.app.services.workspaces import (
     ApiKeySummary,
     AuthenticatedPrincipal,
@@ -114,3 +115,13 @@ def revoke_api_key(workspace_id: str, key_id: str, store: Store) -> Response:
     if not store.revoke_api_key(workspace_id, key_id):
         raise HTTPException(404, "API key not found")
     return Response(status_code=204)
+
+
+@router.get("/{workspace_id}/usage", response_model=UsageSummary)
+def workspace_usage(workspace_id: str, request: Request, store: Store) -> UsageSummary:
+    if store.get_workspace(workspace_id) is None:
+        raise HTTPException(404, "Workspace not found")
+    meter = getattr(request.app.state, "usage_meter", None)
+    if not isinstance(meter, UsageMeter):
+        raise HTTPException(503, "Usage metering storage is unavailable")
+    return meter.summary(workspace_id)

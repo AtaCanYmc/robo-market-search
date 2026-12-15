@@ -16,7 +16,9 @@ from robo_market_api.app.core.config import settings
 from robo_market_api.app.core.errors import register_exception_handlers
 from robo_market_api.app.core.logging import setup_logging
 from robo_market_api.app.middleware.logging import RequestLoggingMiddleware
+from robo_market_api.app.middleware.workspace_auth import WorkspaceAuthAndMeteringMiddleware
 from robo_market_api.app.models.responses import ErrorResponse
+from robo_market_api.app.services.metering import UsageMeter
 from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_api.app.services.watchlist import Watchlist
 from robo_market_api.app.services.workspaces import WorkspaceStore
@@ -47,9 +49,11 @@ async def lifespan(app: FastAPI):
         logger.exception("Could not initialize the persistent provider health store")
     try:
         app.state.workspaces = WorkspaceStore(settings.ROBO_WORKSPACE_DB_PATH)
+        app.state.usage_meter = UsageMeter(settings.ROBO_WORKSPACE_DB_PATH)
     except (OSError, sqlite3.Error):
         logger.exception("Could not initialize the workspace database")
         app.state.workspaces = None
+        app.state.usage_meter = None
     try:
         delivery = WatchDelivery.from_settings(settings)
     except ValueError as exc:
@@ -114,6 +118,7 @@ def create_app() -> FastAPI:
 
     # Request Logging & Tracing Middleware
     app.add_middleware(RequestLoggingMiddleware)
+    app.add_middleware(WorkspaceAuthAndMeteringMiddleware)
 
     # Global Exception Handlers
     register_exception_handlers(app)
