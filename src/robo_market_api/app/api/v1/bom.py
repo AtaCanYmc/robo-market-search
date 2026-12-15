@@ -1,10 +1,18 @@
 """BOM revision diff and procurement analytics endpoints."""
 
+import asyncio
 from typing import Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from robo_market_api.app.dependencies.services import get_search_service
+from robo_market_api.app.models.requests import OptimizeRequest
+from robo_market_api.app.services.search_service import APISearchService
+from robo_market_search.shared.currency import MissingExchangeRateError
+from robo_market_search.shared.models import ShippingInfo
+from robo_market_search.unified.client import shipping_defaults as get_shipping_defaults
+from robo_market_service.analytics import ProcurementReport, build_procurement_report
 from robo_market_service.bom_diff import BomDiffReport, BomLine, diff_bom_revisions
 
 router = APIRouter(tags=["BOM & Analytics"])
@@ -48,3 +56,35 @@ def compare_bom_revisions(payload: BomDiffRequest) -> BomDiffReport:
         base_version=payload.base_version,
         target_version=payload.target_version,
     )
+
+
+@router.post(
+    "/analytics/procurement",
+    response_model=ProcurementReport,
+    summary="Generate procurement cost, shipping, and stock-risk analytics",
+)
+async def procurement_analytics(
+    payload: OptimizeRequest,
+    service: APISearchService = Depends(get_search_service),
+) -> ProcurementReport:
+    lines = payload.cart_lines()
+    shipping = {
+        store: ShippingInfo(**rule.model_dump())
+        for store in get_shipping_defaults()
+        if (rule := payload.shipping_overrides.get(store.lower())) is not None
+    }
+    try:
+        result = await asyncio.to_thread(
+            service.unified_client.cart_search,
+            [line.query for line in lines],
+            quantities=[line.quantity for line in lines],
+            optional_lines=[line.optional for line in lines],
+            budget=payload.budget,
+            max_nodes=payload.max_nodes,
+            exchange_rates=payload.rate_snapshot(),
+            shipping_overrides=shipping,
+            use_cache=False,
+        )
+    except MissingExchangeRateError:
+        raise HTTPException(status_code=422, detail="The supplied exchange-rate snapshot is missing an offer currency")
+    return build_procurement_report(result)
