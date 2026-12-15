@@ -4,7 +4,13 @@ The repository supplies a root API Dockerfile, a two-service web stack and a Hug
 
 ## API container
 
-From the repository root:
+Run the prebuilt multi-arch (`linux/amd64`, `linux/arm64`) GHCR image directly without cloning the repository:
+
+```bash
+docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
+```
+
+Or from the repository root with Compose (`docker compose pull && docker compose up -d` uses GHCR; `--build` builds locally):
 
 ```bash
 docker compose up --build -d
@@ -21,7 +27,7 @@ The root Compose configuration maps port 8000 and probes `/health`. `HOST`, `POR
 
 ## Persistent state and credentials
 
-Both Compose files mount a named volume at `/data` and set `ROBO_WATCH_DB_PATH=/data/watchlist.db`. Preserve that volume to retain offers, history and queued notifications. Browser BOM projects and inventory are stored on the client rather than in this volume.
+Both Compose files (and the GHCR image) mount a named volume at `/data` and persist `ROBO_WATCH_DB_PATH=/data/watchlist.db`, `ROBO_HEALTH_DB_PATH=/data/provider_health.db`, and `ROBO_WORKSPACE_DB_PATH=/data/workspaces.db` under the non-root `appuser`. Preserve that volume to retain offers, price observations, provider health, workspaces, and queued notifications. For multi-worker deployments, pass `ROBO_REDIS_URL` and optionally `ROBO_REQUIRE_WORKSPACE_AUTH=true`. Browser BOM projects and inventory are stored on the client rather than in this volume.
 
 Pass operator LLM and notification credentials through the host's secret settings. Compose explicitly forwards only the listed variables; add any additional application settings through your deployment configuration. [Environment reference](configuration.md)
 

@@ -4,7 +4,7 @@ Configuration has three separate entry points: Python constructor arguments, RES
 
 ## REST API settings
 
-`Settings` in `src/robo_market_api/app/core/config.py` reads process environment and an optional `.env` in the working directory. Names are case-sensitive; unknown `.env` fields are ignored. Keep real secrets out of Git. Compose explicitly passes selected settings, so export its listed variables before starting containers.
+`Settings` in `src/robo_market_api/app/core/config.py` reads process environment and an optional `.env` in the working directory (start from [`.env.example`](../.env.example)). Names are case-sensitive; unknown `.env` fields are ignored. Keep real secrets out of Git. Compose explicitly passes selected settings, so export its listed variables before starting containers.
 
 | Variable | Default | Scope |
 | :--- | :--- | :--- |
@@ -126,12 +126,11 @@ result = client.cart_search(queries=["ESP32", "0.96 OLED"], shipping_overrides=o
 
 The CLI reads provider-specific `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` and `DEEPSEEK_API_KEY`. Key precedence is explicit `--api-key`, provider environment, then saved configuration. `--model` and `--base-url` take precedence over `OPENAI_MODEL` and `OPENAI_BASE_URL`, then saved provider values. `ROBO_AGENT_*` server settings are not read by this CLI.
 
-The configuration file is `Path.home() / ".config/robo-market-agent/config.json"` on all platforms. It is plain JSON, not an encrypted credential store. Its schema is flat:
+Non-secret preferences (`default_provider`, `*_model`, `*_base_url`) are stored in `Path.home() / ".config/robo-market-agent/config.json"`. API keys are stored in the OS credential store (`keyring` if installed, or macOS Keychain via `/usr/bin/security`; on headless hosts without a keychain, a `0600`-permission fallback file is used with a warning). Legacy plaintext `*_api_key` entries in `config.json` are automatically migrated to the credential store and stripped from JSON on load.
 
 ```json
 {
   "default_provider": "deepseek",
-  "deepseek_api_key": "YOUR_DEEPSEEK_API_KEY",
   "deepseek_model": "deepseek-chat"
 }
 ```

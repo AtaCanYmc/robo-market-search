@@ -4,7 +4,13 @@ Python 3.10 or newer is required. CI covers Python 3.10, 3.11 and 3.12.
 
 ## Docker quick start
 
-From a fresh checkout:
+Run the prebuilt multi-arch GHCR image without cloning:
+
+```bash
+docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
+```
+
+Or from a fresh checkout:
 
 ```bash
 git clone https://github.com/AtaCanYmc/robo-market-search.git
