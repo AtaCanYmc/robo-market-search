@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     ROBO_WATCH_INTERVAL_SECONDS: Annotated[int, Field(ge=60)] = 900
     ROBO_HEALTH_DB_PATH: Path = Path.home() / ".local" / "share" / "robo_market_search" / "provider_health.db"
     ROBO_WORKSPACE_DB_PATH: Path = Path.home() / ".local" / "share" / "robo_market_search" / "workspaces.db"
+    ROBO_DATABASE_URL: Optional[str] = None
     ROBO_REQUIRE_WORKSPACE_AUTH: bool = False
     ROBO_COMPONENT_CATALOG_PATH: Optional[Path] = None
 

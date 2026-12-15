@@ -21,6 +21,7 @@ from robo_market_api.app.models.responses import ErrorResponse
 from robo_market_api.app.services.metering import UsageMeter
 from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_api.app.services.watchlist import Watchlist
+from robo_market_api.app.services.workspace_sync import WorkspaceSyncStore
 from robo_market_api.app.services.workspaces import WorkspaceStore
 from robo_market_search.providers import load_store_plugins
 from robo_market_search.shared.provider_health import configure_health_store, make_health_store
@@ -51,10 +52,15 @@ async def lifespan(app: FastAPI):
     try:
         app.state.workspaces = WorkspaceStore(settings.ROBO_WORKSPACE_DB_PATH)
         app.state.usage_meter = UsageMeter(settings.ROBO_WORKSPACE_DB_PATH)
-    except (OSError, sqlite3.Error):
+        app.state.workspace_sync = WorkspaceSyncStore(
+            settings.ROBO_WORKSPACE_DB_PATH,
+            database_url=settings.ROBO_DATABASE_URL,
+        )
+    except (OSError, sqlite3.Error, ImportError):
         logger.exception("Could not initialize the workspace database")
         app.state.workspaces = None
         app.state.usage_meter = None
+        app.state.workspace_sync = None
     try:
         delivery = WatchDelivery.from_settings(settings)
     except ValueError as exc:

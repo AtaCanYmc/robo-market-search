@@ -6,6 +6,19 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from robo_market_api.app.services.metering import UsageMeter, UsageSummary
+from robo_market_api.app.services.workspace_sync import (
+    CreateDeliveryRequest,
+    RestoreSummary,
+    RestoreWorkspaceRequest,
+    SyncedBomProject,
+    SyncedDelivery,
+    SyncedInventoryItem,
+    UpsertBomProjectRequest,
+    UpsertInventoryRequest,
+    VersionConflictError,
+    WorkspaceBackup,
+    WorkspaceSyncStore,
+)
 from robo_market_api.app.services.workspaces import (
     ApiKeySummary,
     AuthenticatedPrincipal,
@@ -125,3 +138,85 @@ def workspace_usage(workspace_id: str, request: Request, store: Store) -> UsageS
     if not isinstance(meter, UsageMeter):
         raise HTTPException(503, "Usage metering storage is unavailable")
     return meter.summary(workspace_id)
+
+
+def _sync_store(request: Request, store: Store, workspace_id: str) -> WorkspaceSyncStore:
+    if store.get_workspace(workspace_id) is None:
+        raise HTTPException(404, "Workspace not found")
+    sync = getattr(request.app.state, "workspace_sync", None)
+    if not isinstance(sync, WorkspaceSyncStore):
+        raise HTTPException(503, "Workspace sync storage is unavailable")
+    return sync
+
+
+@router.get("/{workspace_id}/bom-projects", response_model=list[SyncedBomProject])
+def list_bom_projects(workspace_id: str, request: Request, store: Store) -> list[SyncedBomProject]:
+    return _sync_store(request, store, workspace_id).list_bom_projects(workspace_id)
+
+
+@router.put("/{workspace_id}/bom-projects/{project_id}", response_model=SyncedBomProject)
+def upsert_bom_project(
+    workspace_id: str,
+    project_id: str,
+    payload: UpsertBomProjectRequest,
+    request: Request,
+    store: Store,
+) -> SyncedBomProject:
+    sync = _sync_store(request, store, workspace_id)
+    try:
+        return sync.upsert_bom_project(workspace_id, project_id, payload)
+    except VersionConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@router.delete("/{workspace_id}/bom-projects/{project_id}", status_code=204)
+def delete_bom_project(workspace_id: str, project_id: str, request: Request, store: Store) -> Response:
+    if not _sync_store(request, store, workspace_id).delete_bom_project(workspace_id, project_id):
+        raise HTTPException(404, "BOM project not found")
+    return Response(status_code=204)
+
+
+@router.get("/{workspace_id}/inventory", response_model=list[SyncedInventoryItem])
+def list_inventory(workspace_id: str, request: Request, store: Store) -> list[SyncedInventoryItem]:
+    return _sync_store(request, store, workspace_id).list_inventory(workspace_id)
+
+
+@router.put("/{workspace_id}/inventory/{part_key}", response_model=SyncedInventoryItem)
+def upsert_inventory(
+    workspace_id: str,
+    part_key: str,
+    payload: UpsertInventoryRequest,
+    request: Request,
+    store: Store,
+) -> SyncedInventoryItem:
+    return _sync_store(request, store, workspace_id).upsert_inventory(workspace_id, part_key, payload)
+
+
+@router.get("/{workspace_id}/deliveries", response_model=list[SyncedDelivery])
+def list_deliveries(workspace_id: str, request: Request, store: Store) -> list[SyncedDelivery]:
+    return _sync_store(request, store, workspace_id).list_deliveries(workspace_id)
+
+
+@router.post("/{workspace_id}/deliveries", status_code=201, response_model=SyncedDelivery)
+def add_delivery(
+    workspace_id: str,
+    payload: CreateDeliveryRequest,
+    request: Request,
+    store: Store,
+) -> SyncedDelivery:
+    return _sync_store(request, store, workspace_id).add_delivery(workspace_id, payload)
+
+
+@router.get("/{workspace_id}/backup", response_model=WorkspaceBackup)
+def export_workspace_backup(workspace_id: str, request: Request, store: Store) -> WorkspaceBackup:
+    return _sync_store(request, store, workspace_id).export_backup(workspace_id)
+
+
+@router.post("/{workspace_id}/restore", response_model=RestoreSummary)
+def restore_workspace_backup(
+    workspace_id: str,
+    payload: RestoreWorkspaceRequest,
+    request: Request,
+    store: Store,
+) -> RestoreSummary:
+    return _sync_store(request, store, workspace_id).restore_backup(workspace_id, payload)
