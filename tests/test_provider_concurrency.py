@@ -275,3 +275,117 @@ def test_gate_wait_is_excluded_from_provider_latency(monkeypatch):
         second.result(timeout=2)
     # First call took ten virtual seconds; the queued call itself took zero.
     assert [sample[1] for sample in metrics._samples["Motorobit"]] == [10_000.0, 0.0]
+
+
+class _FakeRedisSortedSet:
+    """Thread-safe minimal Redis sorted-set double for distributed admission tests."""
+
+    def __init__(self):
+        self._lock = Lock()
+        self._sets: dict[str, dict[str, float]] = {}
+
+    def zremrangebyscore(self, key: str, _min_score, max_score: float) -> int:
+        with self._lock:
+            zset = self._sets.get(key, {})
+            expired = [member for member, score in zset.items() if score <= max_score]
+            for member in expired:
+                del zset[member]
+            return len(expired)
+
+    def zcard(self, key: str) -> int:
+        with self._lock:
+            return len(self._sets.get(key, {}))
+
+    def zadd(self, key: str, mapping: dict[str, float]) -> int:
+        with self._lock:
+            zset = self._sets.setdefault(key, {})
+            zset.update(mapping)
+            return len(mapping)
+
+    def zrank(self, key: str, member: str):
+        with self._lock:
+            zset = self._sets.get(key, {})
+            if member not in zset:
+                return None
+            ordered = sorted(zset.items(), key=lambda item: (item[1], item[0]))
+            for idx, (name, _) in enumerate(ordered):
+                if name == member:
+                    return idx
+            return None
+
+    def zrem(self, key: str, member: str) -> int:
+        with self._lock:
+            zset = self._sets.get(key, {})
+            return 1 if zset.pop(member, None) is not None else 0
+
+    def expire(self, key: str, ttl: int) -> bool:
+        return True
+
+
+def test_redis_distributed_admission_caps_concurrency_across_workers():
+    from robo_market_search.shared.admission import RedisProviderAdmission
+
+    redis_double = _FakeRedisSortedSet()
+    worker_a = RedisProviderAdmission(client=redis_double, max_concurrent=2, poll_interval=0.005, acquire_timeout=2.0)
+    worker_b = RedisProviderAdmission(client=redis_double, max_concurrent=2, poll_interval=0.005, acquire_timeout=2.0)
+
+    active = peak = 0
+    lock = Lock()
+    release = Event()
+    two_running = Event()
+
+    def task(worker):
+        nonlocal active, peak
+        with worker.acquire("Robolink"):
+            with lock:
+                active += 1
+                peak = max(peak, active)
+                if active == 2:
+                    two_running.set()
+            try:
+                assert release.wait(2)
+            finally:
+                with lock:
+                    active -= 1
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = [pool.submit(task, worker_a), pool.submit(task, worker_b), pool.submit(task, worker_a)]
+        try:
+            assert two_running.wait(1)
+            assert redis_double.zcard("robo:admission:robolink") == 2
+        finally:
+            release.set()
+        for f in futures:
+            f.result(timeout=2)
+    assert peak == 2
+    assert redis_double.zcard("robo:admission:robolink") == 0
+
+
+def test_redis_distributed_admission_recovers_expired_lease_and_times_out():
+    from robo_market_search.shared.admission import RedisProviderAdmission
+
+    now = [100.0]
+    redis_double = _FakeRedisSortedSet()
+    # Simulate a crashed worker leaving a stale lease behind
+    redis_double.zadd("robo:admission:ozdisan", {"crashed-worker": 110.0})
+
+    admission = RedisProviderAdmission(
+        client=redis_double,
+        max_concurrent=1,
+        lease_seconds=10.0,
+        poll_interval=0.005,
+        acquire_timeout=0.02,
+        clock=lambda: now[0],
+    )
+    # Before lease expiry, acquire times out
+    with pytest.raises(TimeoutError), admission.acquire("Ozdisan"):
+        pass
+
+    # After advancing clock past lease expiry, stale lease is evicted and acquire succeeds
+    now[0] = 111.0
+    prev = metrics.configure_admission(admission)
+    try:
+        assert metrics.run_provider_search("Ozdisan", list) == []
+    finally:
+        metrics.configure_admission(prev)
+    assert redis_double.zcard("robo:admission:ozdisan") == 0

@@ -30,6 +30,8 @@ from robo_market_search.shared.models import Product
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from robo_market_search.shared.admission import ProviderAdmission
+
 WINDOW_SIZE = 100
 MAX_CONCURRENT_SEARCHES_PER_STORE = 2
 Outcome = Literal["success", "failure", "skipped"]
@@ -51,6 +53,7 @@ _samples: dict[str, deque[HealthSample]] = {}
 _store_slots: dict[str, BoundedSemaphore] = {}
 _lock = Lock()
 _health_store: ProviderHealthStore | None = None
+_admission: ProviderAdmission | None = None
 
 
 class ProviderHealthStore(Protocol):
@@ -262,6 +265,15 @@ def mark_search_failure(error: Exception | None = None) -> None:
     _failed_search.set(error_kind(error))
 
 
+def configure_admission(admission: ProviderAdmission | None) -> ProviderAdmission | None:
+    """Install a distributed admission controller (or None for process-local semaphores)."""
+    global _admission
+    with _lock:
+        previous = _admission
+        _admission = admission
+    return previous
+
+
 def _store_slot(store: str) -> BoundedSemaphore:
     key = store.strip().casefold()
     with _lock:
@@ -272,7 +284,10 @@ def _store_slot(store: str) -> BoundedSemaphore:
 
 def run_provider_search(store: str, search: Callable[[], list[Product]], *, guarded: bool = False) -> list[Product]:
     """Admit at most two searches per store, then check the breaker before fetching."""
-    with _store_slot(store):
+    with _lock:
+        admission = _admission
+    gate = admission.acquire(store) if admission is not None else _store_slot(store)
+    with gate:
         breaker = get_breaker(store)
         if guarded and not breaker.allow():
             _record(store, "skipped", 0.0)
