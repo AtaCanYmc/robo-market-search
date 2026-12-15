@@ -3,12 +3,13 @@ import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { useProviders } from '../context/ProviderContext';
 import { providerLabel } from '../providers/catalog';
-import type { ProviderHealth } from '../types';
+import type { ProviderHealth, SupplierReliability } from '../types';
 
 export function ProviderHealthTab() {
   const { t, lang } = useTheme();
   const { stores: catalog, loading: catalogLoading, failed: catalogFailed, refresh } = useProviders();
   const [stores, setStores] = useState<ProviderHealth[]>([]);
+  const [reliability, setReliability] = useState<Record<string, SupplierReliability>>({});
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -20,6 +21,14 @@ export function ProviderHealthTab() {
         if (controller.signal.aborted) return;
         setStores(next);
         setFailed(false);
+        try {
+          const scores = await api.providerReliability(controller.signal);
+          if (!controller.signal.aborted) {
+            setReliability(Object.fromEntries(scores.map((s) => [s.provider, s])));
+          }
+        } catch {
+          // Reliability score is optional telemetry; keep health cards visible if unavailable
+        }
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       } finally {
@@ -80,6 +89,26 @@ export function ProviderHealthTab() {
                 <dt>{t('providerHealthLatency')}</dt><dd>{store.average_latency_ms === null ? '—' : `${number.format(store.average_latency_ms)} ms`}</dd>
                 <dt>{t('providerHealthAttempts')}</dt><dd>{store.successes + store.failures}</dd>
                 <dt>{t('providerHealthSkipped')}</dt><dd>{store.skipped}</dd>
+                {reliability[store.provider] && (
+                  <>
+                    <dt>{lang === 'tr' ? 'Güvenilirlik' : 'Reliability'}</dt>
+                    <dd>
+                      {reliability[store.provider].score === null
+                        ? '—'
+                        : `${number.format(reliability[store.provider].score!)} / 100 (${reliability[store.provider].grade})`}
+                    </dd>
+                  </>
+                )}
+                {store.error_counts && Object.keys(store.error_counts).length > 0 && (
+                  <>
+                    <dt>{lang === 'tr' ? 'Hata türleri' : 'Error kinds'}</dt>
+                    <dd className="text-xs">
+                      {Object.entries(store.error_counts)
+                        .map(([k, v]) => `${k}: ${v}`)
+                        .join(', ')}
+                    </dd>
+                  </>
+                )}
                 <dt>{t('providerHealthLast')}</dt>
                 <dd>{store.last_attempt_at === null ? '—' : date.format(store.last_attempt_at * 1000)}</dd>
               </dl>

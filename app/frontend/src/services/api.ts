@@ -5,6 +5,9 @@ import type {
   BatchSearchResponse,
   ProviderListResponse,
   ProviderHealth,
+  SupplierReliability,
+  OfferForecast,
+  WorkspaceSummary,
   OptimizationResponse,
   OptimizeRequest,
   ShippingRule,
@@ -138,6 +141,18 @@ export function createApiServices(options: ApiServiceOptions = {}) {
           body: { prompt, project_type, api_key, provider, model_name, base_url },
         })
       ),
+
+    providerReliability: async (signal?: AbortSignal): Promise<SupplierReliability[]> => {
+      const response = await fetch(`${BASE_URL}/api/v1/providers/reliability`, { signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      return (await response.json()) as SupplierReliability[];
+    },
+
+    listWorkspaces: async (signal?: AbortSignal): Promise<WorkspaceSummary[]> => {
+      const response = await fetch(`${BASE_URL}/api/v1/workspaces`, { signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      return (await response.json()) as WorkspaceSummary[];
+    },
   };
 
   const watchApi = {
@@ -200,6 +215,16 @@ export function createApiServices(options: ApiServiceOptions = {}) {
           params: { path: { notification_id: id }, header },
         })
       );
+    },
+
+    forecast: async (id: number, horizonDays = 30, signal?: AbortSignal): Promise<OfferForecast> => {
+      const header = watchHeader() ?? { 'X-Watch-Key': '' };
+      const response = await fetch(
+        `${BASE_URL}/api/v1/watchlist/offers/${id}/forecast?horizon_days=${horizonDays}`,
+        { headers: header, signal }
+      );
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      return (await response.json()) as OfferForecast;
     },
   };
 

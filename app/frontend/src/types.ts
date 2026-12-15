@@ -195,5 +195,39 @@ export interface ProviderHealth {
   average_latency_ms: number | null;
   last_outcome: 'success' | 'failure' | 'skipped' | null;
   last_attempt_at: number | null;
-  last_error_kind?: "network" | "parsing" | "schema_drift" | "partial_response" | "unknown" | null;
+  last_error_kind?: "network" | "timeout" | "rate_limit" | "forbidden" | "parsing" | "schema_drift" | "partial_response" | "unknown" | null;
+  error_counts?: Record<string, number>;
+}
+
+export interface SupplierReliability {
+  provider: string;
+  score: number | null;
+  grade: 'high' | 'medium' | 'low' | 'unknown';
+  sample_count: number;
+  success_rate: number | null;
+  schema_stability: number | null;
+  circuit: string;
+  average_latency_ms: number | null;
+  factors: Record<string, unknown>;
+}
+
+export interface OfferForecast {
+  offer_id: string;
+  sample_count: number;
+  latest_price: number | null;
+  projected_price: number | null;
+  price_trend: 'rising' | 'falling' | 'stable' | 'insufficient_data';
+  daily_price_change: number | null;
+  volatility_pct: number | null;
+  stockout_probability: number | null;
+  horizon_days: number;
+  confidence: 'high' | 'medium' | 'low' | 'none';
+  advisory: string;
+}
+
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+  owner_id: string;
+  created_at: number;
 }
