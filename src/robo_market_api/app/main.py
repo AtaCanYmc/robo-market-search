@@ -20,6 +20,7 @@ from robo_market_api.app.models.responses import ErrorResponse
 from robo_market_api.app.services.watch_delivery import WatchDelivery
 from robo_market_api.app.services.watchlist import Watchlist
 from robo_market_search.providers import load_store_plugins
+from robo_market_search.shared.provider_health import configure_health_store, make_health_store
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,13 @@ async def poll_watchlist(watchlist: Watchlist) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    previous_health_store = None
+    health_configured = False
+    try:
+        previous_health_store = configure_health_store(make_health_store(db_path=settings.ROBO_HEALTH_DB_PATH))
+        health_configured = True
+    except (OSError, sqlite3.Error):
+        logger.exception("Could not initialize the persistent provider health store")
     try:
         delivery = WatchDelivery.from_settings(settings)
     except ValueError as exc:
@@ -46,7 +54,11 @@ async def lifespan(app: FastAPI):
     except (OSError, sqlite3.Error):
         logger.exception("Could not initialize the watchlist database")
         app.state.watchlist = None
-        yield
+        try:
+            yield
+        finally:
+            if health_configured:
+                configure_health_store(previous_health_store)
         return
     app.state.watchlist = watchlist
     task = asyncio.create_task(poll_watchlist(watchlist))
@@ -56,6 +68,8 @@ async def lifespan(app: FastAPI):
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task
+        if health_configured:
+            configure_health_store(previous_health_store)
 
 
 def create_app() -> FastAPI:

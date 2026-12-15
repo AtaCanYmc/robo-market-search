@@ -71,3 +71,4 @@ def test_health_reports_live_calls_without_active_probes(monkeypatch):
     assert robotistan["successes"] == 1
     assert robotistan["success_rate"] == 1
     assert robotistan["last_attempt_at"] is not None
+    assert robotistan["error_counts"] == {}

@@ -46,6 +46,7 @@ class Settings(BaseSettings):
 
     ROBO_WATCH_DB_PATH: Path = Path.home() / ".local" / "share" / "robo_market_search" / "watchlist.db"
     ROBO_WATCH_INTERVAL_SECONDS: Annotated[int, Field(ge=60)] = 900
+    ROBO_HEALTH_DB_PATH: Path = Path.home() / ".local" / "share" / "robo_market_search" / "provider_health.db"
 
     ROBO_WATCH_DELIVERY_KEY: Optional[UUID] = None
     ROBO_WATCH_WEBHOOK_URL: Optional[AnyHttpUrl] = None
