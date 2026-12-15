@@ -35,6 +35,7 @@ fs.mkdirSync(output, { recursive: true });
     });
     const errors = [];
     const failures = [];
+    await page.route("https://api.github.com/repos/AtaCanYmc/robo-market-search/releases/latest", route => route.fulfill({ json: { tag_name: "fixture", assets: [] } }));
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("response", (response) => {
       if (response.status() >= 400) failures.push(response.url());

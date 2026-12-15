@@ -76,6 +76,7 @@
     />
     <link rel="stylesheet" href="assets/site.css" />
     <script src="assets/site.js" defer></script>
+    <script type="module" src="assets/downloads.mjs"></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -177,7 +178,7 @@
               <a class="button primary" href="#playground"
                 >Örnek karşılaştırmayı incele
                 <span aria-hidden="true">↓</span></a
-              ><a class="text-link" href="#downloads"
+              ><a class="text-link" id="hero-desktop-download" href="#downloads"
                 >Masaüstü uygulamasını indir</a
               >
             </div>
@@ -462,18 +463,29 @@ robo-search search "esp32 cam" --limit 5</code></pre>
         </div>
         <div id="downloads" class="downloads">
           <div>
-            <h3>Masaüstü uygulamasını mı tercih edersin?</h3>
+            <h3>Masaüstü uygulamasını indir</h3>
             <p>
               macOS, Windows ve Linux için yayımlanan paketleri GitHub Releases
               üzerinden incele. Paketler ve mimari desteği sürüme göre
               değişebilir.
             </p>
+            <p id="download-status" role="status" aria-live="polite"></p>
           </div>
-          <a
-            class="button ink"
-            href="https://github.com/AtaCanYmc/robo-market-search/releases"
-            >Yayımlanan sürümleri aç <span aria-hidden="true">↗</span></a
-          >
+          <div class="download-actions">
+            <a id="desktop-download" class="button ink" href="https://github.com/AtaCanYmc/robo-market-search/releases">Yayımlanan sürümleri aç <span aria-hidden="true">↗</span></a>
+            <div id="download-picker" hidden>
+              <label for="download-platform">İşletim sistemi</label>
+              <select id="download-platform">
+                <option value="all">Tüm sistemler</option>
+                <option value="macos">macOS</option>
+                <option value="windows">Windows</option>
+                <option value="linux">Linux</option>
+              </select>
+              <ul id="download-options" aria-label="Masaüstü paketleri" tabindex="-1" hidden></ul>
+              <a id="download-all-releases" class="text-link" href="https://github.com/AtaCanYmc/robo-market-search/releases" hidden>Tüm yayımlanan sürümler ↗</a>
+              <button id="download-retry" type="button" hidden>Tekrar dene</button>
+            </div>
+          </div>
         </div>
       </section>
       <section class="plugins wrap section-space" id="plugins" aria-labelledby="plugins-title">

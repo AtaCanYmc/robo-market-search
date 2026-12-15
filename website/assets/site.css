@@ -33,12 +33,14 @@ a {
   text-decoration: none;
 }
 button,
-input {
+input,
+select {
   font: inherit;
 }
 button,
 a,
 input,
+select,
 summary {
   -webkit-tap-highlight-color: transparent;
 }
@@ -46,6 +48,7 @@ button,
 summary,
 a,
 label[for],
+select,
 .shipping-control {
   cursor: pointer;
 }
@@ -68,6 +71,7 @@ summary {
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--copper);
   outline-offset: 5px;
@@ -795,6 +799,60 @@ h1 .serif {
   background: var(--ink);
   color: var(--paper);
   flex-shrink: 0;
+}
+.download-actions {
+  width: min(100%, 360px);
+  min-width: 0;
+  flex-shrink: 0;
+}
+.download-actions .button {
+  width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+#download-picker {
+  margin-top: 18px;
+}
+#download-picker label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+#download-platform {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#download-options {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+#download-options a {
+  display: block;
+  padding-block: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#download-options a:hover {
+  color: var(--copper);
+  text-decoration: underline;
+}
+#download-retry {
+  min-height: 44px;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  background: transparent;
+}
+#download-retry:hover {
+  background: #e9e7dc;
 }
 .ink:hover {
   background: #454b3b;

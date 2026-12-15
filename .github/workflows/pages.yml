@@ -27,6 +27,14 @@ jobs:
       - name: Validate Website SEO
         run: python3 website/tests/test_seo.py
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Test device detection and release asset selection
+        run: node --test website/tests/downloads.test.mjs
+
       - name: Prepare Public Website
         env:
           SITE_ARTIFACT: ${{ runner.temp }}/robo-market-website

@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { detectDevice, detectArchitecture, desktopAssets, preferredDownload } from "../assets/downloads.mjs";
+
+function release(names) {
+  return { tag_name: "v1.15.0", assets: names.map(name => ({ name, browser_download_url: `https://github.com/AtaCanYmc/robo-market-search/releases/download/v1.15.0/${name}` })) };
+}
+const names = ["RoboMarketSearch_1.15.0_aarch64.dmg", "RoboMarketSearch_1.15.0_x64.dmg", "RoboMarketSearch_1.15.0_x64-setup.exe", "RoboMarketSearch_1.15.0_x64_en-US.msi", "robo-market-search_1.15.0_amd64.AppImage", "robo-market-search_1.15.0_amd64.deb", "RoboMarketSearch-1.15.0-1.x86_64.rpm"];
+
+test("desktop OS detection works without treating mobile or ChromeOS as desktop", () => {
+  assert.deepEqual(detectDevice({ platform: "Win32", userAgent: "Windows NT 10.0; Win64; x64" }), { platform: "windows", arch: "x64" });
+  assert.deepEqual(detectDevice({ platform: "Linux x86_64", userAgent: "X11; Linux x86_64" }), { platform: "linux", arch: "x64" });
+  assert.deepEqual(detectDevice({ platform: "MacIntel", userAgent: "Intel Mac OS X" }), { platform: "macos", arch: null });
+  for (const userAgent of ["Android Linux aarch64", "iPhone Mac OS X", "CrOS x86_64"]) assert.equal(detectDevice({ userAgent }).platform, null);
+  assert.equal(detectDevice({ platform: "MacIntel", maxTouchPoints: 5 }).platform, null);
+});
+
+test("architecture hints handle Windows ARM, x64 and 32 bit without guessing", () => {
+  assert.equal(detectArchitecture({ architecture: "arm", bitness: "64" }), "arm64");
+  assert.equal(detectArchitecture({ architecture: "x86", bitness: "64" }), "x64");
+  assert.equal(detectArchitecture({ architecture: "x86", bitness: "32" }), "x86");
+  assert.equal(detectArchitecture({ architecture: "", bitness: "" }), null);
+});
+
+test("only desktop installers count; current CLI assets and updater files are excluded", () => {
+  assert.equal(desktopAssets(release(names)).length, 7);
+  assert.deepEqual(desktopAssets(release(["robo-search-windows-x64.exe", "robo-search-macos-arm64", "RoboMarketSearch.app.tar.gz", "RoboMarketSearch_1.15.0_x64-setup.exe.sig"])), []);
+});
+
+test("download URLs must point at the same repository, tag and asset name", () => {
+  const valid = release([names[0]]);
+  for (const url of ["javascript:alert(1)", "https://evil.example/app.dmg", valid.assets[0].browser_download_url.replace("v1.15.0", "v1.14.0"), valid.assets[0].browser_download_url + ".different"]) {
+    assert.deepEqual(desktopAssets({ ...valid, assets: [{ ...valid.assets[0], browser_download_url: url }] }), []);
+  }
+  assert.throws(() => desktopAssets({ ...valid, prerelease: true }));
+  assert.throws(() => desktopAssets({ ...valid, draft: true }));
+  assert.throws(() => desktopAssets({ assets: [] }));
+});
+
+test("compatible architecture and portable installer are preferred", () => {
+  const assets = desktopAssets(release(names));
+  assert.equal(preferredDownload(assets, { platform: "windows", arch: "x64" }).format, "exe");
+  assert.equal(preferredDownload(assets, { platform: "linux", arch: "x64" }).format, "appimage");
+  assert.equal(preferredDownload(assets, { platform: "macos", arch: "arm64" }).name, names[0]);
+  assert.equal(preferredDownload(assets, { platform: "windows", arch: "arm64" }), null);
+  assert.equal(preferredDownload(assets, { platform: "macos", arch: null }), null);
+  assert.equal(preferredDownload(assets, { platform: null, arch: null }), null);
+  assert.equal(preferredDownload(desktopAssets(release([names[5]])), { platform: "linux", arch: "x64" }), null);
+});
+
+test("universal Mac packages work without architecture data", () => {
+  const assets = desktopAssets(release([...names, "RoboMarketSearch_1.15.0_universal.dmg"]));
+  assert.equal(preferredDownload(assets, { platform: "macos", arch: null }).arch, "universal");
+});
