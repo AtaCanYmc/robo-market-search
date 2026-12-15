@@ -224,6 +224,69 @@ class UnifiedSearchClient:
         self.events.emit_result(query, results)
         return results
 
+    def search_multiple(
+        self,
+        queries: List[str],
+        limit_per_store: int = 10,
+        *,
+        use_cache: bool = True,
+        filters: Optional[SearchFilters] = None,
+        max_workers: int = 4,
+    ) -> Dict[str, List[Product]]:
+        """Search multiple queries concurrently with deduplication and deterministic key order."""
+        if not queries:
+            return {}
+        unique_queries = list(dict.fromkeys(queries))
+        worker_count = max(1, min(max_workers, len(unique_queries)))
+        results_by_query: Dict[str, List[Product]] = {}
+
+        def _run_one(query: str) -> List[Product]:
+            try:
+                return self.search(query, limit_per_store=limit_per_store, use_cache=use_cache, filters=filters)
+            except Exception as exc:
+                logger.error("Query %r failed during search_multiple: %s", query, exc)
+                return []
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=worker_count) as executor:
+            futures = {executor.submit(_run_one, q): q for q in unique_queries}
+            for future, q in futures.items():
+                results_by_query[q] = future.result()
+
+        return {q: results_by_query[q] for q in queries}
+
+    async def search_many_async(
+        self,
+        queries: List[str],
+        limit_per_store: int = 10,
+        *,
+        use_cache: bool = True,
+        filters: Optional[SearchFilters] = None,
+        concurrency: int = 4,
+        timeout: Optional[float] = None,
+    ) -> Dict[str, List[Product]]:
+        """Search multiple queries asynchronously with bounded concurrency and optional per-query timeout."""
+        if not queries:
+            return {}
+        unique_queries = list(dict.fromkeys(queries))
+        semaphore = asyncio.Semaphore(max(1, concurrency))
+
+        async def _run_one(query: str) -> tuple[str, List[Product]]:
+            async with semaphore:
+                coro = self.search_async(query, limit_per_store=limit_per_store, use_cache=use_cache, filters=filters)
+                try:
+                    products = await asyncio.wait_for(coro, timeout=timeout) if timeout is not None else await coro
+                    return query, products
+                except asyncio.TimeoutError:
+                    logger.warning("Async search timed out for query=%r after %ss", query, timeout)
+                    return query, []
+                except Exception as exc:
+                    logger.error("Async search failed for query=%r: %s", query, exc)
+                    return query, []
+
+        pairs = await asyncio.gather(*(_run_one(q) for q in unique_queries))
+        results_by_query = dict(pairs)
+        return {q: results_by_query[q] for q in queries}
+
     def cart_search(
         self,
         queries: List[str],

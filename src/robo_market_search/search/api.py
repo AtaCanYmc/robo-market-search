@@ -27,23 +27,27 @@ def search(query: str, limit: int = 10, use_cache: bool = True) -> List[Product]
     return client.search(query, limit_per_store=limit)
 
 
-def search_multiple(queries: List[str], limit: int = 10, use_cache: bool = True) -> Dict[str, List[Product]]:
+def search_multiple(
+    queries: List[str],
+    limit: int = 10,
+    use_cache: bool = True,
+    *,
+    max_workers: int = 4,
+) -> Dict[str, List[Product]]:
     """
-    Search for multiple queries concurrently.
+    Search for multiple queries concurrently using a bounded worker pool.
 
     Args:
         queries: List of search queries
         limit: Max results per store for each query
         use_cache: Enable SQLite search cache
+        max_workers: Maximum number of queries executed in parallel
 
     Returns:
         Dictionary mapping query to list of matching Products.
     """
     client = UnifiedSearchClient(use_cache=use_cache)
-    results: Dict[str, List[Product]] = {}
-    for q in queries:
-        results[q] = client.search(q, limit_per_store=limit)
-    return results
+    return client.search_multiple(queries, limit_per_store=limit, use_cache=use_cache, max_workers=max_workers)
 
 
 def search_provider(provider: str, query: str, limit: int = 10) -> List[Product]:
@@ -51,7 +55,7 @@ def search_provider(provider: str, query: str, limit: int = 10) -> List[Product]
     Search a specific store provider by name.
 
     Args:
-        provider: Store name ('robolink', 'robotistan', 'robo90', 'direncnet')
+        provider: Store name ('robolink', 'robotistan', 'robo90', 'direncnet', 'ozdisan', 'motorobit')
         query: Search term
         limit: Max results
 

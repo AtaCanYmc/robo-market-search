@@ -245,3 +245,64 @@ def test_direncnet_html_dom_fallback(monkeypatch):
     assert p.stock_confirmed is False
     assert p.url == "https://www.direnc.net/esp32-s3-board"
     assert p.image_url == "https://www.direnc.net/esp32s3.jpg"
+
+
+def test_unified_search_multiple_runs_in_parallel_deduplicates_and_preserves_order(monkeypatch):
+    from threading import Barrier
+
+    from robo_market_search.shared.models import Product
+    from robo_market_search.unified.client import UnifiedSearchClient
+
+    client = UnifiedSearchClient(use_cache=False)
+    barrier = Barrier(2, timeout=2.0)
+    calls = []
+
+    def fake_search(query, limit_per_store=10, **kwargs):
+        calls.append(query)
+        barrier.wait()
+        return [Product(name=query, price=10.0, currency="TL", url=f"https://example.com/{query}", store="Robolink")]
+
+    monkeypatch.setattr(client, "search", fake_search)
+    results = client.search_multiple(["ESP32", "DHT22", "ESP32"], limit_per_store=3, max_workers=2)
+    assert list(results.keys()) == ["ESP32", "DHT22"]
+    assert len(calls) == 2
+    assert results["ESP32"][0].name == "ESP32"
+    assert results["DHT22"][0].name == "DHT22"
+
+
+def test_unified_search_many_async_concurrency_and_timeout_isolation(monkeypatch):
+    import asyncio
+
+    from robo_market_search.shared.models import Product
+    from robo_market_search.unified.client import UnifiedSearchClient
+
+    client = UnifiedSearchClient(use_cache=False)
+
+    async def fake_search_async(query, limit_per_store=10, **kwargs):
+        if query == "SLOW":
+            await asyncio.sleep(1.0)
+        return [Product(name=query, price=10.0, currency="TL", url=f"https://example.com/{query}", store="Robolink")]
+
+    monkeypatch.setattr(client, "search_async", fake_search_async)
+    results = asyncio.run(client.search_many_async(["FAST", "SLOW", "FAST"], concurrency=2, timeout=0.05))
+    assert list(results.keys()) == ["FAST", "SLOW"]
+    assert len(results["FAST"]) == 1
+    assert results["SLOW"] == []
+
+
+def test_functional_search_multiple_delegates_to_parallel_client(monkeypatch):
+    from robo_market_search.search.api import search_multiple
+    from robo_market_search.shared.models import Product
+    from robo_market_search.unified.client import UnifiedSearchClient
+
+    seen = {}
+
+    def fake_search_multiple(self, queries, limit_per_store=10, **kwargs):
+        seen["queries"] = queries
+        seen["max_workers"] = kwargs.get("max_workers")
+        return {q: [Product(q, 5.0, "TL", f"https://example.com/{q}", "Robo90")] for q in queries}
+
+    monkeypatch.setattr(UnifiedSearchClient, "search_multiple", fake_search_multiple)
+    out = search_multiple(["A", "B"], limit=2, use_cache=False, max_workers=3)
+    assert seen == {"queries": ["A", "B"], "max_workers": 3}
+    assert set(out.keys()) == {"A", "B"}
