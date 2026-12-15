@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 
 from robo_market_api.app.models.watchlist import (
     CanonicalOffer,
@@ -16,6 +16,7 @@ from robo_market_api.app.models.watchlist import (
     WatchTarget,
 )
 from robo_market_api.app.services.watchlist import Watchlist
+from robo_market_service.forecasting import OfferForecast, PricePoint, forecast_offer_procurement
 
 
 def private_response(response: Response) -> None:
@@ -70,6 +71,20 @@ def list_offer_observations(offer_id: int, key: WatchKey, watchlist: Storage) ->
     if observations is None:
         raise HTTPException(404, "Tracked offer not found")
     return observations
+
+
+@router.get("/offers/{offer_id}/forecast", response_model=OfferForecast)
+def forecast_tracked_offer(
+    offer_id: int,
+    key: WatchKey,
+    watchlist: Storage,
+    horizon_days: int = Query(default=30, ge=1, le=180),
+) -> OfferForecast:
+    observations = watchlist.observations(key.hex, offer_id, limit=500)
+    if observations is None:
+        raise HTTPException(404, "Tracked offer not found")
+    points = [PricePoint(obs.observed_at, obs.price, obs.in_stock) for obs in observations]
+    return forecast_offer_procurement(str(offer_id), points, horizon_days=horizon_days)
 
 
 @router.post("/offers/{offer_id}/observations", status_code=201)

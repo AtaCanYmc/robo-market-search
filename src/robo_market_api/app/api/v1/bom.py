@@ -14,6 +14,7 @@ from robo_market_search.shared.models import ShippingInfo
 from robo_market_search.unified.client import shipping_defaults as get_shipping_defaults
 from robo_market_service.analytics import ProcurementReport, build_procurement_report
 from robo_market_service.bom_diff import BomDiffReport, BomLine, diff_bom_revisions
+from robo_market_service.forecasting import OfferForecast, PricePoint, forecast_offer_procurement
 
 router = APIRouter(tags=["BOM & Analytics"])
 
@@ -88,3 +89,25 @@ async def procurement_analytics(
     except MissingExchangeRateError:
         raise HTTPException(status_code=422, detail="The supplied exchange-rate snapshot is missing an offer currency")
     return build_procurement_report(result)
+
+
+class PricePointInput(BaseModel):
+    observed_at: int = Field(gt=0, strict=True)
+    price: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    in_stock: Optional[bool] = None
+
+
+class ForecastRequest(BaseModel):
+    offer_id: str = Field(min_length=1, max_length=120)
+    horizon_days: int = Field(default=30, ge=1, le=180, strict=True)
+    observations: list[PricePointInput] = Field(default_factory=list, max_length=500)
+
+
+@router.post(
+    "/analytics/forecast",
+    response_model=OfferForecast,
+    summary="Forecast price trend and stockout probability from historical observations",
+)
+def procurement_forecast(payload: ForecastRequest) -> OfferForecast:
+    points = [PricePoint(o.observed_at, o.price, o.in_stock) for o in payload.observations]
+    return forecast_offer_procurement(payload.offer_id, points, horizon_days=payload.horizon_days)
