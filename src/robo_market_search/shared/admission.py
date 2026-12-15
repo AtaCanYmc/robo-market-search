@@ -97,13 +97,13 @@ class RedisProviderAdmission:
     def acquire(self, store: str) -> Iterator[None]:
         key = self._key(store)
         token = f"{os.getpid()}:{uuid4().hex}"
-        deadline = self._clock() + self.acquire_timeout
+        deadline = time.monotonic() + self.acquire_timeout
         acquired = False
         while True:
             if self._try_acquire(key, token):
                 acquired = True
                 break
-            if self._clock() >= deadline:
+            if time.monotonic() >= deadline:
                 raise TimeoutError(f"Timed out waiting for distributed admission slot for {store}")
             time.sleep(self.poll_interval)
         try:
