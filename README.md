@@ -52,6 +52,14 @@ Bu kayıt çevrimdışı sürüm ve yardım komutlarını gösterir. Canlı aram
 
 ## Hızlı başlangıç: Docker
 
+Depoyu klonlamadan GHCR imajıyla doğrudan çalıştırabilirsiniz:
+
+```bash
+docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
+```
+
+Veya kaynaktan Docker Compose ile:
+
 ```bash
 git clone https://github.com/AtaCanYmc/robo-market-search.git
 cd robo-market-search

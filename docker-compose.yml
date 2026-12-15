@@ -2,6 +2,7 @@ version: '3.8'
 
 services:
   api:
+    image: ghcr.io/atacanymc/robo-market-search:latest
     build:
       context: .
       dockerfile: Dockerfile
