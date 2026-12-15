@@ -35,7 +35,7 @@ fs.mkdirSync(output, { recursive: true });
     });
     const errors = [];
     const failures = [];
-    await page.route("https://api.github.com/repos/AtaCanYmc/robo-market-search/releases/latest", route => route.fulfill({ json: { tag_name: "fixture", assets: [] } }));
+    await page.route("https://api.github.com/repos/AtaCanYmc/robo-market-search/releases/latest", route => route.fulfill({ json: { tag_name: "v0.0.0", assets: [] } }));
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("response", (response) => {
       if (response.status() >= 400) failures.push(response.url());
@@ -106,14 +106,16 @@ fs.mkdirSync(output, { recursive: true });
         screen === "cli" ? /Arşiv kaydı/ : /örnek/i
       );
     }
-    await page.route("**/agent_cart.png", (route) => route.abort());
+    await page.route("**/agent_cart.png*", (route) => route.abort());
     await page.locator('[data-screen="cart"]').click();
+    // Force a new request even when the earlier showcase test decoded this image.
+    await page.locator("#product-image").evaluate(image => { image.src = "assets/agent_cart.png?fixture-failure=1"; });
     await page.waitForFunction(() =>
       document
         .getElementById("image-status")
         .textContent.includes("yüklenemedi")
     );
-    await page.unroute("**/agent_cart.png");
+    await page.unroute("**/agent_cart.png*");
     await page.locator('[data-screen="cart"]').click();
     await page.locator("#product-image").evaluate((image) => image.decode());
     await page.waitForFunction(

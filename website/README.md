@@ -1,6 +1,6 @@
 # Tanıtım sitesi
 
-`website/`, `.github/workflows/pages.yml` tarafından SEO doğrulaması sonrası GitHub Pages'e yüklenen statik sitedir. Yayın paketinden testler ve iç Markdown belgeleri çıkarılır. `app/frontend` içindeki React/Tauri uygulamasından ayrıdır. Frontend build, CDN, harici font veya bir API gerektirmez.
+`website/`, `.github/workflows/pages.yml` tarafından SEO doğrulaması sonrası GitHub Pages'e yüklenen statik sitedir. Yayın paketinden testler ve iç Markdown belgeleri çıkarılır. `app/frontend` içindeki React/Tauri uygulamasından ayrıdır. Frontend build, CDN veya harici font gerektirmez. İçerik ve demolar yereldir; cihazınıza uygun masaüstü yükleyicilerini listelemek için isteğe bağlı GitHub Releases API isteği yapılır.
 
 ## Önizleme
 
@@ -48,3 +48,16 @@ Yayın adresi `https://atacanymc.com.tr/robo-market-search/` olarak GitHub Pages
 ```
 
 Bu testin ek bağımlılığı yoktur ve Pages yayınından önce CI'da çalışır. Testler URL/şema/görsel tutarlılığını denetler; sıralama veya indekslenme garantisi vermez. Alan adı kökündeki robots.txt kapsamı ve Search Console adımları: [SEO kaydı](../docs/website-seo.md).
+
+## Cihaza uygun indirme
+
+`assets/downloads.mjs` işletim sistemini tarayıcıdan, mevcutsa işlemci mimarisini Client Hints üzerinden yerel olarak belirler. Bu bilgiler saklanmaz veya bir analiz servisine gönderilmez. Son kararlı `vX.Y.Z` uygulama release’inin gerçek desktop asset’leri gösterilir; ayrı SDK release’leri, CLI dosyaları ve updater arşivleri dışarıda bırakılır.
+
+Mimari biliniyorsa uyumlu DMG, Windows EXE/MSI veya Linux AppImage doğrudan açılır. Safari Apple Silicon cihazlarda da Intel bildirebildiği için Mac mimarisi tahmin edilmez; kullanıcı paketini seçer. İşletim sistemi her zaman elle değiştirilebilir. Paket yoksa GitHub sürümleri bağlantısı; API hatasında aynı bağlantı ve tekrar deneme sunulur. JS kapalıyken GitHub bağlantısı çalışır.
+
+```sh
+node --test website/tests/downloads.test.mjs
+PLAYWRIGHT_MODULE=/tmp/robo-website-tests/node_modules/playwright node website/tests/downloads-browser.cjs
+```
+
+Tarayıcı testi Windows, iki Mac mimari durumu, Linux hata/tekrar deneme, yalnızca CLI içeren release, iPad, klavye ve sistem değiştirmeyi fixture yanıtlarıyla doğrular; gerçek yükleyici indirmez. [Teslim kontrolü](../docs/website-download-delivery.md).

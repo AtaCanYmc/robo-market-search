@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { detectDevice, detectArchitecture, desktopAssets, preferredDownload } from "../assets/downloads.mjs";
+import { detectDevice, detectArchitecture, desktopAssets, preferredDownload, selectStableApplication } from "../assets/downloads.mjs";
+
+test("stable application selection excludes SDK, draft and prerelease releases", () => {
+  const app = { tag_name: "v1.15.0", published_at: "2026-12-15" };
+  assert.equal(selectStableApplication([{ tag_name: "sdk-ts-v1.0.0" }, { ...app, draft: true }, { ...app, prerelease: true }, { tag_name: "v1.14.0", published_at: "2026-12-14" }, app]), app);
+  assert.equal(selectStableApplication([]), null);
+});
 
 function release(names) {
   return { tag_name: "v1.15.0", assets: names.map(name => ({ name, browser_download_url: `https://github.com/AtaCanYmc/robo-market-search/releases/download/v1.15.0/${name}` })) };

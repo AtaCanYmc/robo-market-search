@@ -3,6 +3,11 @@ export const releaseAPI = "https://api.github.com/repos/AtaCanYmc/robo-market-se
 const labels = { macos: "macOS", windows: "Windows", linux: "Linux" };
 const architectureLabels = { arm64: "ARM64 / Apple Silicon", x64: "x64 / Intel–AMD", x86: "32 bit", universal: "Universal" };
 
+export function selectStableApplication(releases) {
+  return releases.filter(release => release && !release.draft && !release.prerelease && /^v\d+\.\d+\.\d+$/.test(release.tag_name))
+    .sort((a, b) => (b.published_at || "").localeCompare(a.published_at || ""))[0] || null;
+}
+
 export function detectDevice(info = {}) {
   const ua = info.userAgent ?? "";
   const platform = info.userAgentData?.platform || info.platform || ua;
@@ -116,7 +121,20 @@ export async function initializeDownloads(doc, info, fetcher = globalThis.fetch)
     try {
       const response = await fetcher(releaseAPI, { signal: current.signal, credentials: "omit", referrerPolicy: "no-referrer", headers: { Accept: "application/vnd.github+json" } });
       if (!response.ok) throw new Error("Release unavailable");
-      const release = await response.json();
+      let release = await response.json();
+      if (!selectStableApplication([release])) {
+        // The independently versioned TypeScript SDK can be GitHub's global latest.
+        let page = 1;
+        release = null;
+        while (!release) {
+          const list = await fetcher(`${releaseAPI.replace(/\/latest$/, "")}?per_page=100&page=${page++}`, { signal: current.signal, credentials: "omit", referrerPolicy: "no-referrer", headers: { Accept: "application/vnd.github+json" } });
+          if (!list.ok) throw new Error("Release list unavailable");
+          const releases = await list.json();
+          if (!Array.isArray(releases) || !releases.length) throw new Error("No stable application release");
+          release = selectStableApplication(releases);
+          if (!release && releases.length < 100) throw new Error("No stable application release");
+        }
+      }
       const found = desktopAssets(release);
       if (controller !== current) return;
       assets = found;

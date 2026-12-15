@@ -32,7 +32,7 @@ npm run build
 | --- | --- |
 | [Release Please](../.github/workflows/release-please.yml) | `main` güncellemelerinde hem ana paketin (`v*`) hem de `sdks/typescript` paketinin (`sdk-ts-v*`) sürüm PR'ını yönetir. Yeni Release oluşunca aynı etiketten PyPI, npm (`@robo-market-search/sdk`), GHCR Docker imajı, CLI dosyaları ve Tauri yükleyicileri paralel hazırlanır. |
 | [Docker / GHCR yayını](../.github/workflows/docker-publish.yml) | Release Please (`workflow_call`), manuel GitHub Release (`published`) veya Actions sekmesinden elle (`workflow_dispatch`) çalışır; `linux/amd64` ve `linux/arm64` imajlarını `ghcr.io/atacanymc/robo-market-search` adresine semver + `:latest` etiketleriyle yayımlar. |
-| [CLI](../.github/workflows/binary-release.yml) ve [Tauri](../.github/workflows/desktop-release.yml) | Release Please doğrudan çağırır. Elle yayımlanan GitHub Release için `published` olayı da çalışır. Eksik dosyalar için Actions sekmesinden mevcut Release etiketini girerek ilgili akışı yeniden başlatın. |
+| [CLI](../.github/workflows/binary-release.yml) ve [Tauri](../.github/workflows/desktop-release.yml) | Release Please doğrudan çağırır. Elle yayımlanan GitHub Release için `published` olayı da çalışır. Tauri manuel çalıştırıldığında `tag` varsayılanı `latest` olur; boş bırakmak da son kararlı uygulama release’ini seçer. Belirli bir mevcut `vX.Y.Z` etiketi girilerek eski bir release yeniden paketlenebilir. CLI akışında mevcut release etiketi girilir. |
 | [PyPI elle yayın](../.github/workflows/publish.yml) | Kurtarma veya TestPyPI doğrulaması için Actions sekmesinden hedef ortamı ve derlenecek referansı seçin. Üretim kurtarmasında sürüm etiketini seçin. |
 | [TypeScript SDK npm yayını](../.github/workflows/publish-typescript-sdk.yml) | `sdk-ts-v*` etiketlerinde veya elle (`workflow_dispatch`, `dry_run` destekli) çalışır; şema, test ve tarball doğrulaması sonrasında `@robo-market-search/sdk` paketini `npm` ortamından OIDC Trusted Publishing ile yayımlar. |
 | [Pages](../.github/workflows/pages.yml) ve [Hugging Face](../.github/workflows/hf-spaces.yml) | Site ve demo dağıtımları kendi tetikleyicileriyle yürür. |
@@ -66,3 +66,11 @@ flowchart TD
 
 [Bağımsız HTML diyagramı](diagrams/ci.html)
 <!-- explanatory-diagram:end -->
+
+### Masaüstü release hedefi
+
+Tauri akışı `release: published`, Release Please reusable çağrısı ve manuel `workflow_dispatch` ile çalışır. `GITHUB_TOKEN` ile oluşturulan release olayının yeni akış tetiklememesi nedeniyle Release Please doğrudan çağrısı korunur. `sdk-ts-*` SDK release’leri masaüstü build başlatmaz; global GitHub latest SDK ise manuel seçim son yayımlanan kararlı uygulama release’ine döner.
+
+`scripts/resolve-desktop-release.mjs` mevcut yayımlanmış release’i bir kez çözer. Üç platform aynı tag’den checkout yapar ve Tauri action’a aynı `releaseId` verilir: yükleyiciler her zaman o release’in Assets alanına eklenir. Yeni veya taslak release oluşturulmaz, workflow artifact yüklemesi kapalıdır. Açıkça seçilen yayımlanmış prerelease desteklenir; varsayılan seçim prerelease içermez. Release bulunamazsa build başlamadan hata verilir. Release/platform bazında eşzamanlı upload engellenir.
+
+Manuel yeniden build, seçilen etiketin kaynaklarını kullanır. Eski etiketteki bozuk bağımlılıkları ana dalda düzeltmek etiketi değiştirmez; böyle bir durumda düzeltmeyi içeren yeni release gerekir. Resolver testleri frontend CI içinde `node --test tests/desktop-release.test.mjs` komutunun repo köküne göre karşılığıyla çalışır.

@@ -17,3 +17,5 @@ Kullanıcı brief'i: içerik, UI ve UX iyileştirmesi; Awwwards esintili premium
 Açık tema bilinçli seçimdir: metin ve kurulum ağırlıklı tanıtım sitesinin okunabilirliğini destekler. Tema seçici eklenmemiştir. İçerik Türkçedir; eksik bir dil seçici yerine tamamlanmış tek dil sunulur.
 
 Plugin bölümü kurulumdan sonra gelir: önce hazır ürünü kullanma, sonra mağaza ekleme. Açıklama listesi paket türlerini ayırır; yanındaki gerçek komutlar çevrimdışı örneği çalıştırır. Ayrı kartlar veya yeni görsel varlık yerine mevcut kâğıt/mürekkep dili ve kod paneli kullanılır. Native paketleme ve açık etkinleştirme ayrıntıları açılır metinde tutulur; böylece ilk okuma kısa, teknik sınırlar erişilebilirdir.
+
+İndirme alanı mevcut kurulum bölümünde kalır. Tek ana eylem cihazın sistemine göre adlandırılır; native etiketli select ve düz bağlantı listesi farklı mimarileri karşılaştırmaya yarar. Aynı kâğıt/mürekkep paleti, 44 px kontroller ve görünür odak korunur; yeni kart, görsel, renk veya hareket eklenmez.

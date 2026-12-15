@@ -23,7 +23,8 @@ const release = { tag_name: "v1.15.0", assets: names.map(name => ({ name, browse
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
       let mode = config.mode || "ready";
-      await page.route(api, route => mode === "error" ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: mode === "cli" ? { tag_name: "v1.15.0", assets: [{ name: "robo-search-windows-x64.exe", browser_download_url: `${root}/releases/download/v1.15.0/robo-search-windows-x64.exe` }] } : release }));
+      await page.route(api, route => mode === "error" ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: mode === "sdk" ? { tag_name: "sdk-ts-v0.2.0", assets: [] } : mode === "cli" ? { tag_name: "v1.15.0", assets: [{ name: "robo-search-windows-x64.exe", browser_download_url: `${root}/releases/download/v1.15.0/robo-search-windows-x64.exe` }] } : release }));
+      await page.route("**/robo-market-search/releases?*", route => route.fulfill({ json: [{ tag_name: "sdk-ts-v0.2.0", assets: [] }, release] }));
       await page.goto(base);
       await page.waitForFunction(() => /v1\.15\.0|alınamadı/.test(document.getElementById("download-status").textContent));
       await check(page, value => { mode = value; });
@@ -49,6 +50,11 @@ const release = { tag_name: "v1.15.0", assets: names.map(name => ({ name, browse
       await page.waitForFunction(() => document.getElementById("desktop-download").href.endsWith("aarch64.dmg"));
       assert.match(await page.locator("#download-status").textContent(), /Apple Silicon/);
     });
+    await scenario({ platform: "Win32", hintPlatform: "Windows", userAgent: "Win64 x64", mode: "sdk" }, async page => {
+      assert.equal(await page.locator("#desktop-download").getAttribute("href"), release.assets[2].browser_download_url);
+      assert.match(await page.locator("#download-status").textContent(), /v1.15.0/);
+      await page.locator("#downloads").screenshot({ path: "/tmp/robo-downloads-desktop.png" });
+    });
     await scenario({ platform: "MacIntel", hintPlatform: "macOS", userAgent: "Intel Mac OS X" }, async page => {
       assert.equal(await page.locator("#desktop-download").getAttribute("href"), "#download-options");
       await page.locator("#desktop-download").click();
@@ -72,6 +78,7 @@ const release = { tag_name: "v1.15.0", assets: names.map(name => ({ name, browse
       assert.equal(await page.locator("#download-platform").inputValue(), "all");
       assert.equal(await page.locator("#download-options a").count(), 5);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await page.locator("#downloads").screenshot({ path: "/tmp/robo-downloads-mobile.png" });
     });
     console.log("PASS: Windows/Mac/Linux, ARM/unknown architecture, keyboard download, manual OS choice, API retry, CLI-only release and iPad fallback");
   } finally { await browser.close(); }
