@@ -11,6 +11,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.16.0](https://github.com/AtaCanYmc/robo-market-search/compare/v1.15.0...v1.16.0) (2026-12-15)
+
+
+### ✨ Features
+
+* **agent:** add Linux secret-tool backend, CLI log redaction, and clean stale plaintext docs ([da593fc](https://github.com/AtaCanYmc/robo-market-search/commit/da593fc5185256e7af26cbff84b47582d5efa945))
+* **agent:** store CLI API keys in OS credential store with legacy migration ([04c555b](https://github.com/AtaCanYmc/robo-market-search/commit/04c555b3ed54ccaa957cd80e912d9a0d490075a1))
+* **alternatives:** add extensible datasheet-backed ComponentCatalog and expand built-in IC families ([0964cac](https://github.com/AtaCanYmc/robo-market-search/commit/0964cac1af7cf961e70442d7a7b8f9dff1ff3631))
+* **api:** add API usage metering and per-workspace quota enforcement ([4f8f828](https://github.com/AtaCanYmc/robo-market-search/commit/4f8f828adab39d8df366091c86cfeed0304f4cea))
+* **api:** add multi-user workspace and API key authentication ([6f1f6cb](https://github.com/AtaCanYmc/robo-market-search/commit/6f1f6cb5531571840451f6c159e25522493a25d9))
+* **api:** add workspace BOM/inventory sync, backup/restore, and optional PostgreSQL backend ([a09e009](https://github.com/AtaCanYmc/robo-market-search/commit/a09e009aaa7ea3cd2877f1612e8944144f051049))
+* **api:** expose canonical Offer and PriceObservation contract endpoints ([bc247d4](https://github.com/AtaCanYmc/robo-market-search/commit/bc247d4501b478352ecc3c0a727515de79932b07))
+* **api:** refactor API service to use SDK client and enhance watchlist functionality ([7c14713](https://github.com/AtaCanYmc/robo-market-search/commit/7c147137f39ceb7f5952c93670589d4fd78431a3))
+* **cart:** surface exchange-rate provenance and solver scope metadata ([752da64](https://github.com/AtaCanYmc/robo-market-search/commit/752da645b87280268667c663de8fbb2a8c0ccc2a))
+* **concurrency:** add Redis-backed distributed provider admission control ([2d7360f](https://github.com/AtaCanYmc/robo-market-search/commit/2d7360fad5eea3fb267a914e922ff423a33400d0))
+* **docker:** enhance installation instructions and GHCR integration for API deployment ([fd639ed](https://github.com/AtaCanYmc/robo-market-search/commit/fd639edd1641e9058c41bdf8137cd0fb32e14d88))
+* **downloads:** enhance download options UI with explicit labels and actions ([8d036ae](https://github.com/AtaCanYmc/robo-market-search/commit/8d036ae5e80c474b9f066a76c032f9093e09162b))
+* **downloads:** implement device detection and dynamic release asset selection ([99fc3dc](https://github.com/AtaCanYmc/robo-market-search/commit/99fc3dc00c3bfb152fb052f84f774992f4e157e9))
+* **downloads:** implement stable application selection and enhance release fetching logic ([245370f](https://github.com/AtaCanYmc/robo-market-search/commit/245370f8e6c3a5ef33359c0d0b9d6357382e1888))
+* **frontend:** integrate supplier reliability, error counts, and P0-P2 API client methods ([63fcdc2](https://github.com/AtaCanYmc/robo-market-search/commit/63fcdc22c9eb00108492c0a87814482b79e8a7a5))
+* **health:** persist provider health metrics in SQLite/Redis with per-error counters ([de14e88](https://github.com/AtaCanYmc/robo-market-search/commit/de14e884b3ed878d35be4d5fea4bf2fac5c0b7d4))
+* **matching:** add Component Matching Engine with confidence and evidence ([992088d](https://github.com/AtaCanYmc/robo-market-search/commit/992088d1c0fbaa8c508ded3cc12458bb2e41c0e8))
+* **release:** add desktop release resolution logic and tests ([183d3e2](https://github.com/AtaCanYmc/robo-market-search/commit/183d3e282ad0b8e03500ce4fa03644a1cfa93146))
+* **release:** enhance desktop release workflow to upload assets with improved error handling and version tagging ([280a121](https://github.com/AtaCanYmc/robo-market-search/commit/280a1212763319ed722a5df4d513a6ab04f104e6))
+* **release:** update desktop release workflow and configuration for improved version syncing ([bc902a9](https://github.com/AtaCanYmc/robo-market-search/commit/bc902a915e63236569deedb85f3034a9a5b94413))
+* **sdk:** bump package versions and enhance version consistency checks ([3d0048e](https://github.com/AtaCanYmc/robo-market-search/commit/3d0048ed58e3a384d1c85334a246f2704f9f153f))
+* **search:** parallelize core search_multiple and add search_many_async ([fdd83c7](https://github.com/AtaCanYmc/robo-market-search/commit/fdd83c788fd84c7f914375c60f18f552b9cbe859))
+* **service,api:** add BOM Version Diff service and REST endpoint ([b821188](https://github.com/AtaCanYmc/robo-market-search/commit/b821188dfc14601920f9794ad563ce2f5586aeae))
+* **service,api:** add Procurement Analytics report service and REST endpoint ([ea9620e](https://github.com/AtaCanYmc/robo-market-search/commit/ea9620eb9148c748eaf47c2b8d4d8f447df4b143))
+* **service,api:** add Procurement Forecasting service and REST endpoints ([08fc2fe](https://github.com/AtaCanYmc/robo-market-search/commit/08fc2fe7af1c9e0eb493d004493a61e396a2d92e))
+* **service,api:** add Supplier Reliability Score from persistent provider health ([aeb478f](https://github.com/AtaCanYmc/robo-market-search/commit/aeb478f5519f8f34477d1a190a7c9e6ef9d3e8fb))
+* **service,api:** add Universal Component Search parser and price anomaly detection ([e37ecfc](https://github.com/AtaCanYmc/robo-market-search/commit/e37ecfcba6d29b9482e9b98ec789314ee8131834))
+* **service,api:** add zero-dependency Excel (.xlsx) BOM import and export ([e6f5952](https://github.com/AtaCanYmc/robo-market-search/commit/e6f59527a4473eccd6bbe836e00f2ac94f14beaf))
+* **service,api:** connect datasheet extraction to Component Matching Engine ([380db7c](https://github.com/AtaCanYmc/robo-market-search/commit/380db7c52a8e4c1e9c9edd55d95bdf7613e3b1d1))
+* **service:** parallelize multi-query execution in SearchService.search_concurrent ([5116dae](https://github.com/AtaCanYmc/robo-market-search/commit/5116dae86fe821f2b630e4b77f2156cbeafe44f9))
+
+
+### 🐛 Bug Fixes
+
+* **concurrency:** use monotonic clock for Redis admission acquire deadline ([4d08cfa](https://github.com/AtaCanYmc/robo-market-search/commit/4d08cfa0a241c53ff316278a25a8ecfc9b6fdc5d))
+
+
+### 📚 Documentation
+
+* document GHCR container publishing, .env.example, and CLI credential store ([c83e1d5](https://github.com/AtaCanYmc/robo-market-search/commit/c83e1d59260bc848df40e15b978a30dc22fc08d6))
+* **readme:** document OS credential store, persistent health, and shared observation contract ([ff91c79](https://github.com/AtaCanYmc/robo-market-search/commit/ff91c7936aff9f22f6f002dd23370f4f821fefeb))
+* **roadmap:** add P4 platform hardening, matching engine, and cross-repo milestones ([88f5617](https://github.com/AtaCanYmc/robo-market-search/commit/88f5617f0a1d62d4e33d39c813f2adec00b29438))
+* **roadmap:** add P5 core parallelism, packaging hygiene, and product UX milestones ([6fade3c](https://github.com/AtaCanYmc/robo-market-search/commit/6fade3c5739cca73372bdf3622ee13d7413e3482))
+* sync OpenAPI schema, TypeScript SDK types, and complete P5 roadmap ([24ded92](https://github.com/AtaCanYmc/robo-market-search/commit/24ded92efe6caca730ea26262eb2b21ba8b2a61d))
+* sync OpenAPI schema, TypeScript SDK types, and P0 roadmap documentation ([fdde4ff](https://github.com/AtaCanYmc/robo-market-search/commit/fdde4ffb920ca3cce1ce0911b2a0377c17e2dcec))
+* sync OpenAPI schema, TypeScript SDK types, and P1 roadmap documentation ([2c4c04f](https://github.com/AtaCanYmc/robo-market-search/commit/2c4c04fb1d54e1552051dfbef7684dd033df8e27))
+* sync OpenAPI schema, TypeScript SDK types, and P2 roadmap documentation ([04e7a82](https://github.com/AtaCanYmc/robo-market-search/commit/04e7a825f5a2ee51285a4e06c6996d3286e70214))
+* sync OpenAPI schema, TypeScript SDK, README, and hosting/API docs ([00b0ba3](https://github.com/AtaCanYmc/robo-market-search/commit/00b0ba3edd712607c60283fb62eed6e6516abf0f))
+
 ## [1.15.0](https://github.com/AtaCanYmc/robo-market-search/compare/v1.14.0...v1.15.0) (2026-12-13)
 
 
