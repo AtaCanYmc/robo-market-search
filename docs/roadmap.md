@@ -131,6 +131,14 @@ Yalnızca açıkça seçilen kurulu eklentiler çalışır. Eklentiler güvenile
 
 `robo-market-search` (sunucu tarafı arama, eşleştirme, sepet çözücü, fiyat geçmişi ve AI ajan) ile `bomTR` (Chrome Manifest V3 DOM yakalama ve yerel-öncelikli BOM çalışma alanı) ayrı depolar olarak kalır ve ortak OpenAPI + kanonik `Component` / `Offer` / `PriceObservation` sözleşmesi üzerinden birleşir. Mağaza kimlikleri merkezi olarak standartlaştırılır (`Özdisan` yalnızca `robo-market-search` tarafında, `Robot Sepeti` yalnızca `bomTR` tarafında yer alır; ortak mağazalar aynı kimliği paylaşır). Fiyat ve stok geçmişi tek kaynak olarak sunucu SQLite altyapısında toplanır.
 
+#### P5. SDK paralelliği, paketleme olgunluğu ve ürün deneyimi
+
+- [ ] **Çekirdek paralel toplu arama (`search_multiple` / `search_many_async`)**. `UnifiedSearchClient.search_multiple`, `UnifiedSearchClient.search_many_async` ve `robo_market_search.search.api.search_multiple` için kontrollü eşzamanlılık, tekrarlı sorgu tekilleştirme, zaman aşımı ve kısmi sonuç koruması.
+- [ ] **Paketleme, Docker profili ve topluluk standartları**. `pyproject.toml` 6 mağaza metadata/keyword güncellemesi, tek profilli `docker-compose.yml` (`--profile web`), `SUPPORT.md`, `CITATION.cff` ve `.github/CODEOWNERS`.
+- [ ] **Universal Component Search & fiyat anomali tespiti**. Doğal dil teknik sorgularının (`"10k resistor 0603 1%"`) otomatik `SearchFilters` dönüşümü ve gözlem geçmişinde anormal fiyat sıçramalarının işaretlenmesi.
+- [ ] **Excel (`.xlsx`) BOM içe/dışa aktarımı**. Mevcut CSV/TSV/KiCad BOM akışına `.xlsx` çalışma kitabı desteği ekleme.
+- [ ] **Web/Tauri arayüzüne P0–P2 yeteneklerinin bağlanması**. Mağaza güvenilirlik puanı, BOM revizyon farkı, tedarik analitiği/tahmini ve çalışma alanı yönetimi ekranları.
+
 ## Yeni vizyon önerileri
 
 V1–V3 tematik gruplardır; mevcut P0–P3 önceliklerinin yerine geçen bir sürüm sırası değildir. Tüm maddeler henüz uygulanmamıştır. Tamamlanan TypeScript SDK ve önerilen Pareto optimizer P3 altında izlenir.
