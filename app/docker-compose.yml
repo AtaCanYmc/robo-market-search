@@ -15,6 +15,11 @@ services:
       - LOG_LEVEL=INFO
       - CORS_ORIGINS=["*"]
       - ROBO_WATCH_DB_PATH=/data/watchlist.db
+      - ROBO_HEALTH_DB_PATH=/data/provider_health.db
+      - ROBO_WORKSPACE_DB_PATH=/data/workspaces.db
+      - ROBO_REQUIRE_WORKSPACE_AUTH=${ROBO_REQUIRE_WORKSPACE_AUTH:-false}
+      - ROBO_REDIS_URL
+      - ROBO_STORE_PLUGINS
       - ROBO_WATCH_DELIVERY_KEY
       - ROBO_WATCH_WEBHOOK_URL
       - ROBO_WATCH_WEBHOOK_SECRET
