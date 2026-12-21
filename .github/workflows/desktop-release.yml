@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
       - name: Resolve release once for all platforms
         id: release
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           REQUESTED_TAG: ${{ inputs.tag || '' }}
         with:
