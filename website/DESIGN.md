@@ -1,23 +1,16 @@
-# Robo Market Search / tasarım yönü
+# Robo Market Search tasarım yönü
 
-Kullanıcı brief'i: içerik, UI ve UX iyileştirmesi; Awwwards esintili premium tanıtım sitesi. Hedef kitle elektronik meraklıları, maker'lar ve yazılım geliştiricileri. Sayfanın işi: ürünün faydasını açıklamak, dürüst bir örnekle karşılaştırmayı göstermek ve uygun kurulum yoluna yönlendirmek.
+Hedef kitle elektronik meraklıları, maker'lar ve yazılım geliştiricileri. Sayfanın tek işi, kargonun en ucuz mağazayı değiştirebileceğini göstermek ve ziyaretçiyi uygun kuruluma götürmektir.
 
-**ENERGY 3 / RHYTHM 3 / MOTION 2.**
+- **Ana fikir:** İlk ekranda ürün ve kargo parçalarını gösteren çubuklu karşılaştırma bulunur. Kargo kutusu değişince satırlar yer değiştirir. Üç örnekte de kazanan mağaza değişir.
+- **Malzeme:** Renkler çıplak devre kartından gelir: lehim maskesi yeşili (`--mask`), bakır (`--copper`, `--copper-light`) ve serigrafi beyazı (`--silk`). Bakır, uygulama arayüzündeki vurgu rengiyle akrabadır.
+- **Bakır yollar:** Karşılaştırmadan altı mağaza pedine giden yollar tek aramanın altı kaynağa dağıldığını anlatır. Başka bölümde süs olarak kullanılmaz; dar ekranda yerini pedli listeye bırakır.
+- **Tipografi:** Tek sistem ailesi: Avenir Next, Segoe UI Variable, Ubuntu. Harici font isteği yoktur. Monospace yalnızca kod içindir.
+- **Numara:** Yalnızca gerçek bir sıra olan BOM adımlarında kullanılır.
+- **Hareket:** Açılışta yolların bir kez çizilmesi ve satırların sıralama değişince kayması. Azaltılmış hareket tercihi ikisini de kapatır.
+- **Dayanıklılık:** JS kapalıyken metin, navigasyon, CLI kurulumu ve bağlantılar çalışır. Dokunma hedefleri en az 44 px, metin karşıtlığı WCAG AA düzeyindedir.
+- **İçerik:** Örnek tutarlar kurgusal olarak işaretlenir. Fiyat, stok, kargo veya AI doğruluğu garanti edilmez. Mağazalar müşteri ya da iş ortağı gibi gösterilmez.
 
-- Kimlik: elektronik tasarım masası ve teknik yayın hissi. Sıcak kâğıt, koyu mürekkep ve bakır. Yeni logo/illüstrasyon üretmeden ürün adı ve depodaki gerçek uygulama görüntüleri kullanılır.
-- Tipografi: sistem sans ailesi ürün ve komutların okunabilirliği için; Georgia italik başlıklar düşünceden üretime geçişi vurgular. Harici font isteği yoktur. Monospace yalnızca çalıştırılabilir kodda kullanılır.
-- Motif: bölüm indeksleri ve italik eylem satırları. İndeksler akışta konum bildirir; ilk ekrandaki hafif eğimli görüntü bir çalışma masasındaki baskıyı çağrıştırır. Görüntü bir ürün kaydıdır, dekoratif çizim değildir.
-- Ritim: geniş tipografili açılış, yatay mağaza listesi, koyu karşılaştırma alanı, metin odaklı iş akışı, geniş ürün görüntüsü, kurulum çalışma alanı. Bölümler içeriğin işine göre farklı düzenlenir.
-- Vurgu: bakır açılış başlığında ve temel eylemde; koyu yüzeyde bunun okunabilir açık tonu. Koyu bölüm karşılaştırma görevini çevresinden ayırır; varsayılan koyu tema değildir.
-- Hareket: yalnızca açılışta 0,65 saniyelik giriş ve kısa hover/active geçişleri. Döngü, hareketli imleç veya otomatik kayan içerik yoktur. Azaltılmış hareket tercihi tüm hareketi kapatır.
-- Oklar: sayfa içi yönü veya harici hedefi belirtir. İkon kütüphanesi, parıltı, cam efekti, dekoratif arka plan ızgarası veya gölge kullanılmaz.
-- Dayanıklılık: yerel CSS/JS, native bağlantı ve düğmeler, görünür form etiketi, menüde Escape ve odak aktarımı; JS kapalıyken gerçek içerik ve temel kurulum erişilebilir.
-- İçerik: örnek tutarlar görünür şekilde kurgusal olarak işaretlenir. Fiyat, stok, kargo veya AI doğruluğu için garanti verilmez. Mağazalar müşteri ya da iş ortağı olarak gösterilmez.
+Sayfa yalnızca açık temalı ve Türkçedir; tamamlanmamış bir tema veya dil seçici sunulmaz.
 
-Açık tema bilinçli seçimdir: metin ve kurulum ağırlıklı tanıtım sitesinin okunabilirliğini destekler. Tema seçici eklenmemiştir. İçerik Türkçedir; eksik bir dil seçici yerine tamamlanmış tek dil sunulur.
-
-Plugin bölümü kurulumdan sonra gelir: önce hazır ürünü kullanma, sonra mağaza ekleme. Açıklama listesi paket türlerini ayırır; yanındaki gerçek komutlar çevrimdışı örneği çalıştırır. Ayrı kartlar veya yeni görsel varlık yerine mevcut kâğıt/mürekkep dili ve kod paneli kullanılır. Native paketleme ve açık etkinleştirme ayrıntıları açılır metinde tutulur; böylece ilk okuma kısa, teknik sınırlar erişilebilirdir.
-
-İndirme alanı mevcut kurulum bölümünde kalır. Tek ana eylem cihazın sistemine göre adlandırılır; native etiketli select ve düz bağlantı listesi farklı mimarileri karşılaştırmaya yarar. Aynı kâğıt/mürekkep paleti, 44 px kontroller ve görünür odak korunur; yeni kart, görsel, renk veya hareket eklenmez.
-
-GHCR hazır imajı mevcut Docker kurulum seçeneğini kullanır. Kalıcı paket/rehber bağlantıları kod panelinin altında düz metin olarak bulunur; JS kapalıyken de kurulum kaynağını gösterir. Yeni kart, ikon, renk veya hareket eklenmez; uzun imaj adı mobilde satıra bölünür.
+`assets/social-card.png`, ilk ekranın 1600 x 840 kaydıdır. Başlık veya örnek karşılaştırma değişirse yenilenmelidir.

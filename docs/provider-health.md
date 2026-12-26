@@ -22,7 +22,7 @@ The rate and latency are null when the sample contains no attempts. In `robo-api
 
 ## Explanatory diagram
 
-Reading the dashboard creates no marketplace requests. Cache hits are excluded and each process has its own metrics.
+Reading the dashboard creates no marketplace requests. Cache hits are excluded. `robo-api` persists metrics; direct SDK use keeps them in the process.
 
 ![Observed store health](diagrams/provider-health.svg)
 

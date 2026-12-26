@@ -1,6 +1,6 @@
-[← Ana Dokümantasyona Dön](../README.md)
+# Agent skilleri
 
-# Agent Skilleri (Agent Skills)
+[Dokümantasyon dizini](README.md)
 
 `robo-market-search`, yapay zeka kodlama ajanlarının (Antigravity, Claude Code, Cursor, Codex, OpenCode vb.) bu repodaki CLI, Python SDK, MCP, REST API ve mağaza eklenti sözleşmelerini doğru şekilde kullanabilmesi için `skills/` klasöründe hazır `SKILL.md` paketleri sunar.
 

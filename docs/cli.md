@@ -1,6 +1,6 @@
-[← Ana Dokümantasyona Dön](../README.md)
+# CLI rehberi
 
-# CLI Başvuru Kılavuzu (CLI Reference Guide)
+[Dokümantasyon dizini](README.md)
 
 Robo Market Search ekosistemi, terminal üzerinden hızlı işlem yapmanızı sağlayan 5 adet bağımsız komut satırı aracı sunar:
 

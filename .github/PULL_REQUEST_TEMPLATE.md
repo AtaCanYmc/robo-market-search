@@ -28,7 +28,7 @@ Closes #<!-- issue number -->
 - [ ] I have tested my changes locally.
 - [ ] I have updated the documentation (docstrings, README, etc.) where necessary.
 - [ ] I have added/updated tests where applicable.
-- [ ] The linter (`flake8`) passes with no new errors.
+- [ ] `make check` passes with no new errors.
 - [ ] For breaking changes, I have added a `BREAKING CHANGE:` footer in the commit body.
 
 ---

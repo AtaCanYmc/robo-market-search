@@ -20,9 +20,9 @@ No. `ROBO_REDIS_URL` selects Redis for the unified search cache and requires the
 
 The agent CLI stores saved API keys in the OS credential store (`keyring`, macOS Keychain, or Linux `secret-tool`, with a `0600` fallback file and log redaction) and automatically migrates legacy plaintext keys out of `config.json`. BOM projects, inventory and deliveries default to the browser profile and can optionally be synced and backed up to server workspaces (SQLite or PostgreSQL via `ROBO_DATABASE_URL`). Watchlists and notifications live in server SQLite and are addressed with `X-Watch-Key`. [Configuration](configuration.md), [BOM workflow](bom-workflow.md)
 
-## Can a custom store be added only with a decorator?
+## Can I add a store without changing this repository?
 
-The decorator makes an imported provider available through registry lookup. Unified client construction and dispatch, functional provider lookup, API metadata, shipping defaults and frontend store options all need integration for a fully supported store. [Plugin development](plugin-development.md)
+Yes. Publish a `BaseStore` subclass in its own Python package under the `robo_market_search.stores` entry point, then select it with `ROBO_STORE_PLUGINS` or `load_store_plugins`. Installing a package does not activate it. Search, API metadata, health and frontend filters read the same registry. Cart planning also needs shipping metadata on the class. Plugins run as trusted Python code, not in a sandbox. [Plugin development](plugin-development.md)
 
 <!-- explanatory-diagram:start -->
 
