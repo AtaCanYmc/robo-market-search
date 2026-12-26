@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.16.1](https://github.com/AtaCanYmc/robo-market-search/compare/v1.16.0...v1.16.1) (2026-12-26)
+
+
+### 📚 Documentation
+
+* redesign project site and restructure documentation ([#120](https://github.com/AtaCanYmc/robo-market-search/issues/120)) ([0ecd2f5](https://github.com/AtaCanYmc/robo-market-search/commit/0ecd2f55dfe022d819750d60f104167c6f62b10b))
+
 ## [1.16.0](https://github.com/AtaCanYmc/robo-market-search/compare/v1.15.0...v1.16.0) (2026-12-15)
 
 
