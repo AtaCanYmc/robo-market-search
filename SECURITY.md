@@ -76,7 +76,7 @@ we will coordinate a public disclosure date with you once a fix is ready.
 ### Out of scope
 
 - Vulnerabilities in the **third-party marketplaces** (Robolink, Robotistan,
-  Robo90, Direnç.net) that this library queries. Please report those directly
+  Robo90, Direnç.net, Özdisan, Motorobit) that this library queries. Please report those directly
   to the respective companies.
 - Issues solely caused by users running an unsupported or EOL Python version.
 - Denial-of-service attacks that require valid credentials or physical access.

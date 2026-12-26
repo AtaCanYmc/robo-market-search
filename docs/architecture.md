@@ -15,13 +15,13 @@ CLI, MCP and Telegram live under the core package but require their correspondin
 
 ## Search lifecycle
 
-`UnifiedSearchClient` discovers registered store classes and lazily constructs their clients, then dispatches store calls with `ThreadPoolExecutor`. A private `StoreRegistry` can isolate a client from global registration. Cache hits avoid store requests. Circuit breakers skip unavailable stores; completed calls feed the process-local provider-health collector. Results become enriched `Product` objects. Prices are ordered within currency groups; raw USD and TRY amounts are not compared as one currency.
+`UnifiedSearchClient` discovers registered store classes and lazily constructs their clients, then dispatches store calls with `ThreadPoolExecutor`. A private `StoreRegistry` can isolate a client from global registration. Cache hits avoid store requests. Circuit breakers skip unavailable stores; completed calls feed the provider-health collector, which `robo-api` persists across restarts. Results become enriched `Product` objects. Prices are ordered within currency groups; raw USD and TRY amounts are not compared as one currency.
 
 All searches routed through `run_provider_search` share a process-local admission pool with two simultaneous searches per store. This covers synchronous/asynchronous unified search, functional provider search and watchlist checks. Different stores have separate pools. A queued call checks the breaker only after admission, so it cannot use a stale pre-wait decision. The slot is returned on success, an empty result or an exception. Executor and admission waits are excluded from provider latency.
 
-This bounds search executions rather than HTTP requests per second. Individual scrapers may make several requests within one search. Separate API workers have independent pools; direct store-class calls and constructor token discovery are outside the common admission boundary.
+This bounds search executions rather than HTTP requests per second. Individual scrapers may make several requests within one search. Separate API workers have independent pools unless `ROBO_REDIS_URL` enables the shared `RedisProviderAdmission`; direct store-class calls and constructor token discovery are outside the common admission boundary.
 
-`search_multiple` iterates queries in order; the stores within each query run concurrently. `SearchService.search_concurrent` currently also iterates queries sequentially. HTTP retries and TLS profiles belong to individual clients or the shared `HTTPClient`. TLS impersonation reduces fingerprint differences but does not guarantee access through a marketplace WAF.
+`search_multiple` iterates queries in order; the stores within each query run concurrently. `SearchService.search_concurrent` runs separate queries in a bounded worker pool (`max_workers=4` by default), still subject to the per-store admission limit. HTTP retries and TLS profiles belong to individual clients or the shared `HTTPClient`. TLS impersonation reduces fingerprint differences but does not guarantee access through a marketplace WAF.
 
 ## Caches and durable state
 
@@ -29,11 +29,11 @@ This bounds search executions rather than HTTP requests per second. Individual s
 | :--- | :--- |
 | Unified search cache | Redis when `ROBO_REDIS_URL` is set; otherwise SQLite under `~/.cache/robo_market_search/`, with temporary/in-memory fallbacks |
 | `ServiceCache` | SQLite `search_cache.db` in the working directory by default |
-| Provider health | Last 100 events per store in each API process; resets on restart |
+| Provider health | Last 100 events per store; Redis or SQLite (`ROBO_HEALTH_DB_PATH`) in `robo-api`, process-local for direct SDK use |
 | Watchlist | Server SQLite configured by `ROBO_WATCH_DB_PATH`; Compose uses a named volume |
-| BOM projects, inventory, deliveries | Browser profile storage; separate from server watchlist state |
+| BOM projects, inventory, deliveries | Browser profile storage by default; optional sync to server workspaces (SQLite, or PostgreSQL via `ROBO_DATABASE_URL`) |
 | Optional agent checkpoint | Explicit SDK/CLI path; requirements, BOM and compatibility only, with an OS file lock |
-| Agent CLI credentials | Plain JSON under `~/.config/robo-market-agent/` after explicit `config set` |
+| Agent CLI credentials | OS credential store, with a `0600` file fallback; `~/.config/robo-market-agent/config.json` holds non-secret preferences |
 
 Cache TTL defaults to 7200 seconds; Özdisan and Motorobit source TTLs are 3600 seconds. [Configuration](configuration.md)
 

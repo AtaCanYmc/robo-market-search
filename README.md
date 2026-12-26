@@ -1,124 +1,101 @@
 <div align="center">
-  <a href="https://github.com/AtaCanYmc/robo-market-search">
-    <img src=".github/screenshots/logo.svg" alt="Robo Market Search logosu" width="140" height="140" />
+  <a href="https://atacanymc.com.tr/robo-market-search/">
+    <img src=".github/screenshots/logo.svg" alt="Robo Market Search logosu" width="112" height="112" />
   </a>
 
   <h1>Robo Market Search</h1>
 
-  <p>Altı elektronik ve robotik mağazasında arama, BOM analizi ve kargo dahil sepet karşılaştırması.</p>
+  <p><strong>Altı elektronik mağazasında tek arama, kargo dahil sepet planı.</strong><br />
+  Robolink, Robotistan, Robo90, Direnç.net, Özdisan ve Motorobit için açık kaynak Python araçları.</p>
 
-[![PyPI version](https://img.shields.io/pypi/v/robo-market-search.svg)](https://pypi.org/project/robo-market-search/)
-[![PyPI downloads](https://img.shields.io/pypi/dm/robo-market-search.svg)](https://pypi.org/project/robo-market-search/)
-[![npm SDK](https://img.shields.io/npm/v/%40robo-market-search%2Fsdk.svg?label=npm%20SDK&logo=npm&logoColor=white)](https://www.npmjs.com/package/@robo-market-search/sdk)
-[![npm downloads](https://img.shields.io/npm/dm/%40robo-market-search%2Fsdk.svg?label=npm%20downloads)](https://www.npmjs.com/package/@robo-market-search/sdk)
-[![Homebrew tap](https://img.shields.io/badge/brew-atacanymc%2Ftap-FBB040?logo=homebrew&logoColor=white)](https://github.com/AtaCanYmc/homebrew-tap)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![Wiki](https://img.shields.io/badge/docs-GitHub%20Wiki-blue?logo=github)](https://github.com/AtaCanYmc/robo-market-search/wiki)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-4%20packs-7c3aed)](skills/README.md)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/robo-market-search.svg)](https://pypi.org/project/robo-market-search/)
+[![npm SDK](https://img.shields.io/npm/v/%40robo-market-search%2Fsdk.svg?label=npm%20SDK)](https://www.npmjs.com/package/@robo-market-search/sdk)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/test.yml/badge.svg)](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/test.yml)
-[![Release](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/release-please.yml/badge.svg)](https://github.com/AtaCanYmc/robo-market-search/actions/workflows/release-please.yml)
-[![GitHub stars](https://img.shields.io/github/stars/AtaCanYmc/robo-market-search.svg?style=flat)](https://github.com/AtaCanYmc/robo-market-search/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/AtaCanYmc/robo-market-search.svg)](https://github.com/AtaCanYmc/robo-market-search/commits/main)
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
+[Web sitesi](https://atacanymc.com.tr/robo-market-search/) | [Dokümantasyon](docs/README.md) | [Masaüstü indirmeleri](https://github.com/AtaCanYmc/robo-market-search/releases) | [Tanıtım videosu](https://youtu.be/zGbcepQuVU0)
 
 </div>
 
+![Altı mağazanın sonuçlarını tek tabloda gösteren arama ekranı](.github/screenshots/web_demo_example.png)
 
-Robolink, Robotistan, Robo90, Direnç.net, Özdisan ve Motorobit mağazalarını tek sorguyla arayın. Ürünleri fiyat ve stok bilgileriyle karşılaştırın, parça listeniz için kargo dahil satın alma planı oluşturun. Donanım projelerinden BOM çıkarmak için isteğe bağlı LLM ajanını kullanın.
+<sub>Ekrandaki ürün, fiyat ve stoklar örnek veridir.</sub>
 
-Python SDK, CLI, REST API, MCP sunucusu, Telegram botu ve Tauri/React uygulaması aynı arama altyapısını kullanır. Temel arama için LLM anahtarı gerekmez. Fiyatlar TL cinsindedir.
+Bir parçanın en ucuz olduğu mağaza, kargo eklenince en ucuz seçenek olmayabilir. Robo Market Search altı mağazayı paralel arar, fiyat ve stokları karşılaştırır, parça listeniz için tek mağazalı ve bölünmüş siparişleri kargo dahil hesaplar.
+
+- **Arama:** Altı mağaza tek sorguda. Stok filtresi, JSON ve Markdown çıktısı.
+- **Sepet:** Adet, stok, minimum sipariş, paket katı, kargo ve bütçe birlikte hesaplanır.
+- **BOM:** CSV, TSV ve KiCad XML içe aktarılır, eldeki envanter düşülür, plan mağaza bazında CSV olarak iner.
+- **Donanım ajanı:** Proje tanımından malzeme listesi ve uyumluluk raporu. İsteğe bağlıdır; kendi LLM anahtarınızı veya yerel Ollama'yı kullanır.
+
+Arama ve sepet için LLM anahtarı gerekmez.
+
+> **English:** Search six Turkish electronics stores in parallel and plan a shipping-inclusive cart from Python, the terminal, REST, MCP or a desktop app. Start with the [English guide](docs/getting-started.md).
 
 ## İçindekiler
 
-- [Demo](#demo)
-- [Hızlı başlangıç: Docker](#hızlı-başlangıç-docker)
-- [Kurulum](#kurulum)
+- [Hızlı başlangıç](#hızlı-başlangıç)
+- [Arayüzünü seç](#arayüzünü-seç)
 - [Kullanım](#kullanım)
 - [BOM ve satın alma](#bom-ve-satın-alma)
 - [Mimari](#mimari)
-- [Yapılandırma ve verilerin konumu](#yapılandırma-ve-verilerin-konumu)
-- [Dokümantasyon](#dokümantasyon)
+- [Veriler nerede tutulur](#veriler-nerede-tutulur)
+- [Sınırlar](#sınırlar)
 - [Geliştirme ve katkı](#geliştirme-ve-katkı)
 - [Lisans ve güvenlik](#lisans-ve-güvenlik)
 
-## Demo
+## Hızlı başlangıç
 
-CLI sürüm bilgisini, arama seçeneklerini ve sepet komutlarını gösteren VHS kaydı:
-
-![Robo Market Search CLI tanıtımı](docs/demos/overview.gif)
-
-Bu kayıt çevrimdışı sürüm ve yardım komutlarını gösterir. Canlı arama, sepet ve ajan kayıtları için [VHS senaryoları ve kayıt rehberi](docs/demos/README.md) hazırdır. [Tanıtım videosu](https://youtu.be/zGbcepQuVU0).
-
-## Hızlı başlangıç: Docker
-
-Depoyu klonlamadan [GitHub Container Registry (GHCR) imajıyla](https://github.com/AtaCanYmc/robo-market-search/pkgs/container/robo-market-search) doğrudan çalıştırabilirsiniz. Docker yeterlidir; bilgisayarınıza Python kurmanız gerekmez. İmaj `linux/amd64` ve `linux/arm64` platformlarını destekler ve REST API'yi başlatır.
-
-```bash
-docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
-```
-
-`latest` değişebilen bir etikettir. Tekrarlanabilir kurulum için paket sayfasındaki mevcut sürüm etiketini veya digest'i sabitleyin. `/data` için kullanılan `robo-data` volume'ü konteyner yenilendiğinde verileri korur. [İmajı güncelleme ve Compose kullanımı](docs/hosting.md#updating-the-ghcr-image).
-
-Veya kaynaktan Docker Compose ile:
-
-```bash
-git clone https://github.com/AtaCanYmc/robo-market-search.git
-cd robo-market-search
-docker compose up --build -d
-```
-
-API, `http://localhost:8000` adresinde çalışır: [Swagger](http://localhost:8000/docs), [ReDoc](http://localhost:8000/redoc), [sağlık kontrolü](http://localhost:8000/health).
-
-Web arayüzünü, Redis'i, arka plan worker'ını veya PostgreSQL'i de başlatmak için tek birleşik `docker-compose.yml` içindeki profilleri kullanın (`API_PORT` / `WEB_PORT` özelleştirilebilir):
-
-```bash
-docker compose --profile web up -d        # API + Web arayüzü
-docker compose --profile worker up -d     # API + Redis + Watchlist worker
-docker compose --profile full up -d       # API + Web + Redis + Worker + PostgreSQL
-```
-
-Arayüz `http://localhost:3000`, API `http://localhost:8000` adresindedir. [Uygulama rehberi](app/README.md)
-
-## Kurulum
-
-Python kurulumu için 3.10 veya üzeri gerekir. CI, Python 3.10, 3.11 ve 3.12 sürümlerini test eder.
-
-### Homebrew
-
-macOS veya Linux üzerinde [kişisel tap](https://github.com/AtaCanYmc/homebrew-tap) üzerinden CLI kurulumu:
+Terminalden, Homebrew ile (macOS ve Linux):
 
 ```bash
 brew install atacanymc/tap/robo-market-search
 robo-search "ESP32" --limit 3
 ```
 
-### pip ve pipx
-
-Bir Python projesinde kullanacağınız paketleri sanal ortamınıza kurun. Yalnızca terminal araçları için `pipx` ayrı bir ortam oluşturur.
-
-| İhtiyaç | Kurulum | Giriş noktası |
-| :--- | :--- | :--- |
-| Python SDK | `pip install robo-market-search` | `from robo_market_search import Client` |
-| CLI | `pip install "robo-market-search[cli]"` | `robo-search` |
-| REST API | `pip install "robo-market-search[api]"` | `robo-api` |
-| Donanım ajanı | `pip install "robo-market-search[agent]"` | `robo-agent` |
-| MCP | `pip install "robo-market-search[mcp]"` | `robo-mcp` |
-| Telegram | `pip install "robo-market-search[bot]"` | `robo-bot` |
-| Tüm arayüzler | `pipx install "robo-market-search[all]"` | Beş konsol komutu |
-| Redis önbellek / sağlık / dağıtık kilit | `pip install "robo-market-search[redis]"` | `ROBO_REDIS_URL` |
-
-`[all]`, Redis ekini içermez. Konsol komutları paketle kaydedilir; çalışmaları için ilgili ekin bağımlılıkları gerekir. Tüm arayüzleri projenizin Python ortamına kurmak için `pip install "robo-market-search[all]"` kullanın.
-
-### Kurulum betiği ve sürüm dosyaları
-
-Depodaki [install.sh](install.sh), `pipx` üzerinden `[all]` kurulumunu yapar:
+`pipx` ile (Python 3.10+):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AtaCanYmc/robo-market-search/main/install.sh | bash
+pipx install "robo-market-search[cli]"
+robo-search "ESP32" --limit 3
 ```
 
-Masaüstü yükleyicileri ve bağımsız CLI dosyaları için ilgili sürümün [GitHub Releases](https://github.com/AtaCanYmc/robo-market-search/releases) sayfasına bakın. [Kurulum rehberi](docs/installation.md)
+REST API'yi Docker ile, depoyu klonlamadan:
+
+```bash
+docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
+```
+
+API belgeleri [localhost:8000/docs](http://localhost:8000/docs) adresinde açılır. İmaj `linux/amd64` ve `linux/arm64` destekler. `latest` değişebilen bir etikettir; tekrarlanabilir kurulumda sürüm etiketi veya digest sabitleyin. [İmajı güncelleme](docs/hosting.md#updating-the-ghcr-image)
+
+![Robo Market Search CLI sürüm, arama ve sepet komutları](docs/demos/overview.gif)
+
+## Arayüzünü seç
+
+Tüm arayüzler aynı mağaza istemcilerini kullanır.
+
+| Arayüz | Kurulum | Başlatma | Rehber |
+| :--- | :--- | :--- | :--- |
+| Python SDK | `pip install robo-market-search` | `from robo_market_search import Client` | [SDK](docs/sdk.md) |
+| CLI | `pip install "robo-market-search[cli]"` | `robo-search` | [CLI](docs/cli.md) |
+| REST API | `pip install "robo-market-search[api]"` | `robo-api` | [API](docs/api.md) |
+| TypeScript SDK | `npm install @robo-market-search/sdk` | REST API gerekir | [TypeScript](sdks/typescript/README.md) |
+| Donanım ajanı | `pip install "robo-market-search[agent]"` | `robo-agent` | [Ajan](src/robo_market_agent/README.md) |
+| MCP sunucusu | `pip install "robo-market-search[mcp]"` | `robo-mcp` | [MCP](docs/mcp.md) |
+| Telegram botu | `pip install "robo-market-search[bot]"` | `robo-bot` | [Telegram](docs/telegram.md) |
+| Masaüstü ve web | [Sürüm paketleri](https://github.com/AtaCanYmc/robo-market-search/releases) veya Compose | `docker compose --profile web up -d` | [Uygulama](app/README.md) |
+
+Beş konsol komutunu birlikte kurmak için `pipx install "robo-market-search[all]"` kullanın. Redis eki ayrıdır: `pip install "robo-market-search[redis]"`. [Tüm kurulum seçenekleri](docs/installation.md)
+
+Compose profilleri depo kökünden çalışır:
+
+```bash
+git clone https://github.com/AtaCanYmc/robo-market-search.git
+cd robo-market-search
+docker compose --profile web up -d     # API :8000, web arayüzü :3000
+docker compose --profile full up -d    # Redis, worker ve PostgreSQL dahil
+```
 
 ## Kullanım
 
@@ -130,14 +107,14 @@ robo-search "DHT22" --limit 2 --markdown
 robo-search cart "ESP32" "DHT22" "Jumper" --limit 3
 ```
 
-Arama sonuçları varsayılan olarak fiyata göre sıralanır. `--limit`, mağaza başına aday sayısını belirler. Sepet komutu tek mağaza ve bölünmüş sipariş planlarını kargo dahil karşılaştırır. [CLI seçenekleri](docs/cli.md)
+`--limit` mağaza başına aday sayısıdır. Sonuçlar varsayılan olarak fiyata göre sıralanır.
 
 ### Python SDK
 
 ```python
 from robo_market_search import Client
 
-client = Client(use_cache=False)
+client = Client()
 for product in client.search("Arduino Uno R3", limit_per_store=3):
     print(product.store, product.name, product.price, product.currency)
 
@@ -149,48 +126,27 @@ else:
     print("Tüm satırları karşılayan bir plan bulunamadı.")
 ```
 
-`Client`, `UnifiedSearchClient` sınıfının takma adıdır. Mağazalar her sorgu için paralel taranır. Stok ve fiyat, mağazanın döndürdüğü gözlemdir; satın almadan önce mağazada doğrulayın. Sepet çözümü bulunan adaylarla çalışır ve küresel en düşük maliyeti garanti etmez. [SDK rehberi](docs/sdk.md)
-
-### Harici mağaza eklentileri
-
-Topluluk sağlayıcıları ayrı Python paketlerinde `robo_market_search.stores` entry point'iyle tanımlanabilir. `discover_store_plugins()` yalnızca metadata okur; `load_store_plugins(["mystore"])` seçilen sınıfları doğrulayıp kaydeder. CLI/REST başlangıcında `ROBO_STORE_PLUGINS=mystore` açık seçimi de desteklenir. Kurulu eklentiler kendiliğinden etkinleşmez. [SDK sözleşmesi](docs/plugin-development.md) · [Çevrimdışı örnek paket](examples/store-plugin)
+Çekirdek paketin iki bağımlılığı vardır: `curl_cffi` ve `beautifulsoup4`.
 
 ### REST API
 
-`[api]` kurulumu sonrasında `robo-api` ile sunucuyu başlatın. Ayrı bir terminalden:
-
 ```bash
-curl http://localhost:8000/health
 curl -X POST http://localhost:8000/api/v1/search \
   -H 'Content-Type: application/json' \
   -d '{"query":"ESP32","limit":3}'
 ```
 
-Arama yanıtı `success`, `query`, `count` ve `products` alanlarını içerir. REST ürün adı `title`, Python SDK ürün adı `name` alanındadır. [API sözleşmesi](docs/api.md) · [Bruno koleksiyonu](bruno/README.md)
+Yanıt `success`, `query`, `count` ve `products` alanlarını içerir. Ürün adı REST'te `title`, Python SDK'da `name` alanındadır. Hazır istekler için [Bruno koleksiyonu](bruno/README.md).
 
 ### Donanım ajanı
-
-`[agent]` kurulumuyla proje tanımından gereksinim, BOM ve uyumluluk raporu oluşturabilirsiniz. Sağlayıcılar: OpenAI, Anthropic, Gemini, DeepSeek, Groq, Ollama ve mock.
 
 ```bash
 robo-agent run "ESP32 ile sıcaklık takip cihazı" --provider mock
 ```
 
-Mock sağlayıcı harici LLM çağrısı yapmaz; tam ajan çalışması yine mağazaları arayabilir. Kendi anahtarınızı kullanmak için [CLI ve BYOK ayarlarına](docs/configuration.md#agent-cli-credentials) bakın.
+Sağlayıcılar: OpenAI, Anthropic, Gemini, DeepSeek, Groq, Ollama ve mock. Mock harici LLM çağrısı yapmaz, ancak mağazaları arayabilir. AI çıktısını veri sayfalarıyla doğrulayın. [Anahtar ayarları](docs/configuration.md#agent-cli-credentials) | [Kesilen çalışmayı sürdürme](src/robo_market_agent/README.md#kesilen-çalışmadan-devam-etme)
 
-Ajanın kesilen planlamasını `--checkpoint proje.checkpoint.json --resume` ile sürdürebilirsiniz. İlk çalışmada yalnızca `--checkpoint` verin. [SDK/CLI checkpoint rehberi](src/robo_market_agent/README.md#kesilen-çalışmadan-devam-etme)
-
-### Web ve masaüstü
-
-React/Vite arayüzü tekli ve toplu arama, sepet, ajan, envanter, teklif takibi ve mağaza sağlığı ekranlarını içerir. Tauri masaüstü paketleri aynı arayüzü kullanır. [Çalıştırma ve derleme](app/README.md)
-
-![Web ve masaüstü ürün arama ekranı](.github/screenshots/web_demo_example.png)
-
-Güncel arayüzün bu kaydı örnek ürün, fiyat ve stok verileriyle alınmıştır; canlı mağaza veya AI çağrısı yapılmamıştır. [Açık/koyu tema, mobil görünüm ve ajan ekranları](app/README.md#ekran-görüntüleri-screenshots) · [Kayıtları yeniden üretme](docs/demos/README.md#uygulama-ekran-görüntüleri)
-
-### MCP, Agent Skilleri ve Telegram
-
-`[mcp]` kurulumundan sonra MCP istemcinize stdio sunucusunu ekleyin:
+### MCP istemcisi
 
 ```json
 {
@@ -200,41 +156,34 @@ Güncel arayüzün bu kaydı örnek ürün, fiyat ve stok verileriyle alınmış
 }
 ```
 
-İstemcinin PATH'inde komut yoksa çalıştırılabilir dosyanın tam yolunu kullanın. [MCP rehberi](docs/mcp.md)
+Komut istemcinin PATH'inde yoksa tam yolunu yazın. Kodlama ajanları için hazır skill paketleri `npx skills add AtaCanYmc/robo-market-search` ile kurulur. [Agent skilleri](docs/skills.md)
 
-Kodlama ajanları (Antigravity, Claude Code, Cursor, Codex vb.) için `skills/` klasöründe 4 hazır `SKILL.md` paketi bulunur: `robo-market-search`, `robo-market-cart-bom`, `robo-market-agent` ve `robo-market-store-plugin`. Kurulum ve kullanım için:
+### Kendi mağazanı ekle
 
-```bash
-npx skills add AtaCanYmc/robo-market-search
-```
-
-Ayrıntılı yerel/küresel kurulum ve örnek istemler için [Agent Skilleri rehberine](docs/skills.md) bakın.
-
-`[bot]` kurulumu sonrasında token'ı `TELEGRAM_BOT_TOKEN` ortam değişkeninde veya `--token` ile verip `robo-bot` başlatın. Telegram'da `/ara ESP32` gönderin. Bot long polling kullanır. [Telegram rehberi](docs/telegram.md)
+Mağaza eklentileri ayrı Python paketleridir. `BaseStore` sınıfından türetin, `robo_market_search.stores` entry point'iyle tanıtın ve `ROBO_STORE_PLUGINS=mystore` ile açıkça etkinleştirin. [Eklenti rehberi](docs/plugin-development.md) | [Çevrimdışı örnek paket](examples/store-plugin)
 
 ## BOM ve satın alma
 
-Sepet çözücüsü adet, stok, MOQ, paket katı, kargo ve isteğe bağlı satırlarla bütçeyi birlikte değerlendirir. `optimal` sonucu alınan adaylar içinde kanıtlanmış en iyi plandır; düğüm sınırında bulunan plan `feasible` döner. [SDK: filtreler, bütçe ve kur dönüşümü](docs/sdk.md#components-offers-and-technical-filters) · [REST sözleşmesi](docs/api.md#bounded-exact-cart-contract)
+1. CSV, TSV veya KiCad BOM XML dosyasını web arayüzüne aktarın.
+2. Elinizdeki envanteri düşün; plan yalnızca eksik adetleri kapsar.
+3. Karşılanamayan satır için alternatif parça seçin.
+4. Mağaza bazında ürün bağlantılarını, adetleri ve kargoyu CSV olarak indirin.
+5. Teslimat ve iadeleri kaydedin, tekliflerin fiyat ve stok değişimini izleyin.
 
+`optimal` sonucu, bulunan adaylar içinde kanıtlanmış en düşük maliyetli plandır. Çözücü düğüm sınırına ulaşırsa bulduğu planı `feasible` olarak döndürür. [BOM rehberi](docs/bom-workflow.md) | [bom-sourcing ve bomTR](docs/integrations.md)
 
-Web arayüzünde CSV, TSV ve KiCad BOM XML dosyalarını içe aktarın; elinizdeki envanteri düşüp eksik adetler için satın alma planı oluşturun. Önerilen planı ürün bağlantıları, adetler ve kargo toplamlarıyla mağaza bazında CSV olarak indirebilirsiniz.
-
-BOM sürümleri, envanter, teslimatlar ve iadeler varsayılan olarak tarayıcı profilinde tutulur; isteğe bağlı olarak sunucu çalışma alanlarına (`/api/v1/workspaces/{id}/bom-projects`, `/inventory`, `/deliveries`, `/backup`, `/restore`) SQLite veya `ROBO_DATABASE_URL` ile PostgreSQL üzerinden senkronize edilebilir. Teklif takibi, fiyat/stok geçmişi ve bildirimler API sunucusundaki SQLite dosyasında saklanır. Genişletilebilir alternatif parça kataloğu (`ComponentCatalog`, `GET /api/v1/alternatives/catalog`, `ROBO_COMPONENT_CATALOG_PATH`) 74HC595, 74HC14, 74HC00, 74HC04, 74HC08, 74HC32, LM358, AMS1117/LM1117/LD1117 ve NE555 aileleriyle gelir ve dış JSON kataloglarıyla genişletilebilir.
-
-[BOM’dan satın alma listesine](docs/bom-workflow.md) · [bom-sourcing ve bomTR entegrasyonları](docs/integrations.md)
-
-Açık devre bağlantıları için AI içermeyen DC kural kontrolü, PDF/OCR veri sayfası çıkarımı ve ortogonal şema görsellerinden incelemeli bağlantı önerileri SDK ile REST üzerinden kullanılabilir. [Mühendislik sözleşmeleri](docs/sdk.md#deterministic-circuit-checks)
+SDK ve REST ayrıca AI kullanmayan DC devre kuralı kontrolü ve PDF/OCR veri sayfası çıkarımı sunar. [Mühendislik sözleşmeleri](docs/sdk.md#deterministic-circuit-checks)
 
 ## Mimari
 
 | Paket | Sorumluluk |
 | :--- | :--- |
-| [`robo_market_search`](src/robo_market_search/README.md) | Altı mağaza, paralel arama, HTTP, devre kesici, kalıcı sağlık, dağıtık slot, bileşen eşleştirme (`ComponentMatch`), önbellek ve sepet |
-| [`robo_market_service`](src/robo_market_service/README.md) | AI içermeyen normalleştirme, eşanlamlılar, paralel çoklu sorgu, tekilleştirme ve sıralama |
-| [`robo_market_agent`](src/robo_market_agent/README.md) | Yedi adımlı BOM ve uyumluluk analizi, takılabilir LLM sağlayıcıları, OS credential store |
-| [`robo_market_api`](src/robo_market_api/README.md) | FastAPI istekleri, BYOK, SSE, teklif takibi ve kanonik `Offer`/`PriceObservation` uç noktaları |
+| [`robo_market_search`](src/robo_market_search/README.md) | Mağaza istemcileri, paralel arama, devre kesici, önbellek ve sepet |
+| [`robo_market_service`](src/robo_market_service/README.md) | Eşanlamlılar, tekilleştirme ve sıralama; AI içermez |
+| [`robo_market_agent`](src/robo_market_agent/README.md) | Yedi adımlı BOM ve uyumluluk analizi, LLM sağlayıcıları |
+| [`robo_market_api`](src/robo_market_api/README.md) | FastAPI, istek başına anahtar, SSE ve teklif takibi |
 
-Temel SDK yalnızca `curl_cffi` ve `beautifulsoup4` bağımlılıklarını ister. CLI, MCP ve bot doğrudan SDK'yı kullanır; web ve masaüstü REST API'ye bağlanır. Servis katmanı LLM içermez. [Mimari ayrıntılar](docs/architecture.md)
+CLI, MCP ve Telegram doğrudan çekirdek SDK'yı çağırır. Web ve masaüstü uygulaması REST API'ye bağlanır. [Mimari ayrıntılar](docs/architecture.md)
 
 <!-- explanatory-diagram:start -->
 
@@ -263,38 +212,25 @@ flowchart TD
 [Bağımsız HTML diyagramı](docs/diagrams/readme-overview.html)
 <!-- explanatory-diagram:end -->
 
-## Yapılandırma ve verilerin konumu
+## Veriler nerede tutulur
 
-| Bileşen | Ayar ve saklama davranışı |
+| Veri | Konum |
 | :--- | :--- |
-| SDK önbelleği | `use_cache` ve `cache_ttl_seconds` ile yönetilir. Varsayılan SQLite; `ROBO_REDIS_URL` ve `[redis]` ile Redis seçilir. |
-| Servis önbelleği | `ServiceCache` SQLite kullanır; unified önbellekten ayrıdır. |
-| REST API | Ortam değişkenlerini ve varsa çalışma dizinindeki `.env` dosyasını okur. Ajan varsayılanları `ROBO_AGENT_*` ve `OPENAI_*` ile belirlenir. |
-| Ajan CLI | Sağlayıcı ortam anahtarlarını ve `~/.config/robo-market-agent/config.json` tercih dosyasını okur. Anahtarlar işletim sistemi credential store'unda (`keyring` / macOS Keychain; yoksa `0600` izinli yedek dosya) saklanır; eski düz metin `config.json` anahtarları otomatik taşınır. |
-| BOM ve envanter | Tarayıcı profiline bağlı yerel kayıtlar. |
-| Teklif takibi | Sunucu SQLite dosyasında teklifler, `PriceObservation` gözlemleri ve bildirimler (`bomTR` ile ortak kanonik API uç noktaları dahil). |
-| Sağlayıcı sağlığı | API'de `ROBO_REDIS_URL` varsa Redis, yoksa `ROBO_HEALTH_DB_PATH` SQLite dosyasında kalıcı tutulur; çoklu worker dağıtımlarında `RedisProviderAdmission` desteklenir. |
+| Arama önbelleği | Yerel SQLite; `ROBO_REDIS_URL` ve `[redis]` ile Redis |
+| BOM, envanter ve teslimatlar | Tarayıcı profili; isteğe bağlı sunucu çalışma alanı (SQLite veya PostgreSQL) |
+| Teklif takibi ve fiyat geçmişi | API sunucusundaki SQLite dosyası |
+| Ajan CLI anahtarları | İşletim sistemi credential store'u; yoksa `0600` izinli dosya |
 
-`RoboMarketAgent()` Python sınıfı varsayılan olarak mock LLM kullanır. [Önbellek, BYOK, kargo ve bildirim ayarları](docs/configuration.md)
+[Tüm ayarlar ve ortam değişkenleri](docs/configuration.md)
 
-## Dokümantasyon
+## Sınırlar
 
-Teknik rehberlerde SVG diyagramları, açılabilir Mermaid kaynakları ve bağımsız HTML sürümleri bulunur.
-
-| Konu | Rehber |
-| :--- | :--- |
-| Başlangıç | [Başlangıç](docs/getting-started.md), [kurulum](docs/installation.md) |
-| Arayüzler | [CLI](docs/cli.md), [Python SDK](docs/sdk.md), [TypeScript SDK](sdks/typescript/README.md), [REST API](docs/api.md), [MCP](docs/mcp.md), [Agent Skilleri](docs/skills.md), [Telegram](docs/telegram.md) |
-| Satın alma | [BOM, envanter ve siparişler](docs/bom-workflow.md), [entegrasyonlar](docs/integrations.md) |
-| Ayarlar ve çalıştırma | [Yapılandırma](docs/configuration.md), [barındırma](docs/hosting.md), [sorun giderme](docs/troubleshooting.md), [SSS](docs/faq.md) |
-| Mağazalar | [Sağlayıcılar](docs/providers.md), [eklenti geliştirme](docs/plugin-development.md), [sağlık paneli](docs/provider-health.md) |
-| Tasarım | [Mimari](docs/architecture.md), [ADR 0001](docs/adr/0001-use-threadpool-and-curl-cffi.md), [ADR 0002](docs/adr/0002-four-layered-architecture.md) |
-| Geliştirme | [Katkı](CONTRIBUTING.md), [geliştirme ortamı](docs/development.md), [CI ve sürüm](docs/ci.md), [VHS kayıtları](docs/demos/README.md) |
-| Bakım | [Masaüstü bağımlılık takibi](docs/desktop-security.md), [yol haritası](docs/roadmap.md) |
+- Fiyat, stok ve kargo mağazadan okunan gözlemlerdir. Satın almadan önce mağazada doğrulayın.
+- Mağazalar istekleri engelleyebilir veya sayfa yapısını değiştirebilir. Boş sonuç, parçanın bulunmadığını kanıtlamaz. [Sorun giderme](docs/troubleshooting.md)
+- Sepet planı yalnızca aramanın döndürdüğü adayları değerlendirir.
+- Proje mağazalardan bağımsızdır; satış veya ödeme yapmaz.
 
 ## Geliştirme ve katkı
-
-Depo kökünde:
 
 ```bash
 python3 -m venv .venv
@@ -304,19 +240,12 @@ make check
 make test
 ```
 
-Yerel pre-commit hook'ları Python 3.11 gerektirir. Python testleri mock kullanır ve mağazalara bağlanmaz. Frontend kontrolleri ayrı çalışır:
+Python testleri mock kullanır ve mağazalara bağlanmaz. Pre-commit hook'ları Python 3.11 gerektirir. Arayüz kontrolleri `app/frontend` içinde `npm ci`, `npm test` ve `npm run build` ile çalışır.
 
-```bash
-cd app/frontend
-npm ci
-npm test
-npm run build
-```
-
-Bruno kontrolleri çalışan API ve bazı isteklerde canlı mağaza erişimi ister. PR açıklamasında çalıştırılan kontrolleri belirtin ve Conventional Commits kullanın. Sürüm dosyalarını ve `CHANGELOG.md` içeriğini Release Please yönetir. [Katkı rehberi](CONTRIBUTING.md)
+Commit'ler [Conventional Commits](CONTRIBUTING.md#commit-message-convention) biçimini izler; sürümleri ve `CHANGELOG.md` dosyasını Release Please yönetir. Başlamak için [katkı rehberi](CONTRIBUTING.md), [geliştirme ortamı](docs/development.md) ve [yol haritası](docs/roadmap.md).
 
 Sepet optimizasyonu ve kargo hesaplamasına katkıları için [Sha-Dox](https://github.com/Sha-Dox)'a teşekkürler.
 
 ## Lisans ve güvenlik
 
-Lisans: [Apache-2.0](LICENSE). Güvenlik açıklarını [SECURITY.md](SECURITY.md) üzerinden özel olarak bildirin. Topluluk etkileşimleri [davranış kurallarına](CODE_OF_CONDUCT.md) tabidir.
+[Apache-2.0](LICENSE). Güvenlik açıklarını [SECURITY.md](SECURITY.md) üzerinden özel olarak bildirin. Topluluk etkileşimleri [davranış kurallarına](CODE_OF_CONDUCT.md) tabidir. Yardım için [SUPPORT.md](SUPPORT.md).

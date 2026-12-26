@@ -31,11 +31,11 @@ PLAYWRIGHT_MODULE=/tmp/robo-website-tests/node_modules/playwright node website/t
 
 Sistemdeki Chrome'u kullanmak için `CHROME_PATH` ortam değişkenini ayarlayın. `SITE_URL` önizleme adresini, `WEBSITE_TEST_OUTPUT` ekran görüntüsü klasörünü değiştirir. Varsayılan kayıt yeri `/tmp/robo-website-check` olur.
 
-Test; kargo sıralamasını, tüm örnekleri, boş/bilinmeyen/HTML girdisini, görsel ve kurulum seçicilerini, pano başarı/hata dallarını, SSS'yi, sayfa içi bağlantıları, altı genişliği (320/375/390/768/1024/1440), mobil menüyü, Escape ve odak yönetimini, klavyeyle içerik atlamayı, azaltılmış hareketi ve JS kapalı görünümü doğrular. Pano için test nesnesi kullanır; sistem panosunu değiştirmez. Harici sitelerin erişilebilirliği veya mağaza fiyatlarının doğruluğu bu yerel testin kapsamı değildir.
+Test; kargo sıralamasını, tüm örnekleri, boş/bilinmeyen/HTML girdisini, görsel ve kurulum seçicilerini, pano başarı/hata dallarını, SSS'yi, sayfa içi bağlantıları, 320 ile 1440 px arasındaki altı genişliği (320/375/390/768/1024/1440), mobil menüyü, Escape ve odak yönetimini, klavyeyle içerik atlamayı, azaltılmış hareketi ve JS kapalı görünümü doğrular. Pano için test nesnesi kullanır; sistem panosunu değiştirmez. Harici sitelerin erişilebilirliği veya mağaza fiyatlarının doğruluğu bu yerel testin kapsamı değildir.
 
-Tasarım gerekçeleri, bulgular, sonraki işler ve teslim kontrolü: [site incelemesi](../docs/website-review.md).
+Tasarım gerekçeleri, bulgular, sonraki işler ve teslim kontrolü: [site incelemesi](../docs/reports/website-review.md).
 
-Plugin bölümünün klavye, mobil, gerçek bağlantı hedefleri ve tasarım teslim kontrolü: [plugin web doğrulaması](../docs/plugin-web-delivery.md).
+Plugin bölümünün klavye, mobil, gerçek bağlantı hedefleri ve tasarım teslim kontrolü: [plugin web doğrulaması](../docs/reports/plugin-web-delivery.md).
 
 ## SEO
 
@@ -47,7 +47,7 @@ Yayın adresi `https://atacanymc.com.tr/robo-market-search/` olarak GitHub Pages
 .venv/bin/python website/tests/test_seo.py
 ```
 
-Bu testin ek bağımlılığı yoktur ve Pages yayınından önce CI'da çalışır. Testler URL/şema/görsel tutarlılığını denetler; sıralama veya indekslenme garantisi vermez. Alan adı kökündeki robots.txt kapsamı ve Search Console adımları: [SEO kaydı](../docs/website-seo.md).
+Bu testin ek bağımlılığı yoktur ve Pages yayınından önce CI'da çalışır. Testler URL/şema/görsel tutarlılığını denetler; sıralama veya indekslenme garantisi vermez. Alan adı kökündeki robots.txt kapsamı ve Search Console adımları: [SEO kaydı](../docs/reports/website-seo.md).
 
 ## Cihaza uygun indirme
 
@@ -60,7 +60,7 @@ node --test website/tests/downloads.test.mjs
 PLAYWRIGHT_MODULE=/tmp/robo-website-tests/node_modules/playwright node website/tests/downloads-browser.cjs
 ```
 
-Tarayıcı testi Windows, iki Mac mimari durumu, Linux hata/tekrar deneme, yalnızca CLI içeren release, iPad, klavye ve sistem değiştirmeyi fixture yanıtlarıyla doğrular; gerçek yükleyici indirmez. [Teslim kontrolü](../docs/website-download-delivery.md).
+Tarayıcı testi Windows, iki Mac mimari durumu, Linux hata/tekrar deneme, yalnızca CLI içeren release, iPad, klavye ve sistem değiştirmeyi fixture yanıtlarıyla doğrular; gerçek yükleyici indirmez. [Teslim kontrolü](../docs/reports/website-download-delivery.md).
 
 ## Docker / GHCR
 

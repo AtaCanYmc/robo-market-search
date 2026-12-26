@@ -1,101 +1,65 @@
-# Getting Started with Robo Market Search
+# Getting started
 
-**Robo Market Search** queries Turkey's 6 major electronics and robotics stores (**Robotistan, Robolink, Robo90, Direnç.net, Özdisan, Motorobit**) in parallel, ranks live prices, optimizes split-store shipping thresholds, and generates hardware BOMs via BYOK LLM providers.
+Search six Turkish electronics stores (Robolink, Robotistan, Robo90, Direnç.net, Özdisan and Motorobit), compare price and stock, and plan a cart with shipping included. Product search needs no LLM key.
 
-- Launch Demo (20s): [Watch on YouTube](https://youtu.be/zGbcepQuVU0)
+Pick the interface that fits the job:
 
-[![Robo Market Search: 6 Stores in One Search](../.github/screenshots/demo_tek_seferde.jpg)](https://youtu.be/zGbcepQuVU0)
+| You want to | Use | Install |
+| :--- | :--- | :--- |
+| Search from a terminal | [CLI](cli.md) | `pipx install "robo-market-search[cli]"` |
+| Call it from Python | [Python SDK](sdk.md) | `pip install robo-market-search` |
+| Serve other applications | [REST API](api.md) | Docker, or `pip install "robo-market-search[api]"` |
+| Work in a graphical interface | [Desktop app](https://github.com/AtaCanYmc/robo-market-search/releases) or [web app](../app/README.md) | Release installer or Compose `web` profile |
+| Give an AI client a search tool | [MCP server](mcp.md) | `pip install "robo-market-search[mcp]"` |
+| Draft a BOM from a project idea | [Hardware agent](cli.md) | `pip install "robo-market-search[agent]"` |
 
----
+Python installs require 3.10 or newer. [Every installation option](installation.md)
 
-## Architecture Overview
-
-Rather than a single scraper script, the repository is structured as a **4-layered ecosystem**:
-
-1. **Core SDK (`robo_market_search`)**: Zero-AI-dependency Python library with parallel store scrapers, split-cart optimization logic.
-2. **Search Service (`robo_market_service`)**: Service layer providing SQLite caching, synonym expansion, deduplication, and product ranking.
-3. **AI Hardware Agent (`robo_market_agent`)**: Autonomous hardware BOM generator and compatibility checker supporting **Bring Your Own API Key (BYOK)** for OpenAI, Gemini, Anthropic, DeepSeek, Groq, and Ollama.
-4. **REST API and Interfaces (`robo_market_api`, Tauri + Vite Desktop/Web UI, CLI, MCP Server, Telegram Bot)**: Access methods sharing the same core.
-
----
-
-## Quick Start
-
-### 0. Docker (Fastest Local Stack)
+## Search from the terminal
 
 ```bash
-git clone https://github.com/AtaCanYmc/robo-market-search.git
-cd robo-market-search
-docker compose up -d
-```
-
-### 1. Command Line Interface (CLI)
-
-```bash
-# Install CLI
 pipx install "robo-market-search[cli]"
-
-# Search for a product across all 6 stores
 robo-search "ESP32-WROOM" --limit 5
-
-# Calculate split-cart optimization for multiple components
-robo-search cart "ESP32-WROOM" "5V Relay Module" "OLED Display"
 ```
 
----
+`--limit` applies per store. Compare a multi-part cart next:
 
-### 2. Python SDK
+```bash
+robo-search cart "ESP32-WROOM" "DHT22" "OLED Display"
+```
+
+The result compares single-store orders with a split order, including each store's shipping rule.
+
+## Search from Python
 
 ```python
-from robo_market_search import UnifiedSearchClient
+from robo_market_search import Client
 
-client = UnifiedSearchClient()
-
-# Parallel live search across all 6 stores
-results = client.search("Arduino Uno R3", limit_per_store=3)
-
-for product in results:
-    print(f"[{product.store}] {product.name} - {product.price} TL (Stock: {product.in_stock})")
+client = Client()
+for product in client.search("Arduino Uno R3", limit_per_store=3):
+    print(product.store, product.name, product.price, product.currency, product.in_stock)
 ```
 
----
+`Client` is an alias of `UnifiedSearchClient`. Results may come from the local cache; pass `use_cache=False` to query the stores directly.
 
-### 3. REST API and Desktop UI
+## Run the API
 
 ```bash
-pip install "robo-market-search[api]"
-robo-api
+docker run -d --name robo-market-api -p 8000:8000 -v robo-data:/data ghcr.io/atacanymc/robo-market-search:latest
+curl -X POST http://localhost:8000/api/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"ESP32","limit":3}'
 ```
-- Interactive Swagger UI: [http://localhost:8000/docs](http://localhost:8000/docs)
-- Desktop App: Run `npm run desktop:dev` in `app/frontend/` or download a binary from [GitHub Releases](https://github.com/AtaCanYmc/robo-market-search/releases).
 
----
+Swagger is at [localhost:8000/docs](http://localhost:8000/docs). To add the web interface on port 3000, run `docker compose --profile web up --build -d` from a checkout.
 
-## Network and data boundaries
+## Before you rely on a result
 
-The SDK and full agent pipeline can contact live marketplaces. A mock LLM avoids external LLM calls, not store searches. The core SDK requires no LLM key. BOM projects and inventory are browser-local; watchlists persist in server SQLite. [Configuration](configuration.md)
+- Prices and stock are observations. Confirm them on the store page before buying.
+- A store can block or time out. An empty result does not prove a part is unavailable.
+- A mock LLM avoids external LLM calls, not store searches.
 
-## Documentation Index
-
-Explore the full documentation suite:
-
-| Topic | Description | Link |
-| :--- | :--- | :--- |
-| **Architecture** | 4-Layer design, ThreadPool engine, scrapers and token refreshers | [architecture.md](architecture.md) |
-| **Installation** | Full installation matrix (`pipx`, `brew`, `curl`, `pip`, `docker`) | [installation.md](installation.md) |
-| **Configuration** | Environment variables, BYOK keys, free shipping thresholds | [configuration.md](configuration.md) |
-| **Python SDK** | Complete API reference for `UnifiedSearchClient` and models | [sdk.md](sdk.md) |
-| **CLI Reference** | Command guide for `robo-search` and `robo-agent` | [cli.md](cli.md) |
-| **MCP Server** | Claude Desktop, Cursor and VS Code MCP integration | [mcp.md](mcp.md) |
-| **Telegram Bot** | Setting up `robo-bot` with BotFather and long polling | [telegram.md](telegram.md) |
-| **REST API** | OpenAPI endpoints, BYOK HTTP headers and Pydantic models | [api.md](api.md) |
-| **BOM procurement** | Import a BOM, optimize a cart, select a substitute, export the store plan and track offers | [BOM workflow](bom-workflow.md) |
-| **Providers Guide** | Built-in provider identities and scraper behavior | [providers.md](providers.md) |
-| **Development** | Contributing, running pytest, ruff formatting and CI/CD | [development.md](development.md) |
-| **Troubleshooting** | Fixing 403 Cloudflare, token refresh, and LLM SDK errors | [troubleshooting.md](troubleshooting.md) |
-| **FAQ** | Technical Frequently Asked Questions | [faq.md](faq.md) |
-| **Roadmap** | Feature roadmap and upcoming milestones | [roadmap.md](roadmap.md) |
-| **Architecture Decision Records (ADRs)** | Architectural decisions rationale | [adr/](adr/) |
+Next: [turn a BOM into a purchase plan](bom-workflow.md), [configure caching and keys](configuration.md), or browse the [documentation index](README.md).
 
 <!-- explanatory-diagram:start -->
 

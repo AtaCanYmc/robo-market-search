@@ -107,7 +107,7 @@ export async function initializeDownloads(doc, info, fetcher = globalThis.fetch)
     }
     options.hidden = displayed.length === 0;
     primary.href = preferred?.url || (displayed.length ? "#download-options" : `${repository}/releases`);
-    primary.textContent = preferred ? `${labels[os]} için indir · ${preferred.format === "appimage" ? "AppImage" : preferred.format.toUpperCase()}` : displayed.length ? (os ? `${labels[os]} paketini seç` : "İşletim sistemini seç") : "Yayımlanan sürümleri aç ↗";
+    primary.textContent = preferred ? `${labels[os]} için indir (${preferred.format === "appimage" ? "AppImage" : preferred.format.toUpperCase()})` : displayed.length ? (os ? `${labels[os]} paketini seç` : "İşletim sistemini seç") : "Yayımlanan sürümleri aç";
     if (hero) {
       hero.href = preferred?.url || "#downloads";
       hero.textContent = preferred ? `${labels[os]} için indir` : os ? `${labels[os]} indirme seçenekleri` : "Masaüstü indirme seçenekleri";

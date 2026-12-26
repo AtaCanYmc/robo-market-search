@@ -25,7 +25,7 @@ docker compose up -d --no-build api
 
 Use `docker compose up --build -d api` to build your local checkout instead.
 
-The root stack exposes the API on port 8000. For the web interface plus API, use `docker compose -f app/docker-compose.yml up --build -d` instead. The web interface uses port 3000. Both stacks use port 8000 and should be run separately.
+The default service is the API on port 8000. Add the web interface on port 3000 with `docker compose --profile web up --build -d`. [Compose profiles](hosting.md#unified-compose-profiles-api-web-worker-redis-postgres) cover Redis, the watchlist worker and PostgreSQL.
 
 ## Python extras
 

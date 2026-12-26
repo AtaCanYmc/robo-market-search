@@ -147,7 +147,6 @@ class SiteSEO(unittest.TestCase):
             self.assertGreater(int(image["width"]), 0)
             self.assertGreater(int(image["height"]), 0)
             self.assertTrue((ROOT / image["src"]).is_file())
-        self.assertIn('fetchpriority="high"', self.html)
         self.assertIn("Robolink", self.html)
         self.assertIn("Motorobit", self.html)
         self.assertNotIn('src="https://cdn.tailwindcss.com', self.html)

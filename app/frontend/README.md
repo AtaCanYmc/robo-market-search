@@ -1,6 +1,6 @@
 # React / Tauri arayüzü
 
-Uygulama çalıştırma ve backend kurulumu için [üst dizindeki rehber](../README.md) kullanılabilir. Görsel yön: [DESIGN.md](DESIGN.md). İnceleme ve test kapsamı: [uygulama raporu](../../docs/app-review.md).
+Uygulama çalıştırma ve backend kurulumu için [üst dizindeki rehber](../README.md) kullanılabilir. Görsel yön: [DESIGN.md](DESIGN.md). İnceleme ve test kapsamı: [uygulama raporu](../../docs/reports/app-review.md).
 
 ```sh
 npm run dev
