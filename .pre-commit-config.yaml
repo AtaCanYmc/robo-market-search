@@ -31,7 +31,7 @@ repos:
 
   # ── 2. Ruff — Linter + Formatter ───────────────────────────────────────
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.7
+    rev: v0.17.8
     hooks:
       # Lint: otomatik düzeltilebilir sorunları da fix et
       - id: ruff
@@ -43,7 +43,7 @@ repos:
 
   # ── 3. Mypy — Statik Tip Kontrolü ──────────────────────────────────────
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.4.1
+    rev: v2.5.0
     hooks:
       - id: mypy
         args:
