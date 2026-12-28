@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for robo-market-search API
 
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /app
 
@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir --upgrade pip wheel setuptools \
     && pip install --no-cache-dir ".[all,redis]"
 
 # Final lightweight runner stage
-FROM python:3.12-slim AS runner
+FROM python:3.15-slim AS runner
 
 LABEL org.opencontainers.image.source="https://github.com/AtaCanYmc/robo-market-search" \
       org.opencontainers.image.description="Unified Turkish electronics component search, cart optimization, and REST API" \
